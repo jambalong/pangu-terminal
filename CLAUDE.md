@@ -11,3 +11,21 @@
 - Commit messages and PR descriptions contain only the change itself: conventional prefix, a short summary, and a body when useful. No trailers or tool/AI attribution lines unless the user asks for them.
 - `.claude/settings.json` pre-approves the safe dev commands (tests, rubocop, brakeman) and blocks reading secrets and destructive database tasks. Do not widen it without asking.
 - Large or ambiguous work: write a short plan first (scope, files, tests, budget), then execute phase by phase with one commit per phase, each passing rubocop and the full test suite.
+
+## Proof rules
+
+These sit on top of **Definition of done** in `AGENTS.md`. They apply to every change.
+
+1. **Done means proven.** A claim of "done" or "fixed" comes with evidence: the command and its real output, a screenshot, or a number traced to the file or query it came from. "Should work" is not evidence. If something was not run, say so and why. Name the Ruby and Postgres versions the checks ran on.
+2. **Test it the way a real user would.** UI changes get a system test (Cuprite) or a real browser pass with a screenshot. API changes get a request test that asserts the JSON contract and the 404 for a non-owner. Prefer the user-level test over a unit test of an internal.
+3. **A separate reviewer grades the work.** After finishing, run `/code-review` in a fresh session (not the one that wrote the change). Findings are fixed or answered before the work counts as finished. The author does not grade their own work.
+4. **One-way doors always get John's own look first.** Push, open or merge a PR, deploy, publish a release, delete data or branches, send anything to an outside service, spend money, and any migration or seed against shared data. Stop, show the exact command and what it will change, and wait for a yes. `.claude/settings.local.json` makes these ask; do not work around it. Approval for one door does not carry to the next.
+5. **Corrections become checks.** When John corrects something, turn it into a test or a rule a check enforces (a test, a rubocop rule, a CI step) and log it under **Applied learnings**. A correction that lives only in chat will be repeated.
+
+The `verify` skill (`.claude/skills/verify/SKILL.md`) is the repeatable way to produce the evidence for rules 1 and 2. `docs/FEATURE_MAP.md` says which test proves which feature.
+
+## Applied learnings
+
+One line per correction: `date: what was wrong -> the check that now enforces it (file)`. Newest first. `test/proof_rules_test.rb` fails if this heading is removed.
+
+- 2026-12-12: no AI attribution or trailers in commits or PRs -> `attribution` is blank in `.claude/settings.json` and `test/proof_rules_test.rb` fails if it is not.
