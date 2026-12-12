@@ -39,3 +39,6 @@
 
 /coverage
 .zed/
+
+# Personal Claude Code settings (ask-before one-way doors)
+.claude/settings.local.json
