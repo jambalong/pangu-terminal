@@ -1,0 +1,35 @@
+# Feature Map
+
+Which test proves which user-facing feature. Used by the `verify` skill to pick checks, and kept honest by `test/feature_map_test.rb`, which fails if a controller is missing here or a listed test file does not exist.
+
+"User-level" is the test that drives the feature the way a person would (a system test in Chrome, or a request test through the real stack). A dash means there is none yet.
+
+| Feature | Routes | Controller | Proven by | User-level |
+| --- | --- | --- | --- | --- |
+| Home, user manual, privacy | `/`, `/user-manual`, `/privacy` | `pages_controller` | `test/controllers/pages_controller_test.rb`, `test/integration/semantic_layout_test.rb` | `test/system/user_manual_test.rb`, `test/system/accessibility_test.rb` |
+| OAuth sign-in | `/sign-in`, `/users/auth/*` | `users/omniauth_callbacks_controller` | `test/controllers/users/omniauth_callbacks_controller_test.rb`, `test/controllers/users/sessions_and_signup_test.rb` | `test/system/oauth_sign_in_test.rb` |
+| Settings, delete account | `/settings` | `users/registrations_controller` | `test/controllers/users/registrations_controller_test.rb` | `test/system/user_journey_test.rb` |
+| Linked sign-in providers | `/app/identities/:id` | `identities_controller` | `test/controllers/identities_controller_test.rb` | - |
+| Dashboard | `/app` | `dashboards_controller` | `test/controllers/dashboards_controller_test.rb` | `test/system/onboarding_test.rb` |
+| Planner (create, edit, delete, move) | `/app/planner/*` | `plans_controller` | `test/controllers/plans_controller_test.rb`, `test/forms/`, `test/services/` | `test/system/user_journey_test.rb` |
+| Plan priority breakdown | planner and optimizer views | `plans_controller` | `test/controllers/plan_priority_controller_test.rb` | - |
+| Plan sharing (owner) | `/app/planner/:id/share` | `plan_shares_controller` | `test/controllers/plan_shares_controller_test.rb` | - |
+| Shared plan (public link) | `/p/:token` | `shared_plans_controller` | `test/controllers/shared_plans_controller_test.rb` | - |
+| Inventory list and edit | `/app/inventory/*` | `inventory_items_controller` | `test/controllers/inventory_items_controller_test.rb` | `test/system/inventory_filter_test.rb` |
+| Inventory quick entry | `/app/inventory/quick` | `inventory_quick_entries_controller` | `test/controllers/inventory_quick_entries_controller_test.rb` | `test/system/user_journey_test.rb` |
+| Inventory export | `/app/inventory/export` | `inventory_exports_controller` | `test/controllers/inventory_exports_controller_test.rb` | - |
+| Inventory import | `/app/inventory/import` | `inventory_imports_controller` | `test/controllers/inventory_imports_controller_test.rb` | - |
+| Optimizer and Farming Advisor | `/app/optimizer/*` | `optimizers_controller` | `test/controllers/optimizers_controller_test.rb`, `test/services/optimizer_service_test.rb`, `test/jobs/` | `test/system/user_journey_test.rb` |
+| API keys | `/app/api_keys` | `api_keys_controller` | `test/controllers/api_keys_controller_test.rb` | - |
+| API: plans, reconciliation, waveplate summary | `/api/v1/plans*` | `api/v1/plans_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/waveplate_summary_test.rb` | same (request tests) |
+| API: inventory | `/api/v1/inventory` | `api/v1/inventory_controller` | `test/controllers/api/v1/inventory_controller_test.rb` | same (request tests) |
+| API: materials | `/api/v1/materials` | `api/v1/materials_controller` | `test/controllers/api/v1/materials_controller_test.rb` | same (request tests) |
+| API: profile | `/api/v1/profile` | `api/v1/profile_controller` | `test/controllers/api/v1/profile_controller_test.rb` | same (request tests) |
+| API auth, 404 fallback, rate limits | `/api/v1/*` | `api/v1/base_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/integration/rate_limiting_test.rb` | same (request tests) |
+| Security headers, CSP | all pages | `application_controller` | `test/integration/security_headers_test.rb`, `test/controllers/application_controller_test.rb` | `test/system/content_security_policy_test.rb` |
+
+## Gaps
+
+Rows with a dash in the last column have no user-level test. Request tests cover their ownership and response shape, but nothing drives them in a browser. System tests cannot run in this WSL2 setup until Chrome's shared libraries are installed (`libnspr4.so` is missing), so close these gaps where system tests can run.
+
+Docs for each area: `docs/API.md` (API), `docs/ARCHITECTURE.md` (everything else), `docs/TESTING.md` (test layout).
