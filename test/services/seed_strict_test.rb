@@ -7,17 +7,17 @@ class SeedStrictTest < ActiveSupport::TestCase
   SEEDS = Rails.root.join("db/seeds.rb")
 
   def with_failing_seed
+    original = Dir.method(:[])
+    previous_data = $SEED_DATA
     broken = Tempfile.new([ "broken_seed", ".rb" ])
     broken.write("raise 'deliberately broken seed'\n")
     broken.flush
-    original = Dir.method(:[])
     Dir.define_singleton_method(:[]) { |*args| args.first.to_s.end_with?("db/seeds/*.rb") ? [ broken.path ] : original.call(*args) }
-    previous_data = $SEED_DATA
     yield
   ensure
-    Dir.define_singleton_method(:[], original)
+    Dir.define_singleton_method(:[], original) if original
     $SEED_DATA = previous_data
-    broken.close!
+    broken&.close!
   end
 
   def with_env(value)
@@ -33,6 +33,15 @@ class SeedStrictTest < ActiveSupport::TestCase
       with_failing_seed { capture_io { load SEEDS } }
     end
     assert_equal false, $SEED_COMPLETED
+  end
+
+  test "SEED_STRICT values other than 1 stay non-strict" do
+    [ "0", "false", "" ].each do |value|
+      with_env(value) do
+        with_failing_seed { capture_io { load SEEDS } }
+      end
+      assert_equal false, $SEED_COMPLETED, "SEED_STRICT=#{value.inspect} should not raise"
+    end
   end
 
   test "with SEED_STRICT a failing seed raises so the process exits non-zero" do

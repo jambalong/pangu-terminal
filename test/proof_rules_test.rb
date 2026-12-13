@@ -14,7 +14,9 @@ class ProofRulesTest < ActiveSupport::TestCase
     "Bash(bin/rails db:truncate_all:*)", "Bash(rm -r:*)", "Bash(rm -fr:*)",
     "Bash(curl --request POST:*)", "Bash(curl -X PUT:*)", "Bash(curl -X DELETE:*)", "Bash(wget --post-data:*)",
     "Bash(*=* bin/rails db:migrate:*)", "Bash(*=* bin/rails db:seed:*)", "Bash(*=* bin/rails plans:recompute:*)",
-    "Bash(*=* git push:*)"
+    "Bash(*=* git push:*)", "Bash(bundle exec rails db:migrate:*)", "Bash(bin/rake db:seed:*)",
+    "Bash(rails db:schema:load:*)", "Bash(git -C * push:*)", "Bash(git -c * push:*)",
+    "Bash(git reset --hard:*)", "Bash(gh pr edit:*)", "Bash(bin/rails db:rollback:*)"
   ].freeze
   SETTINGS = JSON.parse(File.read(Rails.root.join(".claude/settings.json")))
 

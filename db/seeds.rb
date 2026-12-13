@@ -25,7 +25,7 @@ rescue StandardError => e
   puts e.backtrace.first(5).join("\n")
   # SEED_STRICT=1 (CI, bin/ci) re-raises so the process exits non-zero. Production boots
   # leave it unset: the rollback below is swallowed on purpose so a bad seed never blocks a boot.
-  raise if ENV["SEED_STRICT"].present?
+  raise if ENV["SEED_STRICT"] == "1"
 
   # Re-raise the error to ensure the transaction rolls back
   raise ActiveRecord::Rollback

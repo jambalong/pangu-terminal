@@ -95,7 +95,7 @@ See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for run
 
 `.claude/settings.json` is tracked and holds the shared allow/deny rules. The one-way-door rules from the proof rules in `CLAUDE.md` (push, PRs and PR comments, releases, issues, migrations, seeds, deletes, outbound POSTs, outbound mail) live in `.claude/settings.local.json`, which is gitignored and personal, so it is never in a fresh checkout.
 
-`bin/setup` creates it from the tracked `.claude/settings.local.json.example` when it is missing, and never overwrites an existing file. If you already have one, merge the `ask` entries below into it by hand. The example, which this block must match exactly:
+`bin/setup` creates it from the tracked `.claude/settings.local.json.example` when it is missing, and never overwrites an existing file. If you already have one, merge the `ask` entries below into it by hand. These rules are deliberately broad, so some routine commands (`bin/rails db:prepare`, `db:seed`, `rm -f`, `gh issue view`) prompt too; that is expected, and the prompt is the point for the destructive spellings. Read it before approving. The example, which this block must match exactly:
 
 ```json
 {
@@ -160,6 +160,43 @@ See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for run
       "Bash(*=* bin/rails db:truncate_all:*)",
       "Bash(*=* bin/rails plans:recompute:*)",
       "Bash(*=* git push:*)",
+      "Bash(bundle exec rails db:migrate:*)",
+      "Bash(bundle exec rails db:seed:*)",
+      "Bash(bundle exec rails db:setup:*)",
+      "Bash(bundle exec rails db:schema:load:*)",
+      "Bash(bundle exec rails db:truncate_all:*)",
+      "Bash(bundle exec rails db:rollback:*)",
+      "Bash(bundle exec rails plans:recompute:*)",
+      "Bash(bundle exec rake db:migrate:*)",
+      "Bash(bundle exec rake db:seed:*)",
+      "Bash(bundle exec rake db:setup:*)",
+      "Bash(bundle exec rake db:schema:load:*)",
+      "Bash(bundle exec rake db:truncate_all:*)",
+      "Bash(bundle exec rake db:rollback:*)",
+      "Bash(bundle exec rake plans:recompute:*)",
+      "Bash(bin/rake db:migrate:*)",
+      "Bash(bin/rake db:seed:*)",
+      "Bash(bin/rake db:setup:*)",
+      "Bash(bin/rake db:schema:load:*)",
+      "Bash(bin/rake db:truncate_all:*)",
+      "Bash(bin/rake db:rollback:*)",
+      "Bash(bin/rake plans:recompute:*)",
+      "Bash(rails db:migrate:*)",
+      "Bash(rails db:seed:*)",
+      "Bash(rails db:setup:*)",
+      "Bash(rails db:schema:load:*)",
+      "Bash(rails db:truncate_all:*)",
+      "Bash(rails db:rollback:*)",
+      "Bash(rails plans:recompute:*)",
+      "Bash(rake db:migrate:*)",
+      "Bash(rake db:seed:*)",
+      "Bash(rake db:setup:*)",
+      "Bash(rake db:schema:load:*)",
+      "Bash(rake db:truncate_all:*)",
+      "Bash(rake db:rollback:*)",
+      "Bash(rake plans:recompute:*)",
+      "Bash(git -C * push:*)",
+      "Bash(git -c * push:*)",
       "mcp__claude_ai_Gmail__send_message",
       "mcp__claude_ai_Gmail__reply",
       "mcp__claude_ai_Gmail__forward"

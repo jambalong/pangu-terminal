@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Added
-- Verification workflow for contributors and agents: proof rules and an Applied learnings log in `CLAUDE.md`, a `verify` skill, `docs/FEATURE_MAP.md` (which test proves which feature), and tests that keep the rules and the map from drifting. `bin/setup` now creates a personal `.claude/settings.local.json` (ask before pushes, PRs, releases, seeds and other one-way doors) from a tracked example.
+- Verification workflow for contributors and agents: proof rules and an Applied learnings log in `CLAUDE.md`, a `verify` skill, `docs/FEATURE_MAP.md` (which test proves which feature), and tests that keep the rules and the map from drifting. `bin/setup` now creates a personal `.claude/settings.local.json` (ask before pushes, PRs, releases, seeds and other one-way doors) from a tracked example, including `bundle exec`, `rake`, bare `rails` and `git -C` spellings. `SEED_STRICT` is on only when it is exactly `1`.
 - CI now also runs `bin/rails db:seed:replant` after the tests, matching `bin/ci`. Both set `SEED_STRICT=1`, which makes `db/seeds.rb` re-raise a seed error so the step exits non-zero; without it the seeds swallow errors (so a bad seed never blocks a production boot) and the exit status is 0 either way.
 
 ### Changed

@@ -114,6 +114,7 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 
 - [ ] `test/feature_map_test.rb`: the Routes check accepts any non-empty text and a trailing `*` matches on prefix only. Require backticked paths and resolve them with `Rails.application.routes.recognize_path` (or compare `route.defaults[:controller]` with the Controller column).
 - [ ] `test/proof_rules_test.rb`: the `bin/setup` check greps the script and never runs it, and `REQUIRED_ASK_RULES` is a hand-picked subset of the example's ask rules. Run the copy logic against a temp directory and assert the full documented ask set.
+- [ ] `test/proof_rules_test.rb`: `REQUIRED_ASK_RULES` is a subset of the example's ask rules; assert the example's ask set equals one explicit list so removing any rule fails.
 - [ ] The env-prefixed ask rules (`Bash(*=* git push:*)` and friends) use a leading wildcard; confirm in a real Claude Code session that Claude Code's permission matcher honors it.
 
 ## Platform
