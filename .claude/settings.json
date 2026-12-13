@@ -29,7 +29,11 @@
       "Bash(bin/rails db:reset:*)",
       "Bash(bin/rails db:seed:replant:*)",
       "Bash(git push --force:*)",
-      "Bash(git push -f:*)"
+      "Bash(git push -f:*)",
+      "Bash(*db:drop*)",
+      "Bash(*db:reset*)",
+      "Bash(*db:seed:replant*)",
+      "Bash(*db:migrate:reset*)"
     ]
   }
 }

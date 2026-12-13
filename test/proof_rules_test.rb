@@ -93,6 +93,13 @@ class ProofRulesTest < ActiveSupport::TestCase
     assert_match(/unless File\.exist\?\("\.claude\/settings\.local\.json"\)/, setup)
   end
 
+  test "destructive database tasks are denied in every spelling" do
+    deny = SETTINGS.dig("permissions", "deny")
+    [ "Bash(*db:drop*)", "Bash(*db:reset*)", "Bash(*db:seed:replant*)", "Bash(*db:migrate:reset*)" ].each do |rule|
+      assert_includes deny, rule
+    end
+  end
+
   test "the verify skill exists" do
     assert Rails.root.join(".claude/skills/verify/SKILL.md").exist?
   end
