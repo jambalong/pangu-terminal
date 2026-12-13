@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Security
-- Ruby 3.4.7 to 3.4.13 (`.ruby-version`, `mise.toml`, `Dockerfile`, docs) for a remote code execution vulnerability Brakeman 8.1.1 reports (CVE-2026-132825), Brakeman 8.1.1 so the CI scan passes `--ensure-latest` again, and `addressable` 2.10.0 for new advisories reported by `bin/bundler-audit`.
+- Ruby 3.4.7 to 3.4.13 (`.ruby-version`, `mise.toml`, `Dockerfile`, docs) for a remote code execution vulnerability Brakeman 8.1.1 reports (CVE-2026-132825), Brakeman 8.1.1 so the CI scan passes `--ensure-latest` again, and `addressable` 2.10.0, `oauth2` 2.1.0, `puma` 8.2.0, `rack` 3.2.9, `rack-protection` 4.2.2, `websocket-driver` 0.9.2 and `websocket-extensions` 0.3.0 (plus their small dependencies) for advisories reported by `bin/bundler-audit`.
 
 ### Added
 - Verification workflow for contributors and agents: proof rules and an Applied learnings log in `CLAUDE.md`, a `verify` skill, `docs/FEATURE_MAP.md` (which test proves which feature), and tests that keep the rules and the map from drifting. `bin/setup` now creates a personal `.claude/settings.local.json` (ask before pushes, PRs, releases, seeds and other one-way doors) from a tracked example, using wildcard patterns so `bundle exec`, `rake`, bare `rails`, `env` wrappers, `git -C` and flags in any position all prompt, and a test pins the full list. `SEED_STRICT` is on only when it is exactly `1`, and also applies to `db:seed:if_changed`.
