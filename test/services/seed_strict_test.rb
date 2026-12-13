@@ -1,0 +1,50 @@
+require "test_helper"
+
+# db/seeds.rb swallows seed errors so a bad seed never blocks a production boot,
+# which also made `db:seed:replant` exit 0 on a broken seed. SEED_STRICT=1 (CI and
+# bin/ci) makes it re-raise. These tests load the real seeds.rb with one failing seed file.
+class SeedStrictTest < ActiveSupport::TestCase
+  SEEDS = Rails.root.join("db/seeds.rb")
+
+  def with_failing_seed
+    broken = Tempfile.new([ "broken_seed", ".rb" ])
+    broken.write("raise 'deliberately broken seed'\n")
+    broken.flush
+    original = Dir.method(:[])
+    Dir.define_singleton_method(:[]) { |*args| args.first.to_s.end_with?("db/seeds/*.rb") ? [ broken.path ] : original.call(*args) }
+    previous_data = $SEED_DATA
+    yield
+  ensure
+    Dir.define_singleton_method(:[], original)
+    $SEED_DATA = previous_data
+    broken.close!
+  end
+
+  def with_env(value)
+    old = ENV["SEED_STRICT"]
+    value.nil? ? ENV.delete("SEED_STRICT") : ENV["SEED_STRICT"] = value
+    yield
+  ensure
+    old.nil? ? ENV.delete("SEED_STRICT") : ENV["SEED_STRICT"] = old
+  end
+
+  test "without SEED_STRICT a failing seed is swallowed and flagged incomplete" do
+    with_env(nil) do
+      with_failing_seed { capture_io { load SEEDS } }
+    end
+    assert_equal false, $SEED_COMPLETED
+  end
+
+  test "with SEED_STRICT a failing seed raises so the process exits non-zero" do
+    error = nil
+    with_env("1") do
+      with_failing_seed do
+        capture_io do
+          error = assert_raises(RuntimeError) { load SEEDS }
+        end
+      end
+    end
+    assert_equal "deliberately broken seed", error.message
+    assert_equal false, $SEED_COMPLETED
+  end
+end

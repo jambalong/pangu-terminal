@@ -8,7 +8,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | --- | --- | --- | --- | --- |
 | Home, user manual, privacy | `/`, `/user-manual`, `/privacy` | `pages_controller` | `test/controllers/pages_controller_test.rb`, `test/integration/semantic_layout_test.rb` | `test/system/user_manual_test.rb`, `test/system/accessibility_test.rb` |
 | OAuth sign-in | `/sign-in`, `/users/auth/*` | `users/omniauth_callbacks_controller` | `test/controllers/users/omniauth_callbacks_controller_test.rb`, `test/controllers/users/sessions_and_signup_test.rb` | `test/system/oauth_sign_in_test.rb` |
-| Settings, delete account | `/settings` | `users/registrations_controller` | `test/controllers/users/registrations_controller_test.rb` | `test/system/user_journey_test.rb` |
+| Settings, delete account | `/settings` | `users/registrations_controller` | `test/controllers/users/registrations_controller_test.rb` | - |
 | Linked sign-in providers | `/app/identities/:id` | `identities_controller` | `test/controllers/identities_controller_test.rb` | - |
 | Dashboard | `/app` | `dashboards_controller` | `test/controllers/dashboards_controller_test.rb` | `test/system/onboarding_test.rb` |
 | Planner (create, edit, delete, move) | `/app/planner/*` | `plans_controller` | `test/controllers/plans_controller_test.rb`, `test/forms/`, `test/services/` | `test/system/user_journey_test.rb` |
@@ -16,7 +16,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | Plan sharing (owner) | `/app/planner/:id/share` | `plan_shares_controller` | `test/controllers/plan_shares_controller_test.rb` | - |
 | Shared plan (public link) | `/p/:token` | `shared_plans_controller` | `test/controllers/shared_plans_controller_test.rb` | - |
 | Inventory list and edit | `/app/inventory/*` | `inventory_items_controller` | `test/controllers/inventory_items_controller_test.rb` | `test/system/inventory_filter_test.rb` |
-| Inventory quick entry | `/app/inventory/quick` | `inventory_quick_entries_controller` | `test/controllers/inventory_quick_entries_controller_test.rb` | `test/system/user_journey_test.rb` |
+| Inventory quick entry | `/app/inventory/quick` | `inventory_quick_entries_controller` | `test/controllers/inventory_quick_entries_controller_test.rb` | `test/system/accessibility_test.rb` (quick entry test) |
 | Inventory export | `/app/inventory/export` | `inventory_exports_controller` | `test/controllers/inventory_exports_controller_test.rb` | - |
 | Inventory import | `/app/inventory/import` | `inventory_imports_controller` | `test/controllers/inventory_imports_controller_test.rb` | - |
 | Optimizer and Farming Advisor | `/app/optimizer/*` | `optimizers_controller` | `test/controllers/optimizers_controller_test.rb`, `test/services/optimizer_service_test.rb`, `test/jobs/` | `test/system/user_journey_test.rb` |
@@ -30,6 +30,6 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 
 ## Gaps
 
-Rows with a dash in the last column have no user-level test. Request tests cover their ownership and response shape, but nothing drives them in a browser. Close these gaps where system tests can run. (On the maintainer's WSL2 machine Chrome currently fails to launch because `libnspr4.so` is missing. That is a local condition, not a project limit; CI runs the system tests.)
+Rows with a dash in the last column have no user-level test. Settings and delete account has none: the user journey only saves the SOL3 phase from the dashboard, and the accessibility and CSP tests only load `/settings`. Request tests cover their ownership and response shape, but nothing drives them in a browser. Close these gaps where system tests can run. (On the maintainer's WSL2 machine Chrome currently fails to launch because `libnspr4.so` is missing. That is a local condition, not a project limit; CI runs the system tests.)
 
 Docs for each area: `docs/API.md` (API), `docs/ARCHITECTURE.md` (everything else), `docs/TESTING.md` (test layout).

@@ -59,7 +59,7 @@ The phone test ("pages fit a phone screen and have usable tap targets") resizes 
 | `scan_ruby` | `bin/brakeman --no-pager`, `bin/bundler-audit` |
 | `scan_js` | `bin/importmap audit` |
 | `lint` | `bin/rubocop -f github` (cached) |
-| `test` | `bin/rails db:test:prepare test` against Postgres 17, then `bin/rails db:seed:replant` (the seeds still load); needs `RAILS_MASTER_KEY`, `CODECOV_TOKEN` secrets |
+| `test` | `bin/rails db:test:prepare test` against Postgres 17, then `SEED_STRICT=1 bin/rails db:seed:replant` (a seed error fails the job; without `SEED_STRICT` the seeds swallow errors and exit 0); needs `RAILS_MASTER_KEY`, `CODECOV_TOKEN` secrets |
 | `system-test` | `bin/rails db:test:prepare test:system`; uploads `tmp/screenshots` on failure |
 
 The deploy job is commented out (Render deploys itself). Dependabot (`.github/dependabot.yml`) opens weekly bundler and GitHub Actions update PRs. Gem advisories can be ignored in `config/bundler-audit.yml` (currently only a placeholder).

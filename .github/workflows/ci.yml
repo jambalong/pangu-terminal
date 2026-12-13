@@ -117,6 +117,7 @@ jobs:
       - name: Check that the game-data seeds still load
         env:
           RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+          SEED_STRICT: "1"
         run: bin/rails db:seed:replant
 
   system-test:
