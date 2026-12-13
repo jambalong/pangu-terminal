@@ -90,3 +90,68 @@ bin/rails routes
 ## Cloud sandboxes (no Docker)
 
 See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for running the test suite against the system Postgres when Docker and Ruby 3.4.7 are unavailable.
+
+## Claude Code local settings
+
+`.claude/settings.json` is tracked and holds the shared allow/deny rules. The one-way-door rules from the proof rules in `CLAUDE.md` (push, PRs and PR comments, releases, issues, migrations, seeds, deletes, outbound POSTs, outbound mail) live in `.claude/settings.local.json`, which is gitignored and personal, so it is never in a fresh checkout.
+
+`bin/setup` creates it from the tracked `.claude/settings.local.json.example` when it is missing, and never overwrites an existing file. If you already have one, merge the `ask` entries below into it by hand. These rules use `*` wildcards on purpose (`Bash(*db:drop*)`, `Bash(*git*push*)`, `Bash(*curl* -d*)`) so `bundle exec`, `bin/rake`, bare `rails`, `env` wrappers, `VAR=value` prefixes and flags in any position all match. They are deliberately broad, so some routine commands (`bin/rails db:prepare`, `db:seed`, `rm -f`, `gh issue view`) prompt too; that is expected, and the prompt is the point for the destructive spellings. Read it before approving. The example, which this block must match exactly:
+
+```json
+{
+  "permissions": {
+    "ask": [
+      "Bash(*git*push*)",
+      "Bash(git branch -D:*)",
+      "Bash(git branch -d:*)",
+      "Bash(git branch --delete:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr close:*)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh pr edit:*)",
+      "Bash(gh pr ready:*)",
+      "Bash(gh issue:*)",
+      "Bash(gh release:*)",
+      "Bash(gh api:*)",
+      "Bash(gh repo:*)",
+      "Bash(*db:migrate*)",
+      "Bash(*db:seed*)",
+      "Bash(*db:setup*)",
+      "Bash(*db:schema:load*)",
+      "Bash(*db:truncate_all*)",
+      "Bash(*db:rollback*)",
+      "Bash(*db:prepare*)",
+      "Bash(*db:drop*)",
+      "Bash(*db:reset*)",
+      "Bash(*db:environment:set*)",
+      "Bash(*plans:recompute*)",
+      "Bash(rm -rf:*)",
+      "Bash(rm -fr:*)",
+      "Bash(rm -r:*)",
+      "Bash(rm -f:*)",
+      "Bash(*curl* -X*)",
+      "Bash(*curl* -d*)",
+      "Bash(*curl* --data*)",
+      "Bash(*curl* --json*)",
+      "Bash(*curl* --request*)",
+      "Bash(*curl* -F*)",
+      "Bash(*curl* --form*)",
+      "Bash(*curl* -T*)",
+      "Bash(*curl* --upload-file*)",
+      "Bash(*wget*--post*)",
+      "Bash(*wget*--method*)",
+      "Bash(sudo:*)",
+      "Bash(render:*)",
+      "mcp__claude_ai_Gmail__send_message",
+      "mcp__claude_ai_Gmail__reply",
+      "mcp__claude_ai_Gmail__forward"
+    ]
+  }
+}
+```
+
+`test/proof_rules_test.rb` checks that this block equals the example and pins the full ask list, so adding or removing a rule means editing the test too. It cannot check your own local copy, so compare yours with the example after a fresh clone.

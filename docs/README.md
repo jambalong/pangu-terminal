@@ -8,6 +8,7 @@
 | [GAME_DATA.md](GAME_DATA.md) | Understand the game concepts and add/update Resonators, weapons, materials, drop rates |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Set up a local environment (Ruby, Docker Postgres, credentials, env vars) |
 | [TESTING.md](TESTING.md) | Run tests, understand test helpers, CI jobs and security scans |
+| [FEATURE_MAP.md](FEATURE_MAP.md) | Find which test proves a feature, and which features have no user-level test |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Deploy/operate production (Render + Neon) |
 | [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) | See the product identity, the prioritized feature roadmap (item 1 is OAuth sign-in), the maintenance backlog and the history of what shipped |
 

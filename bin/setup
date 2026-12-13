@@ -20,6 +20,12 @@ FileUtils.chdir APP_ROOT do
   #   FileUtils.cp "config/database.yml.sample", "config/database.yml"
   # end
 
+  puts "\n== Claude Code local settings =="
+  unless File.exist?(".claude/settings.local.json")
+    FileUtils.cp ".claude/settings.local.json.example", ".claude/settings.local.json"
+    puts "Created .claude/settings.local.json (ask before one-way doors)"
+  end
+
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"
   system! "bin/rails db:reset" if ARGV.include?("--reset")

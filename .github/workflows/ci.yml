@@ -68,6 +68,13 @@ jobs:
   test:
     runs-on: ubuntu-24.04
 
+    # Non-secret settings shared by the Rails steps. Never put RAILS_MASTER_KEY here:
+    # it is set per step so third-party actions (setup-ruby, codecov) cannot read it.
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      # REDIS_URL: redis://localhost:6379/0
+
     services:
       postgres:
         image: postgres:17
@@ -96,12 +103,11 @@ jobs:
         with:
           bundler-cache: true
 
+      # RAILS_MASTER_KEY is set per step, not per job, so third-party actions
+      # (setup-ruby, codecov) never see it.
       - name: Run tests
         env:
-          RAILS_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432
           RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
       - name: Upload coverage to Codecov
@@ -110,6 +116,12 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage/coverage.xml
           fail_ci_if_error: false
+
+      - name: Check that the game-data seeds still load
+        env:
+          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+          SEED_STRICT: "1"
+        run: bin/rails db:seed:replant
 
   system-test:
     runs-on: ubuntu-24.04

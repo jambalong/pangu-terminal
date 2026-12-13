@@ -110,6 +110,12 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 - [ ] Check cost tables (`04_cost_templates.rb`) and the SOL3 phase range (`DropRate::SOL3_PHASES`) against the current version (3.8). Needs the owner's data.
 - [ ] Tacet Fields data (see feature 11).
 
+## Verification workflow follow-ups
+
+- [ ] `test/feature_map_test.rb`: the Routes check accepts any non-empty text and a trailing `*` matches on prefix only. Require backticked paths and resolve them with `Rails.application.routes.recognize_path` (or compare `route.defaults[:controller]` with the Controller column).
+- [ ] `test/proof_rules_test.rb`: the `bin/setup` check greps the script and never runs it. Run the copy logic against a temp directory.
+- [ ] The ask rules now use mid-pattern wildcards (`Bash(*db:drop*)`, `Bash(*git*push*)`, `Bash(*curl* -d*)`); confirm in a real Claude Code session that the permission matcher honors them. Known gaps: `rm` variants such as `rm -Rf` or `find -delete`, `nc`/`ssh`/`scp` and other outbound tools, and shell wrappers such as `bash -c`. The matching deny rules for `db:drop`/`db:reset` spellings in `.claude/settings.json` need the owner's approval (draft kept out of the repo).
+
 ## Platform
 
 - [x] Production database confirmed: Neon PostgreSQL **17.11** (pooled endpoint), matching CI and `docker-compose.yml`. CI's `system-test` job now pins `postgres:17` too.

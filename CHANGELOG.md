@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- Verification workflow for contributors and agents: proof rules and an Applied learnings log in `CLAUDE.md`, a `verify` skill, `docs/FEATURE_MAP.md` (which test proves which feature), and tests that keep the rules and the map from drifting. `bin/setup` now creates a personal `.claude/settings.local.json` (ask before pushes, PRs, releases, seeds and other one-way doors) from a tracked example, using wildcard patterns so `bundle exec`, `rake`, bare `rails`, `env` wrappers, `git -C` and flags in any position all prompt, and a test pins the full list. `SEED_STRICT` is on only when it is exactly `1`, and also applies to `db:seed:if_changed`.
+- CI now also runs `bin/rails db:seed:replant` after the tests, matching `bin/ci`. Both set `SEED_STRICT=1`, which makes `db/seeds.rb` re-raise a seed error so the step exits non-zero; without it the seeds swallow errors (so a bad seed never blocks a production boot) and the exit status is 0 either way.
+
 ### Changed
 - Privacy policy contact address is now support@ambalong.dev (it was a Google Group address).
 - Privacy policy: removed the note about older email and password accounts (none are left), added that request counters per IP address are kept for up to about two weeks to limit abuse, added a pointer to the sign-in providers' own privacy policies, and updated the date.
