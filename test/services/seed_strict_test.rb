@@ -9,6 +9,7 @@ class SeedStrictTest < ActiveSupport::TestCase
   def with_failing_seed
     original = Dir.method(:[])
     previous_data = $SEED_DATA
+    previous_completed = $SEED_COMPLETED
     broken = Tempfile.new([ "broken_seed", ".rb" ])
     broken.write("raise 'deliberately broken seed'\n")
     broken.flush
@@ -17,6 +18,7 @@ class SeedStrictTest < ActiveSupport::TestCase
   ensure
     Dir.define_singleton_method(:[], original) if original
     $SEED_DATA = previous_data
+    $SEED_COMPLETED = previous_completed
     broken&.close!
   end
 
@@ -29,31 +31,40 @@ class SeedStrictTest < ActiveSupport::TestCase
   end
 
   test "without SEED_STRICT a failing seed is swallowed and flagged incomplete" do
+    completed = nil
     with_env(nil) do
-      with_failing_seed { capture_io { load SEEDS } }
+      with_failing_seed do
+        capture_io { assert_nothing_raised { load SEEDS } }
+        completed = $SEED_COMPLETED
+      end
     end
-    assert_equal false, $SEED_COMPLETED
+    assert_equal false, completed
   end
 
   test "SEED_STRICT values other than 1 stay non-strict" do
     [ "0", "false", "" ].each do |value|
+      completed = nil
       with_env(value) do
-        with_failing_seed { capture_io { load SEEDS } }
+        with_failing_seed do
+          capture_io { assert_nothing_raised { load SEEDS } }
+          completed = $SEED_COMPLETED
+        end
       end
-      assert_equal false, $SEED_COMPLETED, "SEED_STRICT=#{value.inspect} should not raise"
+      assert_equal false, completed, "SEED_STRICT=#{value.inspect} should not raise"
     end
   end
 
   test "with SEED_STRICT a failing seed raises so the process exits non-zero" do
-    error = nil
+    error = completed = nil
     with_env("1") do
       with_failing_seed do
         capture_io do
           error = assert_raises(RuntimeError) { load SEEDS }
         end
+        completed = $SEED_COMPLETED
       end
     end
     assert_equal "deliberately broken seed", error.message
-    assert_equal false, $SEED_COMPLETED
+    assert_equal false, completed
   end
 end

@@ -7,6 +7,8 @@ namespace :db do
       begin
         outcome = SeedGuard.new.run(seed: seed, force: ENV["FORCE_SEED"] == "1")
       rescue ActiveRecord::ActiveRecordError => e
+        raise if ENV["SEED_STRICT"] == "1" # CI: a seed error must fail the task, not fall back
+
         # The guard itself must never block a boot: fall back to the plain seed.
         warn "SeedGuard unavailable (#{e.class}: #{e.message.truncate(200)}); running db:seed."
         seed.call

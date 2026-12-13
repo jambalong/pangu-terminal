@@ -4,19 +4,57 @@ require "test_helper"
 # checks. Losing either heading silently drops the workflow, so pin them.
 class ProofRulesTest < ActiveSupport::TestCase
   CLAUDE_MD = File.read(Rails.root.join("CLAUDE.md"))
-  # One entry per one-way door named in CLAUDE.md Rule 4.
-  REQUIRED_ASK_RULES = [
-    "Bash(git push:*)", "Bash(git branch -D:*)", "Bash(gh pr create:*)", "Bash(gh pr merge:*)",
-    "Bash(gh pr comment:*)", "Bash(gh pr review:*)", "Bash(gh issue:*)", "Bash(gh release:*)",
-    "Bash(bin/rails db:migrate:*)", "Bash(bin/rails db:seed:*)", "Bash(rm -rf:*)",
-    "Bash(curl -X POST:*)", "mcp__claude_ai_Gmail__send_message",
-    "Bash(git branch -d:*)", "Bash(bin/rails db:setup:*)", "Bash(bin/rails db:schema:load:*)",
-    "Bash(bin/rails db:truncate_all:*)", "Bash(rm -r:*)", "Bash(rm -fr:*)",
-    "Bash(curl --request POST:*)", "Bash(curl -X PUT:*)", "Bash(curl -X DELETE:*)", "Bash(wget --post-data:*)",
-    "Bash(*=* bin/rails db:migrate:*)", "Bash(*=* bin/rails db:seed:*)", "Bash(*=* bin/rails plans:recompute:*)",
-    "Bash(*=* git push:*)", "Bash(bundle exec rails db:migrate:*)", "Bash(bin/rake db:seed:*)",
-    "Bash(rails db:schema:load:*)", "Bash(git -C * push:*)", "Bash(git -c * push:*)",
-    "Bash(git reset --hard:*)", "Bash(gh pr edit:*)", "Bash(bin/rails db:rollback:*)"
+  # The full ask list, one entry per line. Adding or removing a one-way-door rule means
+  # editing this list, the example file and docs/DEVELOPMENT.md together.
+  EXPECTED_ASK_RULES = [
+    "Bash(*git*push*)",
+    "Bash(git branch -D:*)",
+    "Bash(git branch -d:*)",
+    "Bash(git branch --delete:*)",
+    "Bash(git reset --hard:*)",
+    "Bash(git clean:*)",
+    "Bash(gh pr create:*)",
+    "Bash(gh pr merge:*)",
+    "Bash(gh pr close:*)",
+    "Bash(gh pr comment:*)",
+    "Bash(gh pr review:*)",
+    "Bash(gh pr edit:*)",
+    "Bash(gh pr ready:*)",
+    "Bash(gh issue:*)",
+    "Bash(gh release:*)",
+    "Bash(gh api:*)",
+    "Bash(gh repo:*)",
+    "Bash(*db:migrate*)",
+    "Bash(*db:seed*)",
+    "Bash(*db:setup*)",
+    "Bash(*db:schema:load*)",
+    "Bash(*db:truncate_all*)",
+    "Bash(*db:rollback*)",
+    "Bash(*db:prepare*)",
+    "Bash(*db:drop*)",
+    "Bash(*db:reset*)",
+    "Bash(*db:environment:set*)",
+    "Bash(*plans:recompute*)",
+    "Bash(rm -rf:*)",
+    "Bash(rm -fr:*)",
+    "Bash(rm -r:*)",
+    "Bash(rm -f:*)",
+    "Bash(*curl* -X*)",
+    "Bash(*curl* -d*)",
+    "Bash(*curl* --data*)",
+    "Bash(*curl* --json*)",
+    "Bash(*curl* --request*)",
+    "Bash(*curl* -F*)",
+    "Bash(*curl* --form*)",
+    "Bash(*curl* -T*)",
+    "Bash(*curl* --upload-file*)",
+    "Bash(*wget*--post*)",
+    "Bash(*wget*--method*)",
+    "Bash(sudo:*)",
+    "Bash(render:*)",
+    "mcp__claude_ai_Gmail__send_message",
+    "mcp__claude_ai_Gmail__reply",
+    "mcp__claude_ai_Gmail__forward"
   ].freeze
   SETTINGS = JSON.parse(File.read(Rails.root.join(".claude/settings.json")))
 
@@ -44,7 +82,8 @@ class ProofRulesTest < ActiveSupport::TestCase
     assert_equal JSON.parse(example), JSON.parse(block), "docs block and .claude/settings.local.json.example differ"
 
     ask = JSON.parse(example).dig("permissions", "ask")
-    assert_empty REQUIRED_ASK_RULES - ask, "ask rules are missing: #{(REQUIRED_ASK_RULES - ask).join(', ')}"
+    assert_empty EXPECTED_ASK_RULES - ask, "ask rules are missing: #{(EXPECTED_ASK_RULES - ask).join(', ')}"
+    assert_empty ask - EXPECTED_ASK_RULES, "ask rules not in EXPECTED_ASK_RULES: #{(ask - EXPECTED_ASK_RULES).join(', ')}"
     assert_includes CLAUDE_MD, "docs/DEVELOPMENT.md#claude-code-local-settings"
   end
 

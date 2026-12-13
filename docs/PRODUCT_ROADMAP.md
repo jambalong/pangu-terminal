@@ -113,9 +113,8 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 ## Verification workflow follow-ups
 
 - [ ] `test/feature_map_test.rb`: the Routes check accepts any non-empty text and a trailing `*` matches on prefix only. Require backticked paths and resolve them with `Rails.application.routes.recognize_path` (or compare `route.defaults[:controller]` with the Controller column).
-- [ ] `test/proof_rules_test.rb`: the `bin/setup` check greps the script and never runs it, and `REQUIRED_ASK_RULES` is a hand-picked subset of the example's ask rules. Run the copy logic against a temp directory and assert the full documented ask set.
-- [ ] `test/proof_rules_test.rb`: `REQUIRED_ASK_RULES` is a subset of the example's ask rules; assert the example's ask set equals one explicit list so removing any rule fails.
-- [ ] The env-prefixed ask rules (`Bash(*=* git push:*)` and friends) use a leading wildcard; confirm in a real Claude Code session that Claude Code's permission matcher honors it.
+- [ ] `test/proof_rules_test.rb`: the `bin/setup` check greps the script and never runs it. Run the copy logic against a temp directory.
+- [ ] The ask rules now use mid-pattern wildcards (`Bash(*db:drop*)`, `Bash(*git*push*)`, `Bash(*curl* -d*)`); confirm in a real Claude Code session that the permission matcher honors them. Known gaps: `rm` variants such as `rm -Rf` or `find -delete`, `nc`/`ssh`/`scp` and other outbound tools, and shell wrappers such as `bash -c`. The matching deny rules for `db:drop`/`db:reset` spellings in `.claude/settings.json` need the owner's approval (draft kept out of the repo).
 
 ## Platform
 
