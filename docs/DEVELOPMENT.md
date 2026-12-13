@@ -93,7 +93,9 @@ See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for run
 
 ## Claude Code local settings
 
-`.claude/settings.json` is tracked and holds the shared allow/deny rules. The one-way-door rules from the proof rules in `CLAUDE.md` (push, PRs, releases, migrations, seeds, deletes, outbound mail) live in `.claude/settings.local.json`, which is gitignored and personal, so it is never in a fresh checkout. Create it with this content before running Claude Code here:
+`.claude/settings.json` is tracked and holds the shared allow/deny rules. The one-way-door rules from the proof rules in `CLAUDE.md` (push, PRs and PR comments, releases, issues, migrations, seeds, deletes, outbound POSTs, outbound mail) live in `.claude/settings.local.json`, which is gitignored and personal, so it is never in a fresh checkout.
+
+`bin/setup` creates it from the tracked `.claude/settings.local.json.example` when it is missing, and never overwrites an existing file. If you already have one, merge the `ask` entries below into it by hand. The example, which this block must match exactly:
 
 ```json
 {
@@ -106,6 +108,11 @@ See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for run
       "Bash(gh pr create:*)",
       "Bash(gh pr merge:*)",
       "Bash(gh pr close:*)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh pr edit:*)",
+      "Bash(gh pr ready:*)",
+      "Bash(gh issue:*)",
       "Bash(gh release:*)",
       "Bash(gh api:*)",
       "Bash(gh repo:*)",
@@ -116,6 +123,9 @@ See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for run
       "Bash(bin/rails plans:recompute:*)",
       "Bash(APPLY=1 bin/rails plans:recompute:*)",
       "Bash(rm -rf:*)",
+      "Bash(curl -X POST:*)",
+      "Bash(curl -d:*)",
+      "Bash(curl --data:*)",
       "Bash(sudo:*)",
       "Bash(render:*)",
       "mcp__claude_ai_Gmail__send_message",
@@ -126,4 +136,4 @@ See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for run
 }
 ```
 
-`test/proof_rules_test.rb` checks that this block stays valid and still covers the core one-way doors. It cannot check your local copy, so compare yours with this block after a fresh clone.
+`test/proof_rules_test.rb` checks that this block equals the example and covers every one-way door in `CLAUDE.md` Rule 4. It cannot check your own local copy, so compare yours with the example after a fresh clone.

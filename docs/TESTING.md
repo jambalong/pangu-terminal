@@ -28,8 +28,8 @@ Prerequisite: Postgres running (see [DEVELOPMENT.md](DEVELOPMENT.md)). Coverage 
 | `test/system/content_security_policy_test.rb` | Real Chrome loads public and signed-in pages and fails on any CSP violation |
 | `test/system/accessibility_test.rb` | axe-core on the main pages (public and signed in) plus keyboard checks: skip link, accordion button state, `aria-current` |
 | `test/integration/semantic_layout_test.rb` | Language, landmarks, live regions, one `h1` per page, no nested navs |
-| `test/proof_rules_test.rb` | `CLAUDE.md` keeps its Proof rules and Applied learnings sections, no AI attribution is configured, and the `verify` skill exists |
-| `test/feature_map_test.rb` | `docs/FEATURE_MAP.md` lists every controller and names only test files that exist |
+| `test/proof_rules_test.rb` | `CLAUDE.md` keeps its Proof rules and Applied learnings sections, no AI attribution is configured, the documented one-way-door ask rules match `.claude/settings.local.json.example` and cover Rule 4, `bin/setup` installs them, and the `verify` skill exists |
+| `test/feature_map_test.rb` | `docs/FEATURE_MAP.md` lists every controller with a Routes entry, names only controllers, routes and test files that exist |
 | `test/system/user_journey_test.rb` | Sign in with the OAuth button -> set SOL3 phase -> create plan -> edit inventory -> optimizer |
 | `test/system/oauth_sign_in_test.rb` | The provider buttons (Google, Discord, GitHub) create an account through OmniAuth test mode; no password field; the unavailable message with no provider |
 | `test/system/user_manual_test.rb` | The manual sidebar highlights the section being read, including the last one at the bottom of the page |

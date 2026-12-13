@@ -28,6 +28,18 @@ class FeatureMapTest < ActiveSupport::TestCase
     assert_empty missing, "Add these controllers (with a Routes entry) to docs/FEATURE_MAP.md: #{missing.join(', ')}"
   end
 
+  test "every route path in the feature map matches a real route" do
+    patterns = Rails.application.routes.routes.map { |r| r.path.spec.to_s.sub("(.:format)", "") }
+    stale = ROWS.flat_map { |cells| cells[1].scan(/`(\/[^`]*)`/).flatten }.reject do |path|
+      regex = Regexp.new("\\A" + Regexp.escape(path).gsub("\\*", ".*") + "\\z")
+      patterns.any? do |spec|
+        spec == path || spec.start_with?(path.delete_suffix("*")) && path.end_with?("*") ||
+          spec.gsub(/:[a-z_]+/, ":id") == path.gsub(/:[a-z_]+/, ":id") || regex.match?(spec)
+      end
+    end
+    assert_empty stale, "docs/FEATURE_MAP.md lists routes that do not exist: #{stale.join(', ')}"
+  end
+
   test "every controller named in the feature map still exists" do
     listed = ROWS.map { |cells| cells[2][/`([^`]+)`/, 1] }.compact.uniq
     stale = listed - controller_names

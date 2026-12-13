@@ -4,6 +4,13 @@ require "test_helper"
 # checks. Losing either heading silently drops the workflow, so pin them.
 class ProofRulesTest < ActiveSupport::TestCase
   CLAUDE_MD = File.read(Rails.root.join("CLAUDE.md"))
+  # One entry per one-way door named in CLAUDE.md Rule 4.
+  REQUIRED_ASK_RULES = [
+    "Bash(git push:*)", "Bash(git branch -D:*)", "Bash(gh pr create:*)", "Bash(gh pr merge:*)",
+    "Bash(gh pr comment:*)", "Bash(gh pr review:*)", "Bash(gh issue:*)", "Bash(gh release:*)",
+    "Bash(bin/rails db:migrate:*)", "Bash(bin/rails db:seed:*)", "Bash(rm -rf:*)",
+    "Bash(curl -X POST:*)", "mcp__claude_ai_Gmail__send_message"
+  ].freeze
   SETTINGS = JSON.parse(File.read(Rails.root.join(".claude/settings.json")))
 
   test "CLAUDE.md has the Proof rules section with all five rules" do
@@ -21,17 +28,23 @@ class ProofRulesTest < ActiveSupport::TestCase
     assert_equal "", SETTINGS.dig("attribution", "pr")
   end
 
-  test "the one-way-door ask rules are documented, since the local file is not tracked" do
+  test "the one-way-door ask rules are documented and shipped as an example" do
     doc = File.read(Rails.root.join("docs/DEVELOPMENT.md"))
     block = doc[/^## Claude Code local settings\n.*?```json\n(.*?)```/m, 1]
     assert block, "docs/DEVELOPMENT.md lost its 'Claude Code local settings' JSON block"
 
-    ask = JSON.parse(block).dig("permissions", "ask")
-    required = [ "Bash(git push:*)", "Bash(gh pr create:*)", "Bash(gh pr merge:*)",
-                 "Bash(gh release:*)", "Bash(bin/rails db:migrate:*)", "Bash(bin/rails db:seed:*)",
-                 "Bash(git branch -D:*)", "Bash(rm -rf:*)" ]
-    assert_empty required - ask, "documented ask rules are missing: #{(required - ask).join(', ')}"
+    example = File.read(Rails.root.join(".claude/settings.local.json.example"))
+    assert_equal JSON.parse(example), JSON.parse(block), "docs block and .claude/settings.local.json.example differ"
+
+    ask = JSON.parse(example).dig("permissions", "ask")
+    assert_empty REQUIRED_ASK_RULES - ask, "ask rules are missing: #{(REQUIRED_ASK_RULES - ask).join(', ')}"
     assert_includes CLAUDE_MD, "docs/DEVELOPMENT.md#claude-code-local-settings"
+  end
+
+  test "bin/setup creates the local settings from the example without overwriting" do
+    setup = File.read(Rails.root.join("bin/setup"))
+    assert_includes setup, ".claude/settings.local.json.example"
+    assert_match(/unless File\.exist\?\("\.claude\/settings\.local\.json"\)/, setup)
   end
 
   test "the verify skill exists" do

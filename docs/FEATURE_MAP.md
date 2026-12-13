@@ -1,6 +1,6 @@
 # Feature Map
 
-Which test proves which user-facing feature. Used by the `verify` skill to pick checks, and kept honest by `test/feature_map_test.rb`, which fails if a controller is missing here or a listed test file does not exist.
+Which test proves which user-facing feature. Used by the `verify` skill to pick checks, and kept honest by `test/feature_map_test.rb`, which fails if a controller is missing here or has no Routes entry, a listed controller or route no longer exists, or a listed test file does not exist.
 
 "User-level" is the test that drives the feature the way a person would (a system test in Chrome, or a request test through the real stack). A dash means there is none yet.
 

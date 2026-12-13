@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Added
-- Verification workflow for contributors and agents: proof rules and an Applied learnings log in `CLAUDE.md`, a `verify` skill, `docs/FEATURE_MAP.md` (which test proves which feature), and tests that keep the rules and the map from drifting.
+- Verification workflow for contributors and agents: proof rules and an Applied learnings log in `CLAUDE.md`, a `verify` skill, `docs/FEATURE_MAP.md` (which test proves which feature), and tests that keep the rules and the map from drifting. `bin/setup` now creates a personal `.claude/settings.local.json` (ask before pushes, PRs, releases, seeds and other one-way doors) from a tracked example.
 - CI now also runs `bin/rails db:seed:replant` after the tests, matching `bin/ci`, so a broken seed fails the pull request.
 
 ### Changed

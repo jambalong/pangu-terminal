@@ -71,7 +71,6 @@ jobs:
     env:
       RAILS_ENV: test
       DATABASE_URL: postgres://postgres:postgres@localhost:5432
-      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
 
     services:
       postgres:
@@ -101,7 +100,11 @@ jobs:
         with:
           bundler-cache: true
 
+      # RAILS_MASTER_KEY is set per step, not per job, so third-party actions
+      # (setup-ruby, codecov) never see it.
       - name: Run tests
+        env:
+          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
         run: bin/rails db:test:prepare test
 
       - name: Upload coverage to Codecov
@@ -112,6 +115,8 @@ jobs:
           fail_ci_if_error: false
 
       - name: Check that the game-data seeds still load
+        env:
+          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
         run: bin/rails db:seed:replant
 
   system-test:
