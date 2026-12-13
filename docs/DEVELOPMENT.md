@@ -90,3 +90,40 @@ bin/rails routes
 ## Cloud sandboxes (no Docker)
 
 See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for running the test suite against the system Postgres when Docker and Ruby 3.4.7 are unavailable.
+
+## Claude Code local settings
+
+`.claude/settings.json` is tracked and holds the shared allow/deny rules. The one-way-door rules from the proof rules in `CLAUDE.md` (push, PRs, releases, migrations, seeds, deletes, outbound mail) live in `.claude/settings.local.json`, which is gitignored and personal, so it is never in a fresh checkout. Create it with this content before running Claude Code here:
+
+```json
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git branch -D:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr close:*)",
+      "Bash(gh release:*)",
+      "Bash(gh api:*)",
+      "Bash(gh repo:*)",
+      "Bash(bin/rails db:migrate:*)",
+      "Bash(bin/rails db:seed:*)",
+      "Bash(bin/rails db:prepare:*)",
+      "Bash(bin/rails db:rollback:*)",
+      "Bash(bin/rails plans:recompute:*)",
+      "Bash(APPLY=1 bin/rails plans:recompute:*)",
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "Bash(render:*)",
+      "mcp__claude_ai_Gmail__send_message",
+      "mcp__claude_ai_Gmail__reply",
+      "mcp__claude_ai_Gmail__forward"
+    ]
+  }
+}
+```
+
+`test/proof_rules_test.rb` checks that this block stays valid and still covers the core one-way doors. It cannot check your local copy, so compare yours with this block after a fresh clone.

@@ -30,6 +30,6 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 
 ## Gaps
 
-Rows with a dash in the last column have no user-level test. Request tests cover their ownership and response shape, but nothing drives them in a browser. System tests cannot run in this WSL2 setup until Chrome's shared libraries are installed (`libnspr4.so` is missing), so close these gaps where system tests can run.
+Rows with a dash in the last column have no user-level test. Request tests cover their ownership and response shape, but nothing drives them in a browser. Close these gaps where system tests can run. (On the maintainer's WSL2 machine Chrome currently fails to launch because `libnspr4.so` is missing. That is a local condition, not a project limit; CI runs the system tests.)
 
 Docs for each area: `docs/API.md` (API), `docs/ARCHITECTURE.md` (everything else), `docs/TESTING.md` (test layout).

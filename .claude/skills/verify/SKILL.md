@@ -18,7 +18,7 @@ Goal: end with an evidence block John can read in 30 seconds. Never write "shoul
 2. `bin/rubocop`.
 3. `bin/brakeman --no-pager` if controllers, params or queries changed.
 4. Full suite: `bin/rails test`. Compare coverage with the baseline in the last verify report (SimpleCov prints it).
-5. UI flow changed: `bin/rails test:system`. In WSL2 this needs `BROWSER_PATH` pointing at a Chrome whose shared libraries are installed. If Chrome will not launch, report system tests as **not run** and say why.
+5. UI flow changed: `bin/rails test:system`. If Chrome will not launch on this machine (for example, on John's WSL2 box `libnspr4.so` is missing; a local condition, not a project limit), report system tests as **not run**, say why, and point to CI, which runs them. `BROWSER_PATH` can point at another Chrome.
 
 Needs Postgres: `docker-compose up -d` (container `pangu-terminal-db-1` on :5432). Never run `db:seed`, `db:reset` or `db:drop` against anything but the local test database.
 

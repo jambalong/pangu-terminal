@@ -68,6 +68,11 @@ jobs:
   test:
     runs-on: ubuntu-24.04
 
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+
     services:
       postgres:
         image: postgres:17
@@ -97,19 +102,7 @@ jobs:
           bundler-cache: true
 
       - name: Run tests
-        env:
-          RAILS_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
-
-      - name: Check that the game-data seeds still load
-        env:
-          RAILS_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-        run: bin/rails db:seed:replant
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v6
@@ -117,6 +110,9 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage/coverage.xml
           fail_ci_if_error: false
+
+      - name: Check that the game-data seeds still load
+        run: bin/rails db:seed:replant
 
   system-test:
     runs-on: ubuntu-24.04
