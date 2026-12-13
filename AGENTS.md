@@ -8,7 +8,7 @@ Guidance for AI coding agents (and humans) working in this repository. Keep this
 
 ## Stack
 
-Ruby 3.4.7 (`.ruby-version`, `mise.toml`), Rails ~> 8.1.1, PostgreSQL 17, Puma + Thruster, Hotwire (Turbo + Stimulus via importmap), plain per-feature CSS (no CSS framework or build step), Propshaft, Devise 5, Rack::Attack, RubyLLM 2.x (Gemini), Solid Cache/Queue/Cable, Minitest + Capybara/Cuprite, SimpleCov. Lint: rubocop-rails-omakase. Security: Brakeman, bundler-audit, `importmap audit`.
+Ruby 3.4.13 (`.ruby-version`, `mise.toml`), Rails ~> 8.1.1, PostgreSQL 17, Puma + Thruster, Hotwire (Turbo + Stimulus via importmap), plain per-feature CSS (no CSS framework or build step), Propshaft, Devise 5, Rack::Attack, RubyLLM 2.x (Gemini), Solid Cache/Queue/Cable, Minitest + Capybara/Cuprite, SimpleCov. Lint: rubocop-rails-omakase. Security: Brakeman, bundler-audit, `importmap audit`.
 
 ## Commands
 
@@ -36,13 +36,13 @@ service postgresql start                       # local Postgres (16 is fine for 
 # one-time: create a superuser role matching .env.example
 su postgres -c "psql -c \"CREATE ROLE pangu_terminal SUPERUSER LOGIN PASSWORD 'pangu_terminal'\""
 export POSTGRES_USER=pangu_terminal POSTGRES_PASSWORD=pangu_terminal
-export RBENV_VERSION=3.3.6                     # only if 3.4.7 cannot be installed; the app runs on 3.3
+export RBENV_VERSION=3.3.6                     # only if 3.4.13 cannot be installed; the app runs on 3.3
 RAILS_ENV=test bin/rails db:prepare && bin/rails test
 ```
 
 System tests also run in the sandbox: `BROWSER_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome bin/rails test:system` (use `ls /opt/pw-browsers` if the directory name differs).
 
-Treat results on a different Ruby/Postgres than CI as strong evidence, not proof; CI (3.4.7, Postgres 17) is the authority. Say which versions you verified on.
+Treat results on a different Ruby/Postgres than CI as strong evidence, not proof; CI (3.4.13, Postgres 17) is the authority. Say which versions you verified on.
 
 ## Repository map
 

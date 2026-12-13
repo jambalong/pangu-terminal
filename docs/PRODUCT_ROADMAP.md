@@ -119,7 +119,7 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 ## Platform
 
 - [x] Production database confirmed: Neon PostgreSQL **17.11** (pooled endpoint), matching CI and `docker-compose.yml`. CI's `system-test` job now pins `postgres:17` too.
-- [ ] Ruby 3.4.7 and PostgreSQL 17 bumps: change together when there is a reason (security release or a gem requiring it). No reason today.
+- [ ] Ruby 3.4.13 and PostgreSQL 17 bumps: change together when there is a reason (security release or a gem requiring it). No reason today.
 - [ ] GitHub Actions versions in `ci.yml` are managed by Dependabot.
 
 ## Documentation

@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Ruby 3.4.7 (`.ruby-version`; `mise.toml` pins it for mise users). [rv](https://github.com/spinel-coop/rv) also works (see [Windows / WSL2](#windows--wsl2))
+- Ruby 3.4.13 (`.ruby-version`; `mise.toml` pins it for mise users). [rv](https://github.com/spinel-coop/rv) also works (see [Windows / WSL2](#windows--wsl2))
 - Docker + Docker Compose (PostgreSQL 17 for dev/test), or a native PostgreSQL 16+
 - A C compiler and headers for gems with native extensions (`build-essential`, `pkg-config`, `libssl-dev`, `libpq-dev`, `libyaml-dev`, `zlib1g-dev`, `libffi-dev` on Debian/Ubuntu). Precompiled rubies do not remove this: the gems still compile
 - Optional: ImageMagick (`magick`/`convert`) for the `forte:*` and `images:*` rake tasks; Chromium for system tests
@@ -89,7 +89,7 @@ bin/rails routes
 
 ## Cloud sandboxes (no Docker)
 
-See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for running the test suite against the system Postgres when Docker and Ruby 3.4.7 are unavailable.
+See "Cloud/sandbox sessions without Docker" in [AGENTS.md](../AGENTS.md) for running the test suite against the system Postgres when Docker and Ruby 3.4.13 are unavailable.
 
 ## Claude Code local settings
 
