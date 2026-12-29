@@ -26,7 +26,10 @@ Tell John, in this order: live version and current banners; new Resonators, weap
 
 - **Not in the patch notes**: may be unreleased. Leave it out unless he says otherwise.
 - **Forgery region NEW**: needs a new `ForgeryRegion::REGIONS` value, seed lists and mapping rows, not only data.
-- **New bosses and challenges**: the report names what drops a material, not the challenge's name, location or Waveplate cost. Look for them in the patch notes; otherwise ask.
+- **New bosses and challenges**: the report names what drops a material, not the challenge's name or location. Look in the patch notes, then search the web (Game8 "List of Forgery Challenge Domains" and "How to Get <material>", boss guides, YouTube video descriptions) and cite what you used. Ask John only for a name you still cannot find, with the exact page to open.
+- **Known patterns, do not ask about these** (tests in `test/models/seed_data_integrity_test.rb` enforce both):
+  - Waveplate cost follows the source type: 40 for forgery and simulation, 60 for boss and weekly.
+  - One forgery run gives one weapon type's set. A new region has five domains, one per weapon type, each its own source, even when the game groups them under one name (4.0: "Midnight Hunt").
 - **Drop rates** come from the community spreadsheet. A new source of an existing type can reuse that type's shared rates only if he agrees.
 
 Ask for approval of the list. Seeded values are "ask first" in `AGENTS.md`. Do not edit seeds before a yes.

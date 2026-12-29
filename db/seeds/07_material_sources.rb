@@ -102,27 +102,27 @@ FORGERY_MATERIAL_SOURCES = {
   "Remnant Combustor"    => [ "Lesson in Embers" ],
   "Reverb Combustor"     => [ "Lesson in Embers" ],
 
-  # All five Sierra Buffalo sets share one challenge
-  "Primal Fang" => [ "Midnight Hunt" ],
-  "Ancient Arrow" => [ "Midnight Hunt" ],
-  "Bygone Bullet" => [ "Midnight Hunt" ],
-  "Blade of the Present" => [ "Midnight Hunt" ],
-  "Fractured Shell" => [ "Midnight Hunt" ],
-  "Aftertune Shell" => [ "Midnight Hunt" ],
-  "Remnant Shell" => [ "Midnight Hunt" ],
-  "Reverb Shell" => [ "Midnight Hunt" ],
-  "Rain-Etched Stone" => [ "Midnight Hunt" ],
-  "Drizzle-Etched Stone" => [ "Midnight Hunt" ],
-  "Shower-Etched Stone" => [ "Midnight Hunt" ],
-  "Storm-Etched Stone" => [ "Midnight Hunt" ],
-  "Quivering Feather" => [ "Midnight Hunt" ],
-  "Tattered Wing" => [ "Midnight Hunt" ],
-  "Encroaching Plumes" => [ "Midnight Hunt" ],
-  "Blighted Bonewings" => [ "Midnight Hunt" ],
-  "Stilled Muzzle Flash" => [ "Midnight Hunt" ],
-  "Shellburst Haze" => [ "Midnight Hunt" ],
-  "Thunderous Blast" => [ "Midnight Hunt" ],
-  "Annihilating Fire" => [ "Midnight Hunt" ]
+  # Sierra Buffalo sets: one Midnight domain per weapon type
+  "Primal Fang" => [ "Midnight Reminiscence" ],
+  "Ancient Arrow" => [ "Midnight Reminiscence" ],
+  "Bygone Bullet" => [ "Midnight Reminiscence" ],
+  "Blade of the Present" => [ "Midnight Reminiscence" ],
+  "Fractured Shell" => [ "Midnight Murmur" ],
+  "Aftertune Shell" => [ "Midnight Murmur" ],
+  "Remnant Shell" => [ "Midnight Murmur" ],
+  "Reverb Shell" => [ "Midnight Murmur" ],
+  "Rain-Etched Stone" => [ "Midnight Tempest" ],
+  "Drizzle-Etched Stone" => [ "Midnight Tempest" ],
+  "Shower-Etched Stone" => [ "Midnight Tempest" ],
+  "Storm-Etched Stone" => [ "Midnight Tempest" ],
+  "Quivering Feather" => [ "Midnight Plume" ],
+  "Tattered Wing" => [ "Midnight Plume" ],
+  "Encroaching Plumes" => [ "Midnight Plume" ],
+  "Blighted Bonewings" => [ "Midnight Plume" ],
+  "Stilled Muzzle Flash" => [ "Midnight Detonation" ],
+  "Shellburst Haze" => [ "Midnight Detonation" ],
+  "Thunderous Blast" => [ "Midnight Detonation" ],
+  "Annihilating Fire" => [ "Midnight Detonation" ]
 }.freeze
 
 FORGERY_MATERIAL_SOURCES.each do |material_name, sources|

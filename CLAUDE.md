@@ -28,4 +28,6 @@ The `verify` skill (`.claude/skills/verify/SKILL.md`) is the repeatable way to p
 
 One line per correction: `date: what was wrong -> the check that now enforces it (file)`. Newest first. `test/proof_rules_test.rb` fails if this heading is removed.
 
+- 2026-12-29: asked John for Waveplate costs that follow from the source type -> every source must cost its type's amount (`test/models/seed_data_integrity_test.rb`), and the `game-update` skill lists the known patterns.
+- 2026-12-29: one shared source for five weapon types halved the runs for two Resonators -> every forgery source must drop exactly one weapon type's set (`test/models/seed_data_integrity_test.rb`).
 - 2026-12-12: no AI attribution or trailers in commits or PRs -> `attribution` is blank in `.claude/settings.json` and `test/proof_rules_test.rb` fails if it is not.

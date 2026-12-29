@@ -56,4 +56,25 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
     assert_equal ::SIERRA_BUFFALO_RESONATORS.sort, Resonator.where(region: "sierra_buffalo").pluck(:name).sort
     assert_equal ::SIERRA_BUFFALO_WEAPONS.sort, Weapon.where(region: "sierra_buffalo").pluck(:name).sort
   end
+
+  # Known pattern: the cost follows the source type, so a new source needs no lookup.
+  test "every source costs the Waveplates of its type" do
+    costs = {
+      "forgery_challenge" => 40, "simulation_challenge" => 40,
+      "boss_challenge" => 60, "weekly_challenge" => 60
+    }
+
+    Source.find_each do |source|
+      assert_equal costs.fetch(source.source_type), source.waveplate_cost, "#{source.name} has an unexpected cost"
+    end
+  end
+
+  # One run gives one weapon type's set. The game may group five domains under one
+  # name; a shared source would count runs for two weapon types only once.
+  test "every forgery source drops the set of exactly one weapon type" do
+    Source.where(source_type: "forgery_challenge").find_each do |source|
+      weapon_types = WeaponTypeMaterial.where(material: source.materials).distinct.pluck(:weapon_type)
+      assert_equal 1, weapon_types.size, "#{source.name} drops sets for #{weapon_types.sort.join(', ')}"
+    end
+  end
 end
