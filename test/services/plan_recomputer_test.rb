@@ -99,4 +99,28 @@ class PlanRecomputerTest < ActiveSupport::TestCase
     assert_empty result[:changed]
     assert_equal 1000, @weapon_plan.reload.plan_data["input"]["target_level"]
   end
+
+  test "a plan with an unmapped material fails and keeps its stored quantities, in every environment" do
+    WeaponMaterialMap.where(weapon: @weapon).delete_all
+    stored = @weapon_plan.reload.plan_data
+
+    [ true, false ].each do |debug_mode|
+      result = with_error_debug_mode(debug_mode) { PlanRecomputer.call(scope: Plan.where(user: @user), apply: true) }
+
+      assert_equal [ @weapon_plan.id ], result[:failed].map { |failure| failure[:plan_id] }
+      assert_match(/No material for Kumokiri: enemy_drop rarity 2/, result[:failed].first[:error])
+      assert_empty result[:changed]
+      assert_equal 1, result[:unchanged]
+      assert_equal stored, @weapon_plan.reload.plan_data
+    end
+  end
+
+  private
+
+  def with_error_debug_mode(value)
+    previous, Rails.error.debug_mode = Rails.error.debug_mode, value
+    yield
+  ensure
+    Rails.error.debug_mode = previous
+  end
 end

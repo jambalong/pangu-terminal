@@ -78,6 +78,13 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
     end
   end
 
+  # The planner cannot tell a missing skill set from a Resonator that has none.
+  test "Resonators that level skills with their own enemy drops have all four rarities" do
+    sets = ResonatorMaterialMap.where(material_type: "skill_enemy_drop").order(:rarity).group_by { |map| map.resonator.name }
+
+    assert_equal({ "Rover-Aero" => [ 2, 3, 4, 5 ] }, sets.transform_values { |maps| maps.map(&:rarity) })
+  end
+
   test "every forgery source drops a whole set, and every forgery material has a source" do
     forgery = Material.where(material_type: "forgery_drop")
     assert_empty forgery.where.missing(:sources).pluck(:name)

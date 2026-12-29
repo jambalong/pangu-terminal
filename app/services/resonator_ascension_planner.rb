@@ -1,4 +1,6 @@
 class ResonatorAscensionPlanner < ApplicationService
+  include MissingMaterialReporting
+
   class ValidationError < StandardError; end
 
   ASCENSION_LEVEL_CAPS = {
@@ -171,12 +173,12 @@ class ResonatorAscensionPlanner < ApplicationService
   end
 
   # A few Resonators level skills with a different enemy drop set than they ascend
-  # with; those rows have material_type "skill_enemy_drop".
+  # with; those rows have material_type "skill_enemy_drop" and must cover every rarity.
   def add_skill_materials(cost_records)
     skill_drops = @materials_by_resonator.select { |map| map.material_type == "skill_enemy_drop" }.index_by(&:rarity)
-    swapped, regular = cost_records.partition { |cost| cost.material_type == "enemy_drop" && skill_drops.key?(cost.rarity) }
+    swapped, regular = cost_records.partition { |cost| cost.material_type == "enemy_drop" && skill_drops.any? }
 
-    swapped.each { |cost| @materials_totals[skill_drops[cost.rarity].material_id] += cost.quantity }
+    swapped.each { |cost| add_cost(@resonator, skill_drops[cost.rarity]&.material_id, cost, type: "skill_enemy_drop") }
     add_materials(regular)
   end
 
@@ -187,14 +189,14 @@ class ResonatorAscensionPlanner < ApplicationService
         @materials_totals[shell_credit_id] += cost.quantity
       when "forgery_drop"
         material_id = @materials_by_weapon_type.find { |map| map.rarity == cost.rarity }&.material_id
-        @materials_totals[material_id] += cost.quantity if material_id
+        add_cost(@resonator, material_id, cost)
       else
         material_id = @materials_by_resonator.find do |map|
           map.material_type == cost.material_type &&
           map.rarity == cost.rarity
         end&.material_id
 
-        @materials_totals[material_id] += cost.quantity if material_id
+        add_cost(@resonator, material_id, cost)
       end
     end
   end

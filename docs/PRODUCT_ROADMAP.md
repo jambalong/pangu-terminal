@@ -132,9 +132,9 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 
 ## Game data integrity
 
+- [x] Planners raise in development and tests, and log in production, when a cost has no matching material (`MissingMaterialReporting`).
 - [ ] At low SOL3 phases the optimizer totals leave out materials that do not drop yet, so a plan can read "0 / Ready now". Say how many materials are not counted next to the totals.
 - [ ] Run estimates ignore synthesis of what is farmed. The rarest forgery tier decides the runs (67 five-star at 0.202 a run = 332 runs), although lower tiers from the same runs craft into it 3:1. Counting that, a full Resonator's forgery set is about 48 runs at SOL3 phase 7 (2,413 two-star equivalents at about 51 a run, the spreadsheet's "Converted to 2*" column). Found 2026-12-29.
-- [ ] Planners raise in tests and log in production when a cost has no matching material (it is skipped silently today).
 - [ ] Unique indexes on the material map tables and `weapon_type_materials` (migration; show it to the owner before running).
 - [ ] Before the next big patch: game data in YAML, direct forgery links instead of `region`, and stored game ids.
 
