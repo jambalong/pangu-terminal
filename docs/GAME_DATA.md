@@ -35,6 +35,17 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 
 Seeds must be **idempotent** (`find_or_initialize_by` + `update!`). Production runs `db:seed` on every boot via `bin/docker-entrypoint`. Because it never deletes, removing a row from a seed file does not remove it from production.
 
+## Automated updates
+
+The `game-update` skill (`.claude/skills/game-update/SKILL.md`) finds what a patch added, reports it for approval, then follows the checklists below. Its tools also work on their own:
+
+| Command | Does |
+| --- | --- |
+| `bin/rails game_data:check` | Compares the local database with live game data and prints a report (also `tmp/game_data/report.md`). Read-only. Exits 1 when they differ. Responses are cached for 12 hours; `FRESH=1` refetches. |
+| `bin/rails game_data:download_images` | Fetches image files still missing after the two tasks under [Images](#images) from the game client icons. Never overwrites. `DRY_RUN=1` previews. |
+
+Sources, name aliases and deliberate omissions are in `config/game_data_sources.yml`. The publisher's news feed confirms what is released and lists banners; the encore.moe API (community-run, unofficial) supplies values and icons, with wuwa.wiki's image host as a mirror. Costs are compared as full totals from the app's own planners. EXP and leveling credits, sources and drop rates are not checked.
+
 ## Adding a new Resonator (patch checklist)
 
 1. `01_resonators.rb`: add the entry under the right rarity/element (`name`, `weapon_type`, `stat_a`, `stat_b`).

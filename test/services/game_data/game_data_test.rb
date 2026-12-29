@@ -1,0 +1,156 @@
+require "test_helper"
+
+# The game data checker, driven with canned responses (no network).
+class GameDataTest < ActiveSupport::TestCase
+  class FakeHttp
+    def initialize(pages) = @pages = pages
+    def json(url) = @pages.fetch(url)
+    def warm(_urls) = nil
+
+    def get(url)
+      @pages.fetch(url) { raise GameData::Http::Error, "#{url}: HTTP 404" }
+    end
+  end
+
+  BASE = "https://game.test".freeze
+  NEWS = "https://news.test".freeze
+  SKILL_TYPES = [ "Normal Attack", "Resonance Skill", "Resonance Liberation", "Intro Skill", "Forte Circuit" ].freeze
+
+  # Builds API pages for one seeded Resonator whose costs match our planner.
+  def pages(resonator: {}, tree: %w[Crit.\ Rate+ ATK+], extra_items: [], skills: nil, costs: aalto_costs)
+    items = Material.where(material_type: GameData::EncoreClient::MATERIAL_TYPES.values + [ "credit" ]).order(:id).map do |m|
+      type = GameData::EncoreClient::MATERIAL_TYPES.key(m.material_type)
+      { "Id" => m.name == "Shell Credit" ? 2 : 1000 + m.id, "Name" => m.name, "QualityId" => m.rarity, "TypeId" => type || 2, "Icon" => nil }
+    end + extra_items
+    ids = items.to_h { |i| [ i["Name"], i["Id"] ] }
+    row = { "Id" => 1, "Name" => "Aalto", "QualityId" => 4, "Element" => { "Name" => "Aero" }, "WeaponType" => { "Name" => "Pistols" } }.merge(resonator)
+
+    {
+      "#{BASE}/item" => { "itemList" => items },
+      "#{BASE}/character" => { "roleList" => [ row ] },
+      "#{BASE}/weapon" => { "weapons" => [] },
+      "#{BASE}/character/1" => {
+        "Breaches" => [ { "BreachConsume" => costs.map { |name, quantity| { "Key" => ids.fetch(name), "Value" => quantity } } } ],
+        "Skills" => skills || SKILL_TYPES.map { |type| { "SkillType" => type, "Icon" => "#{type}.webp", "Consumes" => [] } },
+        "SkillTree" => tree.map { |title| { "PropertyNodeTitle" => title, "Consume" => [] } }
+      }
+    }
+  end
+
+  def aalto_costs
+    aalto = Resonator.find_by!(name: "Aalto")
+    levels = GameData::Audit::SKILLS
+    totals = ResonatorAscensionPlanner.call(resonator: aalto, current_level: 90, target_level: 90, current_ascension_rank: 6, target_ascension_rank: 6,
+      current_skill_levels: levels.index_with(1), target_skill_levels: levels.index_with(10),
+      forte_node_upgrades: ResonatorAscensionPlanner::FORTE_NODES_MAP.keys.index_with(1))
+    ResonatorAscensionCost.find_each do |cost|
+      map = ResonatorMaterialMap.find_by(resonator: aalto, material_type: cost.material_type, rarity: cost.rarity)
+      totals[map&.material_id || Material.find_by!(name: "Shell Credit").id] += cost.quantity
+    end
+    totals.transform_keys { |id| Material.find(id).name }
+  end
+
+  def aalto_tree
+    icons = Resonator.find_by!(name: "Aalto").forte_icons["stat_icons"].values.map { |path| File.basename(path, ".*") }
+    icons.map { |key| "#{GameData::EncoreClient::STATS.key(key)}+" }
+  end
+
+  def client(pages) = GameData::EncoreClient.new(http: FakeHttp.new(pages), base: BASE, aliases: { "Rover: Aero" => "Rover-Aero" })
+  def audit(pages) = GameData::Audit.call(client: client(pages), ignore: [])
+
+  test "a record that matches the game data has no differences" do
+    result = audit(pages(tree: aalto_tree))
+
+    assert_empty result[:mismatches]
+    assert_empty result[:missing].values.flatten
+  end
+
+  test "reports a Resonator and a material we do not have" do
+    item = { "Id" => 9, "Name" => "Brand New Core", "QualityId" => 2, "TypeId" => 13, "Icon" => nil }
+    result = audit(pages(resonator: { "Name" => "Newcomer" }, extra_items: [ item ]))
+
+    assert_equal [ "Newcomer" ], result[:missing][:resonators].map(&:name)
+    assert_equal [ "Brand New Core" ], result[:missing][:materials].map(&:name)
+  end
+
+  test "reports a wrong weapon type and a wrong cost" do
+    costs = aalto_costs
+    credits = costs["Shell Credit"]
+    result = audit(pages(tree: aalto_tree, resonator: { "WeaponType" => { "Name" => "Sword" } }, costs: costs.merge("Shell Credit" => credits + 1)))
+
+    assert_equal [ { name: "Aalto", field: "weapon_type", ours: "Pistols", game: "Sword" },
+      { name: "Aalto", field: "cost: Shell Credit", ours: credits, game: credits + 1 } ], result[:mismatches]
+  end
+
+  test "uses our name for aliased records and leaves out 1 to 3 star ones" do
+    assert_equal [ "Rover-Aero" ], client(pages(resonator: { "Name" => "Rover: Aero" })).resonators.map(&:name)
+    assert_empty client(pages(resonator: { "QualityId" => 3 })).resonators
+  end
+
+  test "reads both stat label spellings" do
+    assert_equal %w[crit_rate hp], client(pages(tree: [ "Crit. Rate Up", "HP Up" ])).resonators.first.stats
+  end
+
+  test "counts a repeated skill once and skips inherent skills without a cost" do
+    cost = [ { "Consume" => [ { "Key" => 2, "Value" => 100 } ] } ]
+    skills = [ { "SkillType" => "Normal Attack", "Icon" => "a", "Consumes" => cost }, { "SkillType" => "Normal Attack", "Icon" => "b", "Consumes" => cost },
+      { "SkillType" => "Inherent Skill", "Icon" => "cook", "Consumes" => [ { "Consume" => [] } ] },
+      { "SkillType" => "Inherent Skill", "Icon" => "c", "Consumes" => cost } ]
+    subject = client(pages(skills: skills, costs: {})).resonators.first
+
+    assert_equal 200, subject.costs["Shell Credit"]
+    assert_equal({ "basic_attack" => "a", "inherent_skill_1" => "c" }, subject.skill_icons)
+  end
+
+  def news(convene: "Version 4.0 Featured Resonator/Weapon Convene: Phase I")
+    GameData::OfficialNews.new(base: NEWS, http: FakeHttp.new(
+      "#{NEWS}/ArticleMenu.json" => [
+        { "articleId" => 1, "articleTitle" => "Patch Notes for Version 3.8: Old", "startTime" => "2026-11-12" },
+        { "articleId" => 2, "articleTitle" => "Patch Notes for Version 4.0: New", "startTime" => "2026-12-22" },
+        { "articleId" => 3, "articleTitle" => "[#{convene}]", "startTime" => "2026-12-21" }
+      ],
+      "#{NEWS}/article/2.json" => { "articleContent" => "<p>✦New Resonators✦</p><p>5-Star Resonator: Newcomer (Fusion/Sword)</p><p>✦New Weapons✦</p><p>4-Star Weapon: Old Fang (Broadblade)</p><p>✦New Area✦</p>" },
+      "#{NEWS}/article/3.json" => { "articleContent" => "<p>5-Star Resonator: Newcomer, 4-Star Resonators: A</p><p>✦Duration✦</p><p>now - 2027-01-14</p><p>✦Eligibility✦</p>" }
+    ))
+  end
+
+  test "reads the live version, announced names and banners from the official feed" do
+    assert_equal "4.0", news.version
+    assert_equal [ "Newcomer", "Old Fang" ], news.announced
+    assert_equal [ [ "Newcomer" ], [ "now - 2027-01-14" ] ], [ news.banners.first.resonators, news.banners.first.durations ]
+    assert_empty news(convene: "Version 3.8 Featured Resonator/Weapon Convene: Phase I").banners
+  end
+
+  test "the report says what is confirmed and is not clean while the client data lags the patch notes" do
+    data = client(pages(resonator: { "Name" => "Newcomer" }))
+    report = GameData::Report.new(audit: GameData::Audit.call(client: data, ignore: []), client: data, news: news)
+    assert_includes report.to_markdown, "### Newcomer"
+    assert_includes report.to_markdown, "In the official patch notes: yes"
+    assert_includes report.to_markdown, "Old Fang is in the patch notes but not in the client data yet"
+
+    current = client(pages(tree: aalto_tree))
+    assert_not GameData::Report.new(audit: GameData::Audit.call(client: current, ignore: []), client: current, news: news).clean?
+  end
+
+  test "image fallback uses the mirror when an icon is missing, keeps existing files and reports failures" do
+    skip "ImageMagick is not installed" unless system("which magick convert > /dev/null 2>&1") || system("which convert > /dev/null 2>&1")
+    png = Rails.public_path.join("images/materials/shell-credit.png").binread
+    icon = ->(name) { "https://icons.test/Common/Image/#{name}.webp" }
+    data = pages
+    data["#{BASE}/item"]["itemList"].each { |i| i["Icon"] = icon.call("Mirrored") if i["Name"] == "Shell Credit" }
+    http = FakeHttp.new("https://mirror.test/Mirrored.avif" => png)
+
+    Dir.mktmpdir do |root|
+      kept = File.join(root, "images/resonators/aalto.png")
+      FileUtils.mkdir_p(File.dirname(kept))
+      File.write(kept, "mine")
+      service = GameData::ImageFallback.new(client: client(data), http: http, root: root, mirror: "https://mirror.test")
+      service.define_singleton_method(:download) { |url| [ super(url).first, ".png" ] }
+      result = service.call
+
+      assert_equal [ "/images/materials/shell-credit.png" ], result[:saved]
+      assert_equal "mine", File.read(kept)
+      assert_includes result[:failed].map(&:first), "/images/resonators/baizhi.png"
+    end
+  end
+end
