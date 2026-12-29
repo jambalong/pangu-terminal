@@ -169,25 +169,75 @@ class GameDataTest < ActiveSupport::TestCase
     assert_includes markdown, "is in our database but not in the client data"
   end
 
-  test "image fallback uses the mirror when an icon is missing, keeps existing files and reports failures" do
-    skip "ImageMagick is not installed" unless system("which magick convert > /dev/null 2>&1") || system("which convert > /dev/null 2>&1")
-    png = Rails.public_path.join("images/materials/shell-credit.png").binread
-    icon = ->(name) { "https://icons.test/Common/Image/#{name}.webp" }
+  # Stands in for ImageMagick, which CI does not have: copies the source to the
+  # last argument ("png:/path"), or fails when the source says "broken".
+  def with_fake_magick
+    Dir.mktmpdir do |bin|
+      script = File.join(bin, "magick")
+      File.write(script, <<~SH)
+        #!/bin/sh
+        source="$1"
+        for last; do :; done
+        if grep -q broken "$source"; then echo "bad image" >&2; exit 1; fi
+        cp "$source" "${last#*:}"
+      SH
+      File.chmod(0o755, script)
+      original = ENV["PATH"]
+      ENV["PATH"] = "#{bin}:#{original}"
+      yield
+    ensure
+      ENV["PATH"] = original
+    end
+  end
+
+  def icon_client(icons)
     data = pages
-    data["#{BASE}/item"]["itemList"].each { |i| i["Icon"] = icon.call("Mirrored") if i["Name"] == "Shell Credit" }
-    http = FakeHttp.new("https://mirror.test/Mirrored.avif" => png)
+    data["#{BASE}/item"]["itemList"].each { |i| i["Icon"] = icons[i["Name"]] }
+    client(data)
+  end
+
+  test "image fallback saves icons, uses the mirror, keeps existing files and reports failures" do
+    icon = ->(name) { "https://icons.test/Common/Image/#{name}.webp" }
+    source = icon_client("Shell Credit" => icon["Direct"], "Belle Poppy" => icon["Mirrored"], "Iris" => icon["Broken"], "Nova" => icon["Gone"])
+    http = FakeHttp.new(icon["Direct"] => "direct", "https://mirror.test/Mirrored.avif" => "mirrored", icon["Broken"] => "broken")
 
     Dir.mktmpdir do |root|
       kept = File.join(root, "images/resonators/aalto.png")
       FileUtils.mkdir_p(File.dirname(kept))
       File.write(kept, "mine")
-      service = GameData::ImageFallback.new(client: client(data), http: http, root: root, mirror: "https://mirror.test")
-      service.define_singleton_method(:download) { |url| [ super(url).first, ".png" ] }
-      result = service.call
+      result = with_fake_magick { GameData::ImageFallback.call(client: source, http: http, root: root, mirror: "https://mirror.test") }
+      failed = result[:failed].to_h
 
-      assert_equal [ "/images/materials/shell-credit.png" ], result[:saved]
+      assert_equal %w[/images/materials/belle-poppy.png /images/materials/shell-credit.png], result[:saved].sort
+      assert_equal "direct", File.read(File.join(root, "images/materials/shell-credit.png"))
+      assert_equal "mirrored", File.read(File.join(root, "images/materials/belle-poppy.png"))
       assert_equal "mine", File.read(kept)
-      assert_includes result[:failed].map(&:first), "/images/resonators/baizhi.png"
+      assert_match "ImageMagick failed: bad image", failed["/images/materials/iris.png"]
+      assert_match "HTTP 404", failed["/images/materials/nova.png"]
+      assert_equal "no icon in the game data", failed["/images/resonators/baizhi.png"]
     end
+  end
+
+  test "image fallback dry run writes nothing" do
+    source = icon_client("Shell Credit" => "https://icons.test/Common/Image/Direct.webp")
+    Dir.mktmpdir do |root|
+      result = GameData::ImageFallback.call(client: source, http: FakeHttp.new({}), root: root, dry_run: true)
+      assert_includes result[:saved], "/images/materials/shell-credit.png"
+      assert_empty Dir.children(root)
+    end
+  end
+
+  test "the config names both sources and every exception is a string" do
+    config = GameData::EncoreClient.config
+    assert config.values_at("encore", "official_news", "icon_mirror").all? { |url| url.start_with?("https://") }
+    assert config["ignore"].all?(String)
+  end
+
+  test "the report says so when there are no official patch notes" do
+    quiet = GameData::OfficialNews.new(base: NEWS, http: FakeHttp.new("#{NEWS}/ArticleMenu.json" => []))
+    source = client(pages(tree: aalto_tree))
+    report = GameData::Report.new(audit: GameData::Audit.call(client: source, ignore: []), client: source, news: quiet)
+
+    assert_includes report.to_markdown, "No official patch notes found, so nothing here is confirmed as released."
   end
 end
