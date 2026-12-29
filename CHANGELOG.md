@@ -16,6 +16,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - CI now also runs `bin/rails db:seed:replant` after the tests, matching `bin/ci`. Both set `SEED_STRICT=1`, which makes `db/seeds.rb` re-raise a seed error so the step exits non-zero; without it the seeds swallow errors (so a bad seed never blocks a production boot) and the exit status is 0 either way.
 
 ### Fixed
+- Optimizer: total cost, total runs, regeneration time and the plan priority list no longer count every place a material drops, which roughly doubled the totals of many plans. Shell Credit, Resonator EXP and Weapon EXP are now added up as the separate runs they are.
+- Optimizer and Farming Advisor: a material that only drops at a higher SOL3 phase now says so instead of "No Waveplate source".
 - Inventory: materials added by a game update now show up for accounts created before it. They were only listed in quick entry.
 - Game data corrected against the live game: Jinhsi uses a Broadblade (was Rectifier, so plans listed the wrong forgery materials), all Rovers need Mysterious Code to ascend, Rover-Electro uses the Polarizer forgery set, Rover-Aero levels skills with Tidal Residuum Cores, and Cartethyia's second stat bonus is HP. Saved plans need `bin/rails plans:recompute`.
 - The Farming Advisor and optimizer no longer present Mysterious Code as a boss drop or open-world material: it has no Waveplate source.

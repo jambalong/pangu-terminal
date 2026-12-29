@@ -171,4 +171,11 @@ class FarmingAdvisorServiceTest < ActiveSupport::TestCase
 
     assert_match(/Mysterious Code \(rarity 5, type: boss_drop\): deficit 5 \[no Waveplate source, not dropped by any challenge or boss/, service.send(:format_deficits))
   end
+
+  test "says a material does not drop at the Rover's phase yet" do
+    storm = Material.find_by!(name: "Storm-Etched Stone")
+    service = FarmingAdvisorService.new(results: { storm.id => { material: storm, deficit: 5, sources: {} } }, farming_priority: [], chain_coverage: {})
+
+    assert_match(/Storm-Etched Stone .*deficit 5 \[does not drop at the Rover's SOL3 phase yet\]/, service.send(:format_deficits))
+  end
 end
