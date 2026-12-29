@@ -34,4 +34,11 @@ module OptimizersHelper
     end
     attrs
   end
+
+  # Why a needed material has no farming source on its card.
+  def no_source_label(material)
+    return "Open-world only" if material.material_type.in?(%w[flower enemy_drop])
+
+    material.sources.any? ? "Not at your SOL3 phase yet" : "No Waveplate source"
+  end
 end

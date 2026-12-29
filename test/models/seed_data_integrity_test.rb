@@ -77,4 +77,15 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
       assert_equal 1, weapon_types.size, "#{source.name} drops sets for #{weapon_types.sort.join(', ')}"
     end
   end
+
+  test "every forgery source drops a whole set, and every forgery material has a source" do
+    forgery = Material.where(material_type: "forgery_drop")
+    assert_empty forgery.where.missing(:sources).pluck(:name)
+
+    Source.where(source_type: "forgery_challenge").find_each do |source|
+      assert_equal [ 2, 3, 4, 5 ], source.materials.order(:rarity).pluck(:rarity), "#{source.name} drops an incomplete set"
+      assert_equal (3..7).to_a, source.drop_rates.distinct.order(:sol3_phase).pluck(:sol3_phase),
+        "#{source.name} is missing drop rates"
+    end
+  end
 end
