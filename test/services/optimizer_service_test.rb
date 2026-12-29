@@ -134,7 +134,7 @@ class OptimizerServiceTest < ActiveSupport::TestCase
   end
 
   test "rarities of one forgery set drop together, so the longest one decides" do
-    assert_total_runs({ "Waveworn Residue 210" => 25, "Waveworn Residue 226" => 28 }, 4)
+    assert_total_runs({ "Waveworn Residue 210" => 25, "Waveworn Residue 239" => 2 }, 10)   # 4 and 2 / 0.202
   end
 
   test "Shell Credit, Resonator EXP and Weapon EXP are separate runs at the same place" do
