@@ -35,23 +35,25 @@ class OptimizerService < ApplicationService
     end
   end
 
+  # Each material is farmed at one source, even when several drop it. Materials of
+  # one type from one source drop in the same runs, so the longest one decides.
+  # Different types there are different runs (Shell Credit, Resonator EXP and
+  # Weapon EXP are separate simulations), so those add up.
   def source_totals(results)
-    by_source = Hash.new { |hash, source_name| hash[source_name] = { estimated_runs: 0, waveplate_cost_per_run: 0 } }
+    farmable = results.values.select { |data| data[:sources].any? }
+    runs = {}
 
-    results.each_value do |data|
-      data[:sources].each do |source_name, source_data|
-        if source_data[:estimated_runs] > by_source[source_name][:estimated_runs]
-          by_source[source_name] = {
-            estimated_runs: source_data[:estimated_runs],
-            waveplate_cost_per_run: source_data[:waveplate_cost_per_run]
-          }
-        end
-      end
+    # Fewest choices first, so a material with alternatives can join a run already needed.
+    farmable.sort_by { |data| data[:sources].size }.each do |data|
+      type = data[:material].material_type
+      name = data[:sources].keys.find { |source_name| runs.key?([ type, source_name ]) } ||
+        data[:sources].min_by { |_source_name, source| source[:waveplate_cost] }.first
+      source = data[:sources][name]
+
+      runs[[ type, name ]] = [ runs[[ type, name ]], source ].compact.max_by { |entry| entry[:estimated_runs] }
     end
 
-    total_runs = by_source.values.sum { |source| source[:estimated_runs] }
-    total_wp = by_source.values.sum { |source| source[:estimated_runs] * source[:waveplate_cost_per_run] }
-
-    { total_runs: total_runs, total_wp: total_wp }
+    { total_runs: runs.values.sum { |source| source[:estimated_runs] },
+      total_wp: runs.values.sum { |source| source[:waveplate_cost] } }
   end
 end

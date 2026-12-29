@@ -108,7 +108,11 @@ class FarmingAdvisorService < ApplicationService
       elsif material.sources.empty?
         line += " [no Waveplate source, not dropped by any challenge or boss, comes from quests and other rewards]"
       else
-        line += ", estimated #{first_source[:estimated_runs]} runs at #{data[:sources].keys.first}" if first_source
+        line += if first_source
+          ", estimated #{first_source[:estimated_runs]} runs at #{data[:sources].keys.first}"
+        else
+          " [does not drop at the Rover's SOL3 phase yet]"
+        end
 
         if chain
           if chain >= deficit

@@ -54,6 +54,16 @@ class OptimizersControllerIndexTest < ActionDispatch::IntegrationTest
     assert_equal [ "No Waveplate source", "Open-world only" ], labels.sort
   end
 
+  test "says when a material only drops at a higher SOL3 phase" do
+    storm = Material.find_by!(name: "Storm-Etched Stone")
+    @user.update!(sol3_phase: 3)
+    @plan.update!(plan_data: @plan.plan_data.merge("output" => { storm.id => 5 }))
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+
+    assert_select ".optimizer-source-chip--empty", text: "Not at your SOL3 phase yet"
+  end
+
   test "loads plan from session when no plan_id param" do
     sign_in @user
     get optimizer_path, params: { plan_id: @plan.id }

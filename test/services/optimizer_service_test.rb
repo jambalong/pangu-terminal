@@ -125,4 +125,35 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_equal single_runs.sum, combined[:total_runs]
     assert_equal single_runs.sum * 40, combined[:total_wp]
   end
+
+  # Each case: what is needed and the runs the total should show at SOL3 phase 7.
+  test "a material with several sources is farmed at one of them" do
+    assert_total_runs({ "Waveworn Residue 210" => 25 }, 4)   # 25 / 6.40, two sources
+    assert_total_runs({ "Shell Credit" => 1_000_000 }, 13)   # 1,000,000 / 82,000, three sources
+    assert_total_runs({ "Rain-Etched Stone" => 25 }, 4)      # 25 / 6.40, one source
+  end
+
+  test "rarities of one forgery set drop together, so the longest one decides" do
+    assert_total_runs({ "Waveworn Residue 210" => 25, "Waveworn Residue 226" => 28 }, 4)
+  end
+
+  test "Shell Credit, Resonator EXP and Weapon EXP are separate runs at the same place" do
+    needs = { "Shell Credit" => 1_000_000, "Basic Resonance Potion" => 1_000, "Basic Energy Core" => 1_000 }
+    separately = needs.sum { |name, quantity| totals_for({ name => quantity })[:total_runs] }
+
+    assert_total_runs(needs, separately)
+  end
+
+  private
+
+  def totals_for(needs)
+    @user.update!(sol3_phase: 7)
+    output = needs.to_h { |name, quantity| [ Material.find_by!(name: name).id.to_s, quantity ] }
+    @plan.update!(plan_data: { "input" => {}, "output" => output })
+    OptimizerService.call(user: @user, plan: @plan)[:totals]
+  end
+
+  def assert_total_runs(needs, runs)
+    assert_equal({ total_runs: runs, total_wp: runs * 40 }, totals_for(needs), needs.keys.to_sentence)
+  end
 end
