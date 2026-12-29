@@ -100,7 +100,29 @@ FORGERY_MATERIAL_SOURCES = {
   "Incomplete Combustor" => [ "Lesson in Embers" ],
   "Aftertune Combustor"  => [ "Lesson in Embers" ],
   "Remnant Combustor"    => [ "Lesson in Embers" ],
-  "Reverb Combustor"     => [ "Lesson in Embers" ]
+  "Reverb Combustor"     => [ "Lesson in Embers" ],
+
+  # Sierra Buffalo sets: one Midnight domain per weapon type
+  "Primal Fang" => [ "Midnight Reminiscence" ],
+  "Ancient Arrow" => [ "Midnight Reminiscence" ],
+  "Bygone Bullet" => [ "Midnight Reminiscence" ],
+  "Blade of the Present" => [ "Midnight Reminiscence" ],
+  "Fractured Shell" => [ "Midnight Murmur" ],
+  "Aftertune Shell" => [ "Midnight Murmur" ],
+  "Remnant Shell" => [ "Midnight Murmur" ],
+  "Reverb Shell" => [ "Midnight Murmur" ],
+  "Rain-Etched Stone" => [ "Midnight Tempest" ],
+  "Drizzle-Etched Stone" => [ "Midnight Tempest" ],
+  "Shower-Etched Stone" => [ "Midnight Tempest" ],
+  "Storm-Etched Stone" => [ "Midnight Tempest" ],
+  "Quivering Feather" => [ "Midnight Plume" ],
+  "Tattered Wing" => [ "Midnight Plume" ],
+  "Encroaching Plumes" => [ "Midnight Plume" ],
+  "Blighted Bonewings" => [ "Midnight Plume" ],
+  "Stilled Muzzle Flash" => [ "Midnight Detonation" ],
+  "Shellburst Haze" => [ "Midnight Detonation" ],
+  "Thunderous Blast" => [ "Midnight Detonation" ],
+  "Annihilating Fire" => [ "Midnight Detonation" ]
 }.freeze
 
 FORGERY_MATERIAL_SOURCES.each do |material_name, sources|
@@ -133,7 +155,9 @@ BOSS_MATERIAL_SOURCES = {
   "Strife Tacet Core"               => "Crownless",
   "Nightmare Flashdrive"            => "Nightmare: Adam Smasher",
   "Solidarity's Loneflame"          => "Myriad Snare: Rustfire Chassis",
-  "Forged Empyrean's Sigh"          => "Calamity Effigy"
+  "Forged Empyrean's Sigh"          => "Calamity Effigy",
+  "Cagebreaker's Slough"            => "Ceto the Lost Beast",
+  "Silent Iron Heart"               => "Procession of Regrets: Polemos"
 }.freeze
 
 BOSS_MATERIAL_SOURCES.each do |material_name, source_name|
@@ -154,7 +178,8 @@ WEEKLY_MATERIAL_SOURCES = {
   "Unending Destruction"    => "Chaotic Juncture",
   "We Who Question"         => "Seed of Illusory Origin",
   "Skyward Glazed Heart"    => "Court of Shackled Souls",
-  "Remnant of the Wheel"    => "Ordinance of the Inevitable"
+  "Remnant of the Wheel"    => "Ordinance of the Inevitable",
+  "To Tomorrow"             => "Satoris"
 }.freeze
 
 WEEKLY_MATERIAL_SOURCES.each do |material_name, source_name|

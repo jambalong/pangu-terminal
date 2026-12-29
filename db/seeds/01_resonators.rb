@@ -16,7 +16,7 @@ puts "  --> Creating Resonators..."
 RESONATOR_DATA = {
   5 => {
     "Aero" => [
-      { name: "Cartethyia", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" },
+      { name: "Cartethyia", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "hp" },
       { name: "Ciaccona", weapon_type: "Pistols", stat_a: "crit_dmg", stat_b: "atk" },
       { name: "Iuno", weapon_type: "Gauntlets", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Jianxin", weapon_type: "Gauntlets", stat_a: "crit_rate", stat_b: "atk" },
@@ -38,6 +38,7 @@ RESONATOR_DATA = {
     ],
     "Fusion" => [
       { name: "Aemeath", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" },
+      { name: "Anna", weapon_type: "Rectifier", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Brant", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Changli", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Denia", weapon_type: "Rectifier", stat_a: "crit_dmg", stat_b: "atk" },
@@ -65,8 +66,9 @@ RESONATOR_DATA = {
       { name: "Yangyang: Xuanling", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" }
     ],
     "Spectro" => [
-      { name: "Jinhsi", weapon_type: "Rectifier", stat_a: "crit_rate", stat_b: "atk" },
+      { name: "Jinhsi", weapon_type: "Broadblade", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Lily", weapon_type: "Pistols", stat_a: "healing_bonus", stat_b: "hp" },
+      { name: "Lucielle", weapon_type: "Pistols", stat_a: "healing_bonus", stat_b: "hp" },
       { name: "Luuk Herssen", weapon_type: "Gauntlets", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Lucy", weapon_type: "Pistols", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Lynae", weapon_type: "Pistols", stat_a: "crit_rate", stat_b: "atk" },
@@ -128,11 +130,23 @@ LAHAI_ROI_RESONATORS = [
   "Mornye",
   "Qingxiao",
   "Rebecca",
+  "Rover-Electro",
   "Sigrika",
   "Suisui",
   "Suoming",
   "Yangyang: Xuanling"
 ].freeze
+
+# Resonators that use the New Federation material sets (4.0): region "sierra_buffalo".
+SIERRA_BUFFALO_RESONATORS = [
+  "Anna",
+  "Lucielle"
+].freeze
+
+RESONATOR_REGIONS = {
+  **LAHAI_ROI_RESONATORS.to_h { |name| [ name, "lahai_roi" ] },
+  **SIERRA_BUFFALO_RESONATORS.to_h { |name| [ name, "sierra_buffalo" ] }
+}.freeze
 
 # Per-resonator overrides where wutheringlab uses a different label (config/skill_label_overrides.yml, shared with lib/tasks/forte_icons.rake)
 SKILL_LABEL_OVERRIDES = YAML.load_file(Rails.root.join("config/skill_label_overrides.yml")).freeze
@@ -165,7 +179,7 @@ RESONATOR_DATA.each do |rarity, elements|
         rarity: rarity,
         element: element,
         weapon_type: data[:weapon_type],
-        region: LAHAI_ROI_RESONATORS.include?(data[:name]) ? "lahai_roi" : "base",
+        region: RESONATOR_REGIONS.fetch(data[:name], "base"),
         image_url: "/images/resonators/#{filename}.png",
         forte_icons: forte_icons,
       )

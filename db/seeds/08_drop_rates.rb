@@ -6,7 +6,9 @@
 
 # ===============================================
 # 08. DROP RATES - updated as of 2026.04.04; re-verified against the
-# community spreadsheet for game version 3.7 on 2026.10.04 (no changes)
+# community spreadsheet for game version 3.7 on 2026.10.04 (no changes). The 4.0 sources
+# (the Midnight domains, Ceto, Polemos, Satoris) reuse the shared rates of their type;
+# not checked against 4.0 data.
 # ===============================================
 puts "  --> Creating Drop Rates..."
 
@@ -28,6 +30,11 @@ end
 
 FORGERY_MATERIAL_TYPE = "forgery_drop"
 FORGERY_SOURCES = [
+  "Midnight Reminiscence",
+  "Midnight Plume",
+  "Midnight Murmur",
+  "Midnight Detonation",
+  "Midnight Tempest",
   "Fallen Sanctum",
   "Lesson in Sunset",
   "Stricken Sanctum",

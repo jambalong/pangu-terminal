@@ -1,0 +1,24 @@
+# Sources and exceptions for `bin/rails game_data:check` (see docs/GAME_DATA.md#automated-updates).
+
+encore: https://api.encore.moe/en
+official_news: https://hw-media-cdn-mingchao.kurogame.com/akiwebsite/website2.0/json/G152/en
+
+# Mirror of the game client icons, tried when an encore.moe icon is missing.
+# Same path after "/Image/", as .avif.
+icon_mirror: https://static-cloudflare-f8p1t7z8.wutheringwaves.wiki/transform/kuro/gameclient/Content/Aki/UI/UIResources/Common/Image
+
+# Name in the game data => name in our seeds, where they differ.
+aliases:
+  "Rover: Aero": Rover-Aero
+  "Rover: Electro": Rover-Electro
+  "Rover: Havoc": Rover-Havoc
+  "Rover: Spectro": Rover-Spectro
+  "LF Tidal Residuum": LF Tidal Residuum Core
+  "MF Tidal Residuum": MF Tidal Residuum Core
+  "HF Tidal Residuum": HF Tidal Residuum Core
+  "FF Tidal Residuum": FF Tidal Residuum Core
+
+# Known records we leave out on purpose. Give the reason.
+ignore:
+  # Culled: no in-game source confirmed (db/seeds/07_material_sources.rb)
+  - Wave-Cutting Tooth

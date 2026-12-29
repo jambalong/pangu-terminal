@@ -44,6 +44,16 @@ class OptimizersControllerIndexTest < ActionDispatch::IntegrationTest
     assert_equal [ @plan.id.to_s ], session[:optimizer_plan_ids]
   end
 
+  test "labels quest rewards apart from open-world materials" do
+    code = Material.find_by!(name: "Mysterious Code")
+    @plan.update!(plan_data: @plan.plan_data.merge("output" => { code.id => 5, @lf_whisperin_core.id => 6 }))
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+
+    labels = css_select(".optimizer-source-chip--empty").map { |chip| chip.text.strip }
+    assert_equal [ "No Waveplate source", "Open-world only" ], labels.sort
+  end
+
   test "loads plan from session when no plan_id param" do
     sign_in @user
     get optimizer_path, params: { plan_id: @plan.id }

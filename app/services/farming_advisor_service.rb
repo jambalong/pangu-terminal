@@ -105,6 +105,8 @@ class FarmingAdvisorService < ApplicationService
         else
           line += " [no Waveplate source, open-world hunt only, no synthesis coverage available]"
         end
+      elsif material.sources.empty?
+        line += " [no Waveplate source, not dropped by any challenge or boss, comes from quests and other rewards]"
       else
         line += ", estimated #{first_source[:estimated_runs]} runs at #{data[:sources].keys.first}" if first_source
 

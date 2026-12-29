@@ -16,6 +16,67 @@ puts "  --> Creating Sources..."
 # source_types: forgery_challenge, simulation_challenge, boss_challenge, weekly_challenge
 
 SOURCE_DATA = [
+  # --- Sierra Buffalo (4.0) ---
+  # Waveplate costs follow the source type, as everywhere: 40 forgery and simulation, 60 boss and weekly.
+  # The game groups the five Midnight domains as "Midnight Hunt"; one run gives one weapon type's set.
+  # Exact area not confirmed for the Midnight domains and Satoris.
+  {
+    name: "Midnight Reminiscence",
+    source_type: "forgery_challenge",
+    waveplate_cost: 40,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Midnight Plume",
+    source_type: "forgery_challenge",
+    waveplate_cost: 40,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Midnight Murmur",
+    source_type: "forgery_challenge",
+    waveplate_cost: 40,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Midnight Detonation",
+    source_type: "forgery_challenge",
+    waveplate_cost: 40,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Midnight Tempest",
+    source_type: "forgery_challenge",
+    waveplate_cost: 40,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Ceto the Lost Beast",
+    source_type: "boss_challenge",
+    waveplate_cost: 60,
+    location: "Archspring Depths, Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Procession of Regrets: Polemos",
+    source_type: "boss_challenge",
+    waveplate_cost: 60,
+    location: "Ground Zero, Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Satoris",
+    source_type: "weekly_challenge",
+    waveplate_cost: 60,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+
   # --- Forgery Challenge ---
   # Roya Frostlands
   {

@@ -107,7 +107,7 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 ## Game data (waiting on the owner)
 
 - [x] Suoming, Lily and their weapons Unspoken Rue and Lullaby are in the seeds (3.7 and 3.8 debuts), with the owner's wiki-sourced materials, the new flowers Miasmic Branch and Reverie Lily, art and skill icons. Adding a Lahai-Roi-era Resonator or weapon is a seed-list edit (`LAHAI_ROI_*`, see [GAME_DATA.md](GAME_DATA.md)); never add one without the owner's data.
-- [ ] Check cost tables (`04_cost_templates.rb`) and the SOL3 phase range (`DropRate::SOL3_PHASES`) against the current version (3.8). Needs the owner's data.
+- [ ] Check cost tables (`04_cost_templates.rb`) and the SOL3 phase range (`DropRate::SOL3_PHASES`) against the current version (4.0). Resonator and weapon ascension, skill and Forte node totals match the game data (`bin/rails game_data:check`, 2026-12-28); EXP costs, the phase range and the drop rates of the 4.0 sources are still unchecked.
 - [ ] Tacet Fields data (see feature 11).
 
 ## Verification workflow follow-ups

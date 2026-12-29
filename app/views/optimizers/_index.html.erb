@@ -204,7 +204,7 @@
                       <span class="optimizer-source-chip"><%= source_name %></span>
                     <% end %>
                   <% else %>
-                    <span class="optimizer-source-chip optimizer-source-chip--empty">Open-world only</span>
+                    <span class="optimizer-source-chip optimizer-source-chip--empty"><%= data[:material].material_type.in?(%w[flower enemy_drop]) ? "Open-world only" : "No Waveplate source" %></span>
                   <% end %>
                 </div>
               <% end %>

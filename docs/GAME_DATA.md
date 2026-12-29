@@ -17,6 +17,7 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | **Waveplate** | Stamina resource. `sources.waveplate_cost` is per run. It regenerates 1 per 6 minutes and the bar caps at 240 (`WaveplateTimeline`, confirmed by the owner 2026-10-24). |
 | **SOL3 phase** | 1..8 progression phase of the game's Sol-III world level, set per user (`users.sol3_phase`); selects which `drop_rates` rows apply. |
 | **Lahai-Roi (LF) forgery sets** | Newer Resonators and weapons use a different set of weapon-type (forgery) materials (`WeaponTypeMaterial.region = "lahai_roi"` vs `"base"`): Broken Wing Polarizer (Sword), LF Carved Crystal (Broadblade), Incomplete Combustor (Pistols), LF Waveworn Shard (Gauntlets), Spliced String (Rectifier). Membership is **hard-coded** by name in `LAHAI_ROI_RESONATORS` (`db/seeds/01_resonators.rb`) and `LAHAI_ROI_WEAPONS` (`db/seeds/02_weapons.rb`); the seeds store it in the `region` column and the planners read that column. Despite the name, it now covers every post-3.0 Resonator that uses these sets, including the Mengzhou ones. |
+| **Sierra Buffalo forgery sets** | The New Federation sets added in 4.0 (`region = "sierra_buffalo"`), one domain per weapon type: Midnight Reminiscence (Sword), Midnight Plume (Broadblade), Midnight Murmur (Pistols), Midnight Detonation (Gauntlets), Midnight Tempest (Rectifier). The game groups them as "Midnight Hunt", but one run gives one weapon type's set, so each domain is its own source. Membership: `SIERRA_BUFFALO_RESONATORS` and `SIERRA_BUFFALO_WEAPONS` in the same seed files. A new region also needs a value in `ForgeryRegion::REGIONS` and a `*_WEAPON_TYPE_MAPPING_DATA` table in `05_mapping_tables.rb`. |
 
 ## Seed pipeline
 
@@ -35,12 +36,23 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 
 Seeds must be **idempotent** (`find_or_initialize_by` + `update!`). Production runs `db:seed` on every boot via `bin/docker-entrypoint`. Because it never deletes, removing a row from a seed file does not remove it from production.
 
+## Automated updates
+
+The `game-update` skill (`.claude/skills/game-update/SKILL.md`) finds what a patch added, reports it for approval, then follows the checklists below. Its tools also work on their own:
+
+| Command | Does |
+| --- | --- |
+| `bin/rails game_data:check` | Compares the local database with live game data and prints a report (also `tmp/game_data/report.md`). Read-only. Exits 1 when they differ. Responses are cached for 12 hours; `FRESH=1` refetches. |
+| `bin/rails game_data:download_images` | Fetches image files still missing after the two tasks under [Images](#images) from the game client icons. Never overwrites. `DRY_RUN=1` previews. |
+
+Sources, name aliases and deliberate omissions are in `config/game_data_sources.yml`. The publisher's news feed confirms what is released and lists banners; the encore.moe API (community-run, unofficial) supplies values and icons, with wuwa.wiki's image host as a mirror. Costs are compared as full totals from the app's own planners. EXP and leveling credits, sources and drop rates are not checked.
+
 ## Adding a new Resonator (patch checklist)
 
 1. `01_resonators.rb`: add the entry under the right rarity/element (`name`, `weapon_type`, `stat_a`, `stat_b`).
 2. Art: see [Images](#images) (portraits, weapon and material icons come from `bin/rails images:download`; skill icons from `bin/rails forte:download_skill_icons`). The seeded `image_url` slug is the lowercased name with `'"#&:` stripped and spaces turned into `-`.
 3. `05_mapping_tables.rb`: add the Resonator to `RESONATORS` and its `ResonatorMaterialMap` rows (boss drop, flower, enemy drops, forgery drop, weekly boss).
-4. If the Resonator's skill materials use the newer (LF) forgery sets, add its name to `LAHAI_ROI_RESONATORS` in `db/seeds/01_resonators.rb` (the seed stores it as `resonators.region = "lahai_roi"`, default `"base"`; new weapons go in `LAHAI_ROI_WEAPONS` in `db/seeds/02_weapons.rb`); ensure matching `WeaponTypeMaterial` rows exist for that region.
+4. If the Resonator's skill materials use the newer (LF) forgery sets, add its name to `LAHAI_ROI_RESONATORS` (or `SIERRA_BUFFALO_RESONATORS`) in `db/seeds/01_resonators.rb` (the seed stores it as `resonators.region = "lahai_roi"`, default `"base"`; new weapons go in `LAHAI_ROI_WEAPONS` in `db/seeds/02_weapons.rb`); ensure matching `WeaponTypeMaterial` rows exist for that region.
 5. If it has a new boss/weekly/forgery material: add it in `03_materials.rb` (+ image in `public/images/materials/`), `07_material_sources.rb`, and `08_drop_rates.rb`.
 6. Run `bin/rails db:seed` twice to confirm idempotency, then `bin/rails images:missing` to list the image files still to add (`bin/rails images:download` fetches them locally from the Fandom wiki, deriving each URL from the record name, and converts them to 256x256 PNG; ImageMagick required; add exceptions to `wiki_names` or `overrides` in `config/image_sources.yml`), and `bin/rails test` (`test/models/seed_data_integrity_test.rb` fails if a mapping or source is missing).
 
@@ -64,7 +76,7 @@ Seeded records point at files under `public/images/` (`resonators/`, `weapons/`,
 
 1. Add to `02_weapons.rb` (`name`, `weapon_type`, `rarity`).
 2. `05_mapping_tables.rb`: add it to `WEAPONS` and to the `WEAPON_MAPPING_DATA` enemy-drop set it uses (Whisperin, Howler, Ring, Exoswarm Core, Mech Core, Exoswarm Pendant, Autopuppet Kernel, ...). Every weapon needs one; the integrity test fails otherwise.
-3. If it uses the newer (LF) forgery set for its weapon type, add its name to `LAHAI_ROI_WEAPONS` in `db/seeds/02_weapons.rb` (stored as `weapons.region = "lahai_roi"`; the planner reads the column).
+3. If it uses the newer (LF) forgery set for its weapon type, add its name to `LAHAI_ROI_WEAPONS` (or `SIERRA_BUFFALO_WEAPONS`) in `db/seeds/02_weapons.rb` (stored as `weapons.region = "lahai_roi"`; the planner reads the column).
 4. Art: see [Images](#images). New weapon rarities require `WeaponLevelCost`/`WeaponAscensionCost` rows for that `weapon_rarity`.
 5. `bin/rails db:seed` twice, `bin/rails images:missing`, `bin/rails test`.
 

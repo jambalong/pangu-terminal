@@ -108,4 +108,21 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     end
     assert_operator count, :<=, 15
   end
+
+  test "forgery runs for two weapon types are added, not shared" do
+    materials = [ "Rain-Etched Stone", "Fractured Shell" ].map { |name| Material.find_by!(name: name) }
+    plans = %w[Anna Lucielle].zip(materials).map do |name, material|
+      Plan.create!(
+        user: @user, subject: Resonator.find_by!(name: name),
+        plan_data: { "input" => {}, "output" => { material.id.to_s => 25 } }
+      )
+    end
+
+    single_runs = plans.map { |plan| OptimizerService.call(user: @user, plan: plan)[:totals][:total_runs] }
+    combined = OptimizerService.call(user: @user, plans: plans)[:totals]
+
+    assert_operator single_runs.min, :>, 0
+    assert_equal single_runs.sum, combined[:total_runs]
+    assert_equal single_runs.sum * 40, combined[:total_wp]
+  end
 end
