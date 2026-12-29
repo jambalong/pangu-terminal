@@ -23,6 +23,8 @@ class GameDataHttpTest < ActiveSupport::TestCase
     path = socket.gets.split[1]
     nil until socket.gets.strip.empty?
     @requests << path
+    return socket.close if path == "/dropped"
+
     status, headers, body = case path
     when "/moved" then [ "302 Found", "Location: /data\r\n", "" ]
     when "/loop" then [ "302 Found", "Location: /loop\r\n", "" ]
@@ -40,9 +42,16 @@ class GameDataHttpTest < ActiveSupport::TestCase
   end
 
   test "asks again when the cache is too old" do
-    fresh = GameData::Http.new(cache_dir: @dir, max_age: 0.seconds, pause: 0)
-    2.times { fresh.json("#{@base}/data") }
+    fresh = -> { GameData::Http.new(cache_dir: @dir, max_age: 0.seconds, pause: 0) }
+    2.times { fresh.call.json("#{@base}/data") }
     assert_equal 2, @requests.size
+  end
+
+  test "asks for a page only once per run, even without a cache" do
+    fresh = GameData::Http.new(cache_dir: @dir, max_age: 0.seconds, pause: 0)
+    fresh.warm([ "#{@base}/data" ])
+    fresh.json("#{@base}/data")
+    assert_equal 1, @requests.size
   end
 
   test "warm fills the cache for several pages" do
@@ -60,6 +69,8 @@ class GameDataHttpTest < ActiveSupport::TestCase
   test "names the page when it is missing, not JSON or unreachable" do
     assert_match "/missing: HTTP 404", assert_raises(GameData::Http::Error) { @http.get("#{@base}/missing") }.message
     assert_match "/page did not return JSON", assert_raises(GameData::Http::Error) { @http.json("#{@base}/page") }.message
+
+    assert_raises(GameData::Http::Error) { @http.get("#{@base}/dropped") }
 
     closed = TCPServer.new("127.0.0.1", 0)
     url = "http://127.0.0.1:#{closed.addr[1]}/"

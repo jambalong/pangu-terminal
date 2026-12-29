@@ -10,7 +10,7 @@ module GameData
     end
 
     def clean?
-      @audit[:missing].values.all?(&:empty?) && @audit[:mismatches].empty? && unknown_to_client.empty?
+      @audit[:missing].values.all?(&:empty?) && @audit[:mismatches].empty? && warning_lines.empty?
     end
 
     def to_markdown
@@ -28,7 +28,8 @@ module GameData
         # Game data report
         Live version: #{@news.version || 'unknown'} (#{@news.patch_notes_url || 'no patch notes found'})
         Compared: #{counts}
-        Result: #{clean? ? 'the database matches the game data' : 'differences found'}
+        Not compared: drop rates, farming sources, Waveplate costs, EXP costs
+        Result: #{clean? ? 'everything compared matches the game data' : 'differences found'}
       MD
     end
 
@@ -50,7 +51,7 @@ module GameData
     end
 
     def announced?(name)
-      @news.announced.include?(name) ? "yes" : "NO, check before adding"
+      announced.include?(name) ? "yes" : "NO, check before adding"
     end
 
     def item(name)
@@ -85,16 +86,26 @@ module GameData
 
     # Announced by the publisher but absent from the client data: that source is behind.
     def unknown_to_client
-      return [] unless @audit[:known]
+      announced - @audit[:known]
+    end
 
-      @news.announced - @audit[:known]
+    def announced
+      @announced ||= @news.announced.map { |name| @client.local_name(name) }
     end
 
     def warnings
+      "## Warnings\n\n" + warning_lines.join("\n") if warning_lines.any?
+    end
+
+    def warning_lines
+      @warning_lines ||= build_warning_lines
+    end
+
+    def build_warning_lines
       lines = unknown_to_client.map { |name| "- #{name} is in the patch notes but not in the client data yet. Re-run later." }
       lines += @audit[:extra].map { |name| "- #{name} is in our database but not in the client data." }
       lines << "- No official patch notes found, so nothing here is confirmed as released." unless @news.version
-      "## Warnings\n\n" + lines.join("\n") if lines.any?
+      lines
     end
 
     def banners

@@ -32,16 +32,23 @@ module GameData
     end
 
     def banners
-      articles.select { |a| a["articleTitle"].match?(CONVENE) && a["articleTitle"].include?("Version #{version} ") }.map do |article|
+      convenes = articles.select { |a| a["articleTitle"].match?(CONVENE) && a["articleTitle"].include?("Version #{version} ") }
+      convenes.map do |article|
         text = text_of(article)
         Banner.new(title: article["articleTitle"].delete("[]"),
           resonators: text.scan(/5-Star Resonator: ([^,!]+?),/).flatten.uniq,
           weapons: text.scan(/5-Star Weapon: ([^,!]+?),/).flatten.uniq,
           durations: text.scan(/✦\s*Duration\s*✦\s*(.+?)\s*✦/).flatten.uniq, url: article_url(article))
-      end
+      end.reject { |banner| ended?(banner) }
     end
 
     private
+
+    # The last date in each duration is its end; without one, keep the banner.
+    def ended?(banner)
+      ends = banner.durations.filter_map { |duration| duration.scan(/\d{4}-\d{2}-\d{2}/).last&.to_date }
+      ends.any? && ends.max < Date.current
+    end
 
     def articles
       @articles ||= @http.json("#{@base}/ArticleMenu.json").sort_by { |a| a["startTime"].to_s }.reverse

@@ -62,15 +62,16 @@ module GameData
       subjects(rows, "weapon").map { |row| weapon(row) }
     end
 
+    # The name our seeds use for a game or patch notes name.
+    def local_name(name)
+      @aliases.fetch(name.strip, name.strip)
+    end
+
     private
 
     def subjects(rows, path)
       rows.select { |row| row["QualityId"] >= MIN_RARITY }.uniq { |row| row["Name"] }
           .tap { |kept| @http.warm(kept.map { |row| "#{@base}/#{path}/#{row['Id']}" }) }
-    end
-
-    def local_name(name)
-      @aliases.fetch(name.strip, name.strip)
     end
 
     def item_by_id
@@ -87,7 +88,7 @@ module GameData
 
       Subject.new(id: row["Id"], name: local_name(row["Name"]), rarity: row["QualityId"],
         element: row.dig("Element", "Name"), weapon_type: row.dig("WeaponType", "Name"),
-        stats: detail["SkillTree"].map { |node| stat_key(node["PropertyNodeTitle"]) }.uniq,
+        stats: detail["SkillTree"].sort_by { |node| node["Id"].to_i }.map { |node| stat_key(node["PropertyNodeTitle"]) }.uniq,
         costs: totals(consumed), icon: detail["RoleHeadIconLarge"] || row["RoleHeadIcon"],
         skill_icons: skill_icons(skills), url: url)
     end

@@ -13,8 +13,9 @@ module GameData
     end
 
     def call
-      resonators = @client.resonators.reject { |r| @ignore.include?(r.name) }
-      weapons = @client.weapons.reject { |w| @ignore.include?(w.name) }
+      all = { resonators: @client.resonators, weapons: @client.weapons }
+      resonators = all[:resonators].reject { |r| @ignore.include?(r.name) }
+      weapons = all[:weapons].reject { |w| @ignore.include?(w.name) }
       items = @client.items.reject { |i| @ignore.include?(i.name) }
 
       {
@@ -25,8 +26,9 @@ module GameData
         },
         mismatches: resonators.flat_map { |r| check_resonator(r) } + weapons.flat_map { |w| check_weapon(w) } +
           items.flat_map { |i| check_material(i) },
-        known: (resonators + weapons).map(&:name),
-        extra: (local_resonators.keys - resonators.map(&:name)) + (local_weapons.keys - weapons.map(&:name)),
+        known: all.values.flatten.map(&:name),
+        extra: (local_resonators.keys - resonators.map(&:name)) + (local_weapons.keys - weapons.map(&:name)) +
+          (farmed_materials - items.map(&:name)),
         checked: { resonators: resonators.size, weapons: weapons.size, materials: items.size }
       }
     end
@@ -36,6 +38,7 @@ module GameData
     def local_resonators = @local_resonators ||= Resonator.all.index_by(&:name)
     def local_weapons = @local_weapons ||= Weapon.all.index_by(&:name)
     def local_materials = @local_materials ||= Material.all.index_by(&:name)
+    def farmed_materials = local_materials.values.select { |m| EncoreClient::MATERIAL_TYPES.value?(m.material_type) }.map(&:name)
     def names_by_id = @names_by_id ||= Material.pluck(:id, :name).to_h
     def exp_names = @exp_names ||= Material.where(material_type: %w[resonator_exp weapon_exp]).pluck(:name)
 
@@ -44,7 +47,7 @@ module GameData
       stats = (local.forte_icons["stat_icons"] || {}).values.map { |path| File.basename(path, ".*") }
 
       compare(remote.name, rarity: [ local.rarity, remote.rarity ], element: [ local.element, remote.element ],
-        weapon_type: [ local.weapon_type, remote.weapon_type ], stats: [ stats.sort, remote.stats.sort ]) +
+        weapon_type: [ local.weapon_type, remote.weapon_type ], stats: [ stats, remote.stats ]) +
         compare_costs(remote, resonator_totals(local))
     end
 

@@ -102,6 +102,32 @@ class GameDataTest < ActiveSupport::TestCase
     assert_equal({ "basic_attack" => "a", "inherent_skill_1" => "c" }, subject.skill_icons)
   end
 
+  test "orders stats by node id and reports swapped ones" do
+    data = pages
+    first, second = aalto_tree
+    data["#{BASE}/character/1"]["SkillTree"] = [ { "Id" => 2, "PropertyNodeTitle" => second, "Consume" => [] }, { "Id" => 1, "PropertyNodeTitle" => first, "Consume" => [] } ]
+    assert_empty audit(data)[:mismatches]
+
+    assert_equal [ "stats" ], audit(pages(tree: aalto_tree.reverse))[:mismatches].map { |m| m[:field] }
+  end
+
+  test "reports a farmed material the game does not have" do
+    Material.create!(name: "Made Up Core", rarity: 2, material_type: "enemy_drop", category: "Weapon and Skill Material")
+    data = pages
+    data["#{BASE}/item"]["itemList"].reject! { |i| i["Name"] == "Made Up Core" }
+
+    assert_includes audit(data)[:extra], "Made Up Core"
+  end
+
+  test "an announced name we ignore or call something else is not reported as missing" do
+    data = client(pages(resonator: { "Name" => "Rover: Aero" }))
+    feed = Struct.new(:announced, :version, :patch_notes_url, :banners).new([ "Rover: Aero" ], "4.0", nil, [])
+    [ [], [ "Rover-Aero" ] ].each do |ignore|
+      markdown = GameData::Report.new(audit: GameData::Audit.call(client: data, ignore: ignore), client: data, news: feed).to_markdown
+      assert_not_includes markdown, "not in the client data yet"
+    end
+  end
+
   def news(convene: "Version 4.0 Featured Resonator/Weapon Convene: Phase I")
     GameData::OfficialNews.new(base: NEWS, http: FakeHttp.new(
       "#{NEWS}/ArticleMenu.json" => [
@@ -117,8 +143,11 @@ class GameDataTest < ActiveSupport::TestCase
   test "reads the live version, announced names and banners from the official feed" do
     assert_equal "4.0", news.version
     assert_equal [ "Newcomer", "Old Fang" ], news.announced
-    assert_equal [ [ "Newcomer" ], [ "now - 2027-01-14" ] ], [ news.banners.first.resonators, news.banners.first.durations ]
-    assert_empty news(convene: "Version 3.8 Featured Resonator/Weapon Convene: Phase I").banners
+    travel_to Date.new(2027, 1, 14) do
+      assert_equal [ [ "Newcomer" ], [ "now - 2027-01-14" ] ], [ news.banners.first.resonators, news.banners.first.durations ]
+      assert_empty news(convene: "Version 3.8 Featured Resonator/Weapon Convene: Phase I").banners
+    end
+    travel_to(Date.new(2027, 1, 15)) { assert_empty news.banners }
   end
 
   test "the report says what is confirmed and is not clean while the client data lags the patch notes" do
@@ -238,6 +267,8 @@ class GameDataTest < ActiveSupport::TestCase
     source = client(pages(tree: aalto_tree))
     report = GameData::Report.new(audit: GameData::Audit.call(client: source, ignore: []), client: source, news: quiet)
 
+    assert_includes report.to_markdown, "Live version: unknown (no patch notes found)"
     assert_includes report.to_markdown, "No official patch notes found, so nothing here is confirmed as released."
+    assert_not report.clean?
   end
 end

@@ -164,4 +164,11 @@ class FarmingAdvisorServiceTest < ActiveSupport::TestCase
     assert_match(/priority order[^\n]*\nWhen two farming options[^\n]*\n\nNote: materials/, noted)
     assert plain.lines.all? { |line| line == "\n" || !line.start_with?(" ") }, "no stray indentation"
   end
+
+  test "says a material without any source cannot be farmed, whatever its type" do
+    code = Material.find_by!(name: "Mysterious Code")
+    service = FarmingAdvisorService.new(results: { code.id => { material: code, deficit: 5, sources: {} } }, farming_priority: [], chain_coverage: {})
+
+    assert_match(/Mysterious Code \(rarity 5, type: boss_drop\): deficit 5 \[no Waveplate source, not dropped by any challenge or boss/, service.send(:format_deficits))
+  end
 end

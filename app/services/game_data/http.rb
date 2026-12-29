@@ -14,16 +14,18 @@ module GameData
       @cache_dir = Pathname(cache_dir)
       @max_age = max_age
       @pause = pause
+      @fetched = Concurrent::Set.new
     end
 
     def json(url)
       path = @cache_dir.join("#{Digest::SHA256.hexdigest(url)}.json")
-      return JSON.parse(path.read) if path.exist? && path.mtime > @max_age.ago
+      return JSON.parse(path.read) if path.exist? && (@fetched.include?(url) || path.mtime > @max_age.ago)
 
       body = get(url).force_encoding("UTF-8").delete_prefix("\uFEFF")
       data = JSON.parse(body)
       FileUtils.mkdir_p(@cache_dir)
       path.write(body)
+      @fetched << url
       data
     rescue JSON::ParserError
       raise Error, "#{url} did not return JSON"
@@ -50,7 +52,7 @@ module GameData
         get(URI.join(url, response["location"]).to_s, redirects - 1)
       else raise Error, "#{url}: HTTP #{response.code}"
       end
-    rescue SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError => e
+    rescue SocketError, SystemCallError, IOError, Net::ProtocolError, Net::HTTPBadResponse, Timeout::Error, OpenSSL::SSL::SSLError => e
       raise Error, "#{url}: #{e.message}"
     end
   end

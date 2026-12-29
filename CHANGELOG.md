@@ -17,6 +17,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 - Game data corrected against the live game: Jinhsi uses a Broadblade (was Rectifier, so plans listed the wrong forgery materials), all Rovers need Mysterious Code to ascend, Rover-Electro uses the Polarizer forgery set, Rover-Aero levels skills with Tidal Residuum Cores, and Cartethyia's second stat bonus is HP. Saved plans need `bin/rails plans:recompute`.
+- The Farming Advisor and optimizer no longer present Mysterious Code as a boss drop or open-world material: it has no Waveplate source.
 
 ### Changed
 - Privacy policy contact address is now support@ambalong.dev (it was a Google Group address).
