@@ -25,7 +25,7 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
 
   test "every weapon type has four forgery rarities for each region" do
     Weapon.distinct.pluck(:weapon_type).each do |weapon_type|
-      %w[base lahai_roi].each do |region|
+      ForgeryRegion::REGIONS.each do |region|
         rarities = WeaponTypeMaterial.where(weapon_type: weapon_type, region: region).order(:rarity).pluck(:rarity)
         assert_equal [ 2, 3, 4, 5 ], rarities, "#{weapon_type}/#{region} forgery drops incomplete"
       end
@@ -53,5 +53,7 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
     assert_empty ::LAHAI_ROI_WEAPONS - Weapon.pluck(:name)
     assert_equal ::LAHAI_ROI_RESONATORS.sort, Resonator.where(region: "lahai_roi").pluck(:name).sort
     assert_equal ::LAHAI_ROI_WEAPONS.sort, Weapon.where(region: "lahai_roi").pluck(:name).sort
+    assert_equal ::SIERRA_BUFFALO_RESONATORS.sort, Resonator.where(region: "sierra_buffalo").pluck(:name).sort
+    assert_equal ::SIERRA_BUFFALO_WEAPONS.sort, Weapon.where(region: "sierra_buffalo").pluck(:name).sort
   end
 end

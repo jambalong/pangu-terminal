@@ -14,6 +14,9 @@ puts "  --> Creating Mapping Tables..."
 
 RESONATORS = {
   # 5-Star Resonators
+  # Added in 4.0
+  anna:     $SEED_DATA[:anna],
+  lucielle: $SEED_DATA[:lucielle],
   # Added in 3.2 - 3.8
   sigrika:           $SEED_DATA[:sigrika],
   denia:             $SEED_DATA[:denia],
@@ -82,6 +85,10 @@ RESONATORS = {
 
 WEAPONS = {
   # 5-Star Weapons
+  # Added in 4.0
+  meow:              $SEED_DATA[:meow],
+  nightmares_desire: $SEED_DATA[:nightmares_desire],
+  old_fang:          $SEED_DATA[:old_fang],
   # Added in 3.2 - 3.8
   azure_oath:              $SEED_DATA[:azure_oath],
   blooming_jadehaven:      $SEED_DATA[:blooming_jadehaven],
@@ -182,6 +189,61 @@ WEAPONS = {
 }.freeze
 
 MATERIALS = {
+  # Added in 4.0
+  blood_and_marrow: $SEED_DATA[:blood_and_marrow],
+  cagebreakers_slough: $SEED_DATA[:cagebreakers_slough],
+  lucky_gold: $SEED_DATA[:lucky_gold],
+  silent_iron_heart: $SEED_DATA[:silent_iron_heart],
+  to_tomorrow: $SEED_DATA[:to_tomorrow],
+  warborn_core_set: [
+    $SEED_DATA[:lf_warborn_core],
+    $SEED_DATA[:mf_warborn_core],
+    $SEED_DATA[:hf_warborn_core],
+    $SEED_DATA[:ff_warborn_core]
+  ],
+  storm_core_set: [
+    $SEED_DATA[:lf_storm_core],
+    $SEED_DATA[:mf_storm_core],
+    $SEED_DATA[:hf_storm_core],
+    $SEED_DATA[:ff_storm_core]
+  ],
+  artificial_core_set: [
+    $SEED_DATA[:lf_artificial_core],
+    $SEED_DATA[:mf_artificial_core],
+    $SEED_DATA[:hf_artificial_core],
+    $SEED_DATA[:ff_artificial_core]
+  ],
+  primal_fang_set: [
+    $SEED_DATA[:primal_fang],
+    $SEED_DATA[:ancient_arrow],
+    $SEED_DATA[:bygone_bullet],
+    $SEED_DATA[:blade_of_the_present]
+  ],
+  fractured_shell_set: [
+    $SEED_DATA[:fractured_shell],
+    $SEED_DATA[:aftertune_shell],
+    $SEED_DATA[:remnant_shell],
+    $SEED_DATA[:reverb_shell]
+  ],
+  rain_etched_stone_set: [
+    $SEED_DATA[:rain_etched_stone],
+    $SEED_DATA[:drizzle_etched_stone],
+    $SEED_DATA[:shower_etched_stone],
+    $SEED_DATA[:storm_etched_stone]
+  ],
+  quivering_feather_set: [
+    $SEED_DATA[:quivering_feather],
+    $SEED_DATA[:tattered_wing],
+    $SEED_DATA[:encroaching_plumes],
+    $SEED_DATA[:blighted_bonewings]
+  ],
+  stilled_muzzle_flash_set: [
+    $SEED_DATA[:stilled_muzzle_flash],
+    $SEED_DATA[:shellburst_haze],
+    $SEED_DATA[:thunderous_blast],
+    $SEED_DATA[:annihilating_fire]
+  ],
+
   # Added in 3.2 - 3.8 (boss drops, flowers, weekly boss drops)
   forged_empyreans_sigh:     $SEED_DATA[:forged_empyreans_sigh],
   nightmare_flashdrive:      $SEED_DATA[:nightmare_flashdrive],
@@ -444,6 +506,9 @@ end
 # The order of elements MUST match the arguments of map_resonator_materials:
 # [resonator, boss_mat, flower_mat, enemy_mat, weekly_boss_mat]
 RESONATOR_MAPPING_DATA = [
+  # Added in 4.0
+  [ RESONATORS[:anna], MATERIALS[:cagebreakers_slough], MATERIALS[:blood_and_marrow], MATERIALS[:warborn_core_set], MATERIALS[:to_tomorrow] ],
+  [ RESONATORS[:lucielle], MATERIALS[:silent_iron_heart], MATERIALS[:lucky_gold], MATERIALS[:storm_core_set], MATERIALS[:to_tomorrow] ],
   # Added in 3.2 - 3.8
   [ RESONATORS[:sigrika], MATERIALS[:our_choice], MATERIALS[:arithmetic_shell], MATERIALS[:exoswarm_pendant_set], MATERIALS[:gold_in_memory] ],
   [ RESONATORS[:denia], MATERIALS[:burning_judgment], MATERIALS[:dream_of_stars], MATERIALS[:mech_core_set], MATERIALS[:we_who_question] ],
@@ -553,6 +618,17 @@ end
 
 # Each material set contains an array of weapons that requires the material set
 WEAPON_MAPPING_DATA = {
+  MATERIALS[:artificial_core_set] => [
+    # 5-Star
+    WEAPONS[:meow],
+    WEAPONS[:nightmares_desire]
+  ].freeze,
+
+  MATERIALS[:warborn_core_set] => [
+    # 4-Star
+    WEAPONS[:old_fang]
+  ].freeze,
+
   MATERIALS[:whisperin_core_set] => [
     # 5-Star
     WEAPONS[:ages_of_harvest],
@@ -714,10 +790,19 @@ LAHAI_ROI_WEAPON_TYPE_MAPPING_DATA = {
   "Rectifier" => MATERIALS[:string_set]
 }.freeze
 
+SIERRA_BUFFALO_WEAPON_TYPE_MAPPING_DATA = {
+  "Sword" => MATERIALS[:primal_fang_set],
+  "Broadblade" => MATERIALS[:quivering_feather_set],
+  "Pistols" => MATERIALS[:fractured_shell_set],
+  "Gauntlets" => MATERIALS[:stilled_muzzle_flash_set],
+  "Rectifier" => MATERIALS[:rain_etched_stone_set]
+}.freeze
+
 puts "  --> Mapping Weapon Type Materials..."
 [
   [ "base", BASE_WEAPON_TYPE_MAPPING_DATA ],
-  [ "lahai_roi", LAHAI_ROI_WEAPON_TYPE_MAPPING_DATA ]
+  [ "lahai_roi", LAHAI_ROI_WEAPON_TYPE_MAPPING_DATA ],
+  [ "sierra_buffalo", SIERRA_BUFFALO_WEAPON_TYPE_MAPPING_DATA ]
 ].each do |region, mapping_data|
   mapping_data.each do |weapon_type, material_set|
     map_weapon_type_materials(weapon_type, material_set, region)

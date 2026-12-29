@@ -34,7 +34,7 @@ Ask for approval of the list. Seeded values are "ask first" in `AGENTS.md`. Do n
 ## 3. Apply (after a yes)
 
 1. On a branch, edit `db/seeds/` following the checklists in `docs/GAME_DATA.md`. `stat_a` and `stat_b` are in the report's order.
-2. Seed the local development database only, twice, to prove it is idempotent: `SEED_STRICT=1 bin/rails db:seed`.
+2. Seed the local development database only, twice, to prove it is idempotent: `SEED_STRICT=1 bin/rails db:seed`. Seed the test database once too (`RAILS_ENV=test`): small test runs do not reseed.
 3. Images, in this order (each skips files that exist):
 
 ```bash

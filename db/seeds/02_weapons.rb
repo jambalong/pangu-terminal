@@ -62,6 +62,7 @@ WEAPON_DATA = {
       "Discord",
       "Helios Cleaver",
       "Meditations on Mercy",
+      "Old Fang",
       "Waning Redshift"
     ]
   },
@@ -70,6 +71,7 @@ WEAPON_DATA = {
     5 => [
       "Lullaby",
       "Lux & Umbra",
+      "Meow",
       "Phasic Homogenizer",
       "Skull Thrasher",
       "Spectral Trigger",
@@ -123,6 +125,7 @@ WEAPON_DATA = {
       "Freeze Frame",
       "Lethean Elegy",
       "Luminous Hymn",
+      "Nightmare's Desire",
       "Rime-Draped Sprouts",
       "Stellar Symphony",
       "Stringmaster",
@@ -169,6 +172,18 @@ LAHAI_ROI_WEAPONS = [
   "Unspoken Rue"
 ].freeze
 
+# Weapons that use the New Federation material sets (4.0): region "sierra_buffalo".
+SIERRA_BUFFALO_WEAPONS = [
+  "Meow",
+  "Nightmare's Desire",
+  "Old Fang"
+].freeze
+
+WEAPON_REGIONS = {
+  **LAHAI_ROI_WEAPONS.to_h { |name| [ name, "lahai_roi" ] },
+  **SIERRA_BUFFALO_WEAPONS.to_h { |name| [ name, "sierra_buffalo" ] }
+}.freeze
+
 WEAPON_DATA.each do | weapon_type, rarities |
   rarities.each do | rarity, names |
     names.each do | name |
@@ -181,7 +196,7 @@ WEAPON_DATA.each do | weapon_type, rarities |
       weapon.update!(
         weapon_type: weapon_type,
         rarity: rarity,
-        region: LAHAI_ROI_WEAPONS.include?(name) ? "lahai_roi" : "base",
+        region: WEAPON_REGIONS.fetch(name, "base"),
         image_url: "/images/weapons/#{filename}.png"
       )
 

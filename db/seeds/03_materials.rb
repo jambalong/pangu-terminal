@@ -102,7 +102,9 @@ BOSS_DROP_DATA = [
   { name: "Thundering Tacet Core", rarity: 4, description: "Thundering Mephis's drop, used for Resonator Ascension." },
   { name: "Topological Confinement", rarity: 4, description: "Fallacy of No Return's drop, used for Resonator Ascension." },
   { name: "Truth in Lies", rarity: 4, description: "Fenrico's drop, used for Resonator Ascension." },
-  { name: "Unfading Glory", rarity: 4, description: "Lioness of Glory's drop, used for Resonator Ascension." }
+  { name: "Unfading Glory", rarity: 4, description: "Lioness of Glory's drop, used for Resonator Ascension." },
+  { name: "Cagebreaker's Slough", rarity: 4, description: "Ceto the Lost Beast's drop, used for Resonator Ascension." },
+  { name: "Silent Iron Heart", rarity: 4, description: "Polemos's drop, used for Resonator Ascension." }
 ].freeze
 
 seed_material_set(BOSS_DROP_DATA, "boss_drop", "Resonator Ascension Material")
@@ -158,7 +160,12 @@ FLOWER_DATA = [
 
   # Added in 3.7 and 3.8 (region not recorded)
   { name: "Miasmic Branch", rarity: 1 },
-  { name: "Reverie Lily", rarity: 1 }
+  { name: "Reverie Lily", rarity: 1 },
+
+  # Sierra Buffalo (4.0)
+  { name: '"Blood and Marrow"', rarity: 1 },
+  { name: '"Lucky Gold"', rarity: 1 },
+  { name: "Inverse Crystal", rarity: 1 }
 ].freeze
 
 seed_material_set(FLOWER_DATA, "flower", "Ascension Material", default_description: "A material used for Resonator Ascension.")
@@ -223,7 +230,25 @@ ENEMY_DROP_DATA = [
   { name: "LF Autopuppet Kernel", rarity: 2 },
   { name: "MF Autopuppet Kernel", rarity: 3 },
   { name: "HF Autopuppet Kernel", rarity: 4 },
-  { name: "FF Autopuppet Kernel", rarity: 5 }
+  { name: "FF Autopuppet Kernel", rarity: 5 },
+
+  # Warborn Core Set
+  { name: "LF Warborn Core", rarity: 2 },
+  { name: "MF Warborn Core", rarity: 3 },
+  { name: "HF Warborn Core", rarity: 4 },
+  { name: "FF Warborn Core", rarity: 5 },
+
+  # Storm Core Set
+  { name: "LF Storm Core", rarity: 2 },
+  { name: "MF Storm Core", rarity: 3 },
+  { name: "HF Storm Core", rarity: 4 },
+  { name: "FF Storm Core", rarity: 5 },
+
+  # Artificial Core Set
+  { name: "LF Artificial Core", rarity: 2 },
+  { name: "MF Artificial Core", rarity: 3 },
+  { name: "HF Artificial Core", rarity: 4 },
+  { name: "FF Artificial Core", rarity: 5 }
 ].freeze
 
 seed_material_set(ENEMY_DROP_DATA, "enemy_drop", "Weapon and Skill Material", grouped: true, default_description: "A material used for Weapon & Resonator Ascension and Skill Upgrade.")
@@ -288,7 +313,37 @@ FORGERY_DROP_DATA = [
   { name: "LF Waveworn Shard", rarity: 2, description: "A basic material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
   { name: "MF Waveworn Shard", rarity: 3, description: "A medium material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
   { name: "HF Waveworn Shard", rarity: 4, description: "An advanced material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
-  { name: "FF Waveworn Shard", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." }
+  { name: "FF Waveworn Shard", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
+
+  # Primal Fang Set — Sword (Sierra Buffalo)
+  { name: "Primal Fang", rarity: 2, description: "A basic material used for Weapon Ascension and Skill Upgrade for Sword Resonators." },
+  { name: "Ancient Arrow", rarity: 3, description: "A medium material used for Weapon Ascension and Skill Upgrade for Sword Resonators." },
+  { name: "Bygone Bullet", rarity: 4, description: "An advanced material used for Weapon Ascension and Skill Upgrade for Sword Resonators." },
+  { name: "Blade of the Present", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Sword Resonators." },
+
+  # Fractured Shell Set — Pistols (Sierra Buffalo)
+  { name: "Fractured Shell", rarity: 2, description: "A basic material used for Weapon Ascension and Skill Upgrade for Pistols Resonators." },
+  { name: "Aftertune Shell", rarity: 3, description: "A medium material used for Weapon Ascension and Skill Upgrade for Pistols Resonators." },
+  { name: "Remnant Shell", rarity: 4, description: "An advanced material used for Weapon Ascension and Skill Upgrade for Pistols Resonators." },
+  { name: "Reverb Shell", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Pistols Resonators." },
+
+  # Rain-Etched Stone Set — Rectifier (Sierra Buffalo)
+  { name: "Rain-Etched Stone", rarity: 2, description: "A basic material used for Weapon Ascension and Skill Upgrade for Rectifier Resonators." },
+  { name: "Drizzle-Etched Stone", rarity: 3, description: "A medium material used for Weapon Ascension and Skill Upgrade for Rectifier Resonators." },
+  { name: "Shower-Etched Stone", rarity: 4, description: "An advanced material used for Weapon Ascension and Skill Upgrade for Rectifier Resonators." },
+  { name: "Storm-Etched Stone", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Rectifier Resonators." },
+
+  # Quivering Feather Set — Broadblade (Sierra Buffalo)
+  { name: "Quivering Feather", rarity: 2, description: "A basic material used for Weapon Ascension and Skill Upgrade for Broadblade Resonators." },
+  { name: "Tattered Wing", rarity: 3, description: "A medium material used for Weapon Ascension and Skill Upgrade for Broadblade Resonators." },
+  { name: "Encroaching Plumes", rarity: 4, description: "An advanced material used for Weapon Ascension and Skill Upgrade for Broadblade Resonators." },
+  { name: "Blighted Bonewings", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Broadblade Resonators." },
+
+  # Stilled Muzzle Flash Set — Gauntlets (Sierra Buffalo)
+  { name: "Stilled Muzzle Flash", rarity: 2, description: "A basic material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
+  { name: "Shellburst Haze", rarity: 3, description: "A medium material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
+  { name: "Thunderous Blast", rarity: 4, description: "An advanced material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." },
+  { name: "Annihilating Fire", rarity: 5, description: "A premium material used for Weapon Ascension and Skill Upgrade for Gauntlets Resonators." }
 ].freeze
 
 seed_material_set(FORGERY_DROP_DATA, "forgery_drop", "Weapon and Skill Material", grouped: true)
@@ -303,6 +358,7 @@ WEEKLY_BOSS_DROP_DATA = [
   { name: "Sentinel's Dagger", rarity: 4, description: "Sentinel Jué's drop, used for Skill Upgrade." },
   { name: "Skyward Glazed Heart", rarity: 4, description: "Thousand-Puppet Pavilion's drop, used for Skill Upgrade." },
   { name: "The Netherworld's Stare", rarity: 4, description: "Hecate's drop, used for Resonator Ascension." },
+  { name: "To Tomorrow", rarity: 4, description: "Satoris's drop, used for Skill Upgrade." },
   { name: "Unending Destruction", rarity: 4, description: "Scar's drop, used for Skill Upgrade." },
   { name: "We Who Question", rarity: 4, description: "Denia's drop, used for Skill Upgrade." },
   { name: "When Irises Bloom", rarity: 4, description: "Fleurdelys' drop, used for Skill Upgrade." }

@@ -100,7 +100,29 @@ FORGERY_MATERIAL_SOURCES = {
   "Incomplete Combustor" => [ "Lesson in Embers" ],
   "Aftertune Combustor"  => [ "Lesson in Embers" ],
   "Remnant Combustor"    => [ "Lesson in Embers" ],
-  "Reverb Combustor"     => [ "Lesson in Embers" ]
+  "Reverb Combustor"     => [ "Lesson in Embers" ],
+
+  # All five Sierra Buffalo sets share one challenge
+  "Primal Fang" => [ "Midnight Hunt" ],
+  "Ancient Arrow" => [ "Midnight Hunt" ],
+  "Bygone Bullet" => [ "Midnight Hunt" ],
+  "Blade of the Present" => [ "Midnight Hunt" ],
+  "Fractured Shell" => [ "Midnight Hunt" ],
+  "Aftertune Shell" => [ "Midnight Hunt" ],
+  "Remnant Shell" => [ "Midnight Hunt" ],
+  "Reverb Shell" => [ "Midnight Hunt" ],
+  "Rain-Etched Stone" => [ "Midnight Hunt" ],
+  "Drizzle-Etched Stone" => [ "Midnight Hunt" ],
+  "Shower-Etched Stone" => [ "Midnight Hunt" ],
+  "Storm-Etched Stone" => [ "Midnight Hunt" ],
+  "Quivering Feather" => [ "Midnight Hunt" ],
+  "Tattered Wing" => [ "Midnight Hunt" ],
+  "Encroaching Plumes" => [ "Midnight Hunt" ],
+  "Blighted Bonewings" => [ "Midnight Hunt" ],
+  "Stilled Muzzle Flash" => [ "Midnight Hunt" ],
+  "Shellburst Haze" => [ "Midnight Hunt" ],
+  "Thunderous Blast" => [ "Midnight Hunt" ],
+  "Annihilating Fire" => [ "Midnight Hunt" ]
 }.freeze
 
 FORGERY_MATERIAL_SOURCES.each do |material_name, sources|
@@ -133,7 +155,9 @@ BOSS_MATERIAL_SOURCES = {
   "Strife Tacet Core"               => "Crownless",
   "Nightmare Flashdrive"            => "Nightmare: Adam Smasher",
   "Solidarity's Loneflame"          => "Myriad Snare: Rustfire Chassis",
-  "Forged Empyrean's Sigh"          => "Calamity Effigy"
+  "Forged Empyrean's Sigh"          => "Calamity Effigy",
+  "Cagebreaker's Slough"            => "Ceto the Lost Beast",
+  "Silent Iron Heart"               => "Procession of Regrets: Polemos"
 }.freeze
 
 BOSS_MATERIAL_SOURCES.each do |material_name, source_name|
@@ -154,7 +178,8 @@ WEEKLY_MATERIAL_SOURCES = {
   "Unending Destruction"    => "Chaotic Juncture",
   "We Who Question"         => "Seed of Illusory Origin",
   "Skyward Glazed Heart"    => "Court of Shackled Souls",
-  "Remnant of the Wheel"    => "Ordinance of the Inevitable"
+  "Remnant of the Wheel"    => "Ordinance of the Inevitable",
+  "To Tomorrow"             => "Satoris"
 }.freeze
 
 WEEKLY_MATERIAL_SOURCES.each do |material_name, source_name|

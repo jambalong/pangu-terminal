@@ -16,6 +16,36 @@ puts "  --> Creating Sources..."
 # source_types: forgery_challenge, simulation_challenge, boss_challenge, weekly_challenge
 
 SOURCE_DATA = [
+  # --- Sierra Buffalo (4.0); exact area not published yet, Waveplate costs follow each type ---
+  {
+    name: "Midnight Hunt",
+    source_type: "forgery_challenge",
+    waveplate_cost: 40,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Ceto the Lost Beast",
+    source_type: "boss_challenge",
+    waveplate_cost: 60,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Procession of Regrets: Polemos",
+    source_type: "boss_challenge",
+    waveplate_cost: 60,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+  {
+    name: "Satoris",
+    source_type: "weekly_challenge",
+    waveplate_cost: 60,
+    location: "Sierra Buffalo, New Federation",
+    region: "Sierra Buffalo"
+  },
+
   # --- Forgery Challenge ---
   # Roya Frostlands
   {
