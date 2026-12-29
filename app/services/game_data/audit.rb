@@ -3,7 +3,7 @@ module GameData
   #
   # Returns { missing: {resonators:, weapons:, materials:}, mismatches: [..], known: [..], extra: [..], checked: {..} }.
   # Costs are compared as full 1-to-max totals from the app's own planners, so a
-  # wrong mapping, region or cost table shows up as a difference.
+  # wrong or missing mapping, region or cost table shows up as a difference.
   class Audit < ApplicationService
     SKILLS = %i[basic_attack resonance_skill forte_circuit resonance_liberation intro_skill].freeze
 
@@ -77,19 +77,24 @@ module GameData
       end
     end
 
+    # An unmapped material shows as a cost of 0 in the comparison, so nothing is raised.
+    def planned_totals
+      MissingMaterialReporting.collect { yield }.first
+    end
+
     def resonator_totals(resonator)
-      totals = ResonatorAscensionPlanner.call(
+      totals = planned_totals { ResonatorAscensionPlanner.call(
         resonator: resonator, current_level: 1, target_level: 90, current_ascension_rank: 0, target_ascension_rank: 6,
         current_skill_levels: SKILLS.index_with(1), target_skill_levels: SKILLS.index_with(10),
         forte_node_upgrades: ResonatorAscensionPlanner::FORTE_NODES_MAP.keys.index_with(1)
-      )
+      ) }
       without_leveling(totals, ResonatorLevelCost.where(level: 2..90).sum(:credit_cost))
     end
 
     def weapon_totals(weapon)
-      totals = WeaponAscensionPlanner.call(
+      totals = planned_totals { WeaponAscensionPlanner.call(
         weapon: weapon, current_level: 1, target_level: 90, current_ascension_rank: 0, target_ascension_rank: 6
-      )
+      ) }
       without_leveling(totals, WeaponLevelCost.where(level: 2..90, weapon_rarity: weapon.rarity).sum(:credit_cost))
     end
 

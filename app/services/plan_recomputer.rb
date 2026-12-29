@@ -3,7 +3,8 @@
 # plans.plan_data["output"] is computed once when a plan is saved. Game data does
 # not change, so plans only go stale when a calculation bug is fixed (or the
 # planner's data is corrected). Run this after such a fix to bring existing plans
-# in line. It is a dry run unless apply: true.
+# in line. It is a dry run unless apply: true. A plan with an unmapped material is
+# reported as failed and never written, because its new totals would be too low.
 #
 #   PlanRecomputer.call(scope: Plan.where(user_id: 1), apply: true)
 #
@@ -28,7 +29,13 @@ class PlanRecomputer < ApplicationService
   private
 
   def recompute(plan, result)
-    fresh = normalize(PlanForm.from_plan(plan).plan_data)
+    plan_data, missing = MissingMaterialReporting.collect { PlanForm.from_plan(plan).plan_data }
+    if missing.any?
+      result[:failed] << { plan_id: plan.id, error: missing.join("; ") }
+      return
+    end
+
+    fresh = normalize(plan_data)
     diff = diff_output(plan.plan_data["output"] || {}, fresh["output"])
 
     if diff.empty?

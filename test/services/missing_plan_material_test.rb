@@ -29,6 +29,14 @@ class MissingPlanMaterialTest < ActiveSupport::TestCase
     end
   end
 
+  test "a partly mapped skill drop set raises instead of using the ascension drop" do
+    rover = Resonator.find_by!(name: "Rover-Aero")
+    ResonatorMaterialMap.where(resonator: rover, material_type: "skill_enemy_drop", rarity: 2).delete_all
+
+    error = assert_raises(ActiveSupport::ErrorReporter::UnexpectedError) { plan_for(rover) }
+    assert_match(/Rover-Aero: skill_enemy_drop rarity 2/, error.message)
+  end
+
   test "production logs the missing material and still returns the rest of the plan" do
     WeaponMaterialMap.where(weapon: @kumokiri, rarity: 3).delete_all
     log = StringIO.new

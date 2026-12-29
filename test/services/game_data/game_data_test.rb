@@ -82,6 +82,16 @@ class GameDataTest < ActiveSupport::TestCase
       { name: "Aalto", field: "cost: Shell Credit", ours: credits, game: credits + 1 } ], result[:mismatches]
   end
 
+  test "an unmapped material is listed as a difference instead of stopping the check" do
+    game = pages(tree: aalto_tree)
+    boss = ResonatorMaterialMap.find_by!(resonator: Resonator.find_by!(name: "Aalto"), material_type: "boss_drop")
+    boss.delete
+
+    fields = audit(game)[:mismatches].map { |mismatch| mismatch.slice(:name, :field, :ours) }
+
+    assert_equal [ { name: "Aalto", field: "cost: #{boss.material.name}", ours: 0 } ], fields
+  end
+
   test "uses our name for aliased records and leaves out 1 to 3 star ones" do
     assert_equal [ "Rover-Aero" ], client(pages(resonator: { "Name" => "Rover: Aero" })).resonators.map(&:name)
     assert_empty client(pages(resonator: { "QualityId" => 3 })).resonators
