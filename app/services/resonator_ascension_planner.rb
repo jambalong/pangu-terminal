@@ -170,6 +170,16 @@ class ResonatorAscensionPlanner < ApplicationService
     @basic_potion ||= Material.find_by!(name: "Basic Resonance Potion")
   end
 
+  # A few Resonators level skills with a different enemy drop set than they ascend
+  # with; those rows have material_type "skill_enemy_drop".
+  def add_skill_materials(cost_records)
+    skill_drops = @materials_by_resonator.select { |map| map.material_type == "skill_enemy_drop" }.index_by(&:rarity)
+    swapped, regular = cost_records.partition { |cost| cost.material_type == "enemy_drop" && skill_drops.key?(cost.rarity) }
+
+    swapped.each { |cost| @materials_totals[skill_drops[cost.rarity].material_id] += cost.quantity }
+    add_materials(regular)
+  end
+
   def add_materials(cost_records)
     cost_records.each do |cost|
       case cost.material_type
@@ -225,7 +235,7 @@ class ResonatorAscensionPlanner < ApplicationService
 
       required_level_range = (current_level + 1)..target_level
       skill_costs = SkillCost.where(level: required_level_range)
-      add_materials(skill_costs)
+      add_skill_materials(skill_costs)
     end
   end
 
@@ -237,7 +247,7 @@ class ResonatorAscensionPlanner < ApplicationService
       next unless cost_identifier.present?
 
       forte_node_costs = ForteNodeCost.where(node_identifier: cost_identifier)
-      add_materials(forte_node_costs)
+      add_skill_materials(forte_node_costs)
     end
   end
 end

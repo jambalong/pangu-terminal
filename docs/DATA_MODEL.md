@@ -50,7 +50,7 @@ Cost tables (no FKs, keyed by level/rank/material_type):
 | `resonators` | `name` (unique), `element`, `weapon_type`, `rarity`, `image_url`, `region` (`base` or `lahai_roi`: which forgery material set its skills use; set by the seed), `forte_icons` jsonb (stat/skill icon paths for the forte UI) |
 | `weapons` | `name` (unique), `weapon_type`, `rarity`, `image_url`, `region` (`base` or `lahai_roi`, set by the seed, read by `WeaponAscensionPlanner`) |
 | `materials` | `name` (unique by validation), `category`, `material_type`, `rarity` 1..5, `exp_value`, `item_group_id` (synthesis family), `image_url`, `description` |
-| `resonator_material_maps` / `weapon_material_maps` | Resolve an abstract `material_type` + `rarity` for a specific Resonator/weapon to a concrete `material_id` (unique per material/type/subject) |
+| `resonator_material_maps` / `weapon_material_maps` | Resolve an abstract `material_type` + `rarity` for a specific Resonator/weapon to a concrete `material_id` (unique per material/type/subject). `material_type` "skill_enemy_drop" marks the enemy drops a Resonator uses for skills when they differ from its ascension set (Rover-Aero) |
 | `weapon_type_materials` | Same resolution for materials shared by weapon type (+ optional `region`) |
 | `resonator_level_costs`, `weapon_level_costs` | EXP and credit cost per level (weapons also by `weapon_rarity`) |
 | `resonator_ascension_costs`, `rover_ascension_costs`, `weapon_ascension_costs` | Material type/rarity/quantity per ascension rank |

@@ -409,12 +409,11 @@ MATERIALS = {
 # This method handles all Boss Drops, Flowers, Enemy Drops, and Weekly Boss Drops
 # It creates records in the ResonatorMaterialMap table.
 def map_resonator_materials(resonator, boss_mat, flower_mat, enemy_mat, weekly_boss_mat)
-  # Boss Drops
+  # Boss Drops (rarity 4; Rover's Mysterious Code is rarity 5)
   ResonatorMaterialMap.find_or_initialize_by(
     resonator: resonator,
-    material_type: "boss_drop",
-    rarity: 4
-  ).update!(material: boss_mat)
+    material_type: "boss_drop"
+  ).update!(material: boss_mat, rarity: boss_mat.rarity)
 
   # Flowers
   ResonatorMaterialMap.find_or_initialize_by(
@@ -516,6 +515,21 @@ RESONATOR_MAPPING_DATA = [
 puts "  --> Mapping Resonator Materials..."
 RESONATOR_MAPPING_DATA.each do |mapping|
   map_resonator_materials(*mapping)
+end
+
+# Resonators whose skills and Forte nodes use a different enemy drop set than their ascension.
+SKILL_ENEMY_DROP_DATA = {
+  RESONATORS[:rover_aero] => MATERIALS[:tidal_residuum_core_set]
+}.freeze
+
+SKILL_ENEMY_DROP_DATA.each do |resonator, material_set|
+  material_set.each do |material|
+    ResonatorMaterialMap.find_or_initialize_by(
+      resonator: resonator,
+      material_type: "skill_enemy_drop",
+      rarity: material.rarity
+    ).update!(material: material)
+  end
 end
 
 puts "  --> Resonator Material Maps created."

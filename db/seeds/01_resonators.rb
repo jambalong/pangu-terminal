@@ -16,7 +16,7 @@ puts "  --> Creating Resonators..."
 RESONATOR_DATA = {
   5 => {
     "Aero" => [
-      { name: "Cartethyia", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" },
+      { name: "Cartethyia", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "hp" },
       { name: "Ciaccona", weapon_type: "Pistols", stat_a: "crit_dmg", stat_b: "atk" },
       { name: "Iuno", weapon_type: "Gauntlets", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Jianxin", weapon_type: "Gauntlets", stat_a: "crit_rate", stat_b: "atk" },
@@ -65,7 +65,7 @@ RESONATOR_DATA = {
       { name: "Yangyang: Xuanling", weapon_type: "Sword", stat_a: "crit_rate", stat_b: "atk" }
     ],
     "Spectro" => [
-      { name: "Jinhsi", weapon_type: "Rectifier", stat_a: "crit_rate", stat_b: "atk" },
+      { name: "Jinhsi", weapon_type: "Broadblade", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Lily", weapon_type: "Pistols", stat_a: "healing_bonus", stat_b: "hp" },
       { name: "Luuk Herssen", weapon_type: "Gauntlets", stat_a: "crit_rate", stat_b: "atk" },
       { name: "Lucy", weapon_type: "Pistols", stat_a: "crit_rate", stat_b: "atk" },
@@ -128,6 +128,7 @@ LAHAI_ROI_RESONATORS = [
   "Mornye",
   "Qingxiao",
   "Rebecca",
+  "Rover-Electro",
   "Sigrika",
   "Suisui",
   "Suoming",
