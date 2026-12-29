@@ -132,6 +132,43 @@ class GameDataTest < ActiveSupport::TestCase
     assert_not GameData::Report.new(audit: GameData::Audit.call(client: current, ignore: []), client: current, news: news).clean?
   end
 
+  # A canned weapon: every enemy and forgery cost one rank needs, as the API lists them.
+  def weapon_pages(name:, consume: [], gold: 0)
+    pages(tree: aalto_tree).merge(
+      "#{BASE}/weapon" => { "weapons" => [ { "Id" => 7, "Name" => name, "QualityId" => 4, "TypeName" => "Pistols", "Icon" => nil } ] },
+      "#{BASE}/weapon/7" => { "Breaches" => [ { "Consume" => consume, "GoldConsume" => gold } ] }
+    )
+  end
+
+  test "compares weapon costs with the weapon planner" do
+    cadenza = Weapon.find_by!(name: "Cadenza")
+    credits = WeaponAscensionCost.where(weapon_rarity: 4, material_type: "credit").sum(:quantity)
+    result = audit(weapon_pages(name: "Cadenza", gold: credits))
+
+    assert_equal "Pistols", cadenza.weapon_type
+    assert_equal [ "Cadenza" ], result[:mismatches].map { |m| m[:name] }.uniq
+    assert_not_includes result[:mismatches].map { |m| m[:field] }, "cost: Shell Credit"
+    assert result[:mismatches].all? { |m| m[:ours].positive? && m[:game].zero? }
+  end
+
+  test "the report lists new weapons and materials with their drops, and what differs" do
+    item = { "Id" => 9, "Name" => "Brand New Shell", "QualityId" => 2, "TypeId" => 42, "Icon" => nil }
+    data = weapon_pages(name: "New Pistols", consume: [ { "Key" => 9, "Value" => 6 }, { "Key" => 12345, "Value" => 1 } ])
+    data["#{BASE}/item"]["itemList"] << item
+    data["#{BASE}/item/9"] = { "AccessDescriptions" => [ "Forgery Challenge: Somewhere", "Synthesis - Conversion", "Supply Pack" ] }
+    data["#{BASE}/character"]["roleList"].first["QualityId"] = 5
+    source = client(data)
+    markdown = GameData::Report.new(audit: GameData::Audit.call(client: source, ignore: []), client: source, news: news).to_markdown
+
+    assert_includes markdown, "### New Pistols"
+    assert_includes markdown, "In the official patch notes: NO, check before adding"
+    assert_includes markdown, "Forgery region: NEW"
+    assert_includes markdown, "- UNKNOWN: item 12345"
+    assert_includes markdown, "| Brand New Shell | 2 | forgery_drop | Forgery Challenge: Somewhere | New Pistols |"
+    assert_includes markdown, "| Aalto | rarity | 4 | 5 |"
+    assert_includes markdown, "is in our database but not in the client data"
+  end
+
   test "image fallback uses the mirror when an icon is missing, keeps existing files and reports failures" do
     skip "ImageMagick is not installed" unless system("which magick convert > /dev/null 2>&1") || system("which convert > /dev/null 2>&1")
     png = Rails.public_path.join("images/materials/shell-credit.png").binread
