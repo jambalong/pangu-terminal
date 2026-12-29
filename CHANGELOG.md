@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Security
 - Ruby 3.4.7 to 3.4.13 (`.ruby-version`, `mise.toml`, `Dockerfile`, docs) for a remote code execution vulnerability Brakeman 8.1.1 reports (CVE-2026-132825), Brakeman 8.1.1 so the CI scan passes `--ensure-latest` again, and `addressable` 2.10.0, `oauth2` 2.1.0, `puma` 8.2.0, `rack` 3.2.9, `rack-protection` 4.2.2, `websocket-driver` 0.9.2 and `websocket-extensions` 0.3.0 (plus their small dependencies) for advisories reported by `bin/bundler-audit`.
+- `nokogiri` 1.20.0, `omniauth` 2.4.3, `jwt` 3.6.0, `action_text-trix` 2.1.21, `bootsnap` 1.27.1, `crass` 1.0.10, `rdoc` 8.2.0 and `simplecov` 1.4.0 for newer advisories reported by `bin/bundler-audit`.
 
 ### Added
 - Game data for version 4.0: Resonators Anna and Lucielle, weapons Nightmare's Desire, Meow and Old Fang, their materials and art, and the Sierra Buffalo farming sources. The new sources reuse the existing drop rates for their type; those are not checked against 4.0 data yet.
