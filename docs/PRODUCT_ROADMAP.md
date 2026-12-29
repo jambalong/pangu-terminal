@@ -1,8 +1,8 @@
 # Roadmap
 
-One document for where the project is going and what keeps it healthy. Part 1 is the product roadmap (the feature list is a proposal drafted from the project's identity; the owner set the first priority). Part 2 is the maintenance backlog and decisions. Part 3 is the history of what shipped. Check items off and add a `CHANGELOG.md` entry as they land. Last reviewed 2026-10-23 (game version 3.7 released 2026-09-30).
+One document for where the project is going and what keeps it healthy. Part 1 is the product roadmap (the feature list is a proposal drafted from the project's identity; the owner set the first priority). Part 2 is the maintenance backlog and decisions. Part 3 is the history of what shipped. Check items off and add a `CHANGELOG.md` entry as they land. Last reviewed 2026-12-29 (game version 4.0).
 
-# Priorities (reviewed 2026-10-24)
+# Priorities (reviewed 2026-12-29)
 
 Shipped: OAuth-only sign-in (Google, Discord, GitHub; no email or password), game data through 3.8, the accessibility and semantic HTML pass (axe in the system tests, skip link, dialog focus, live regions, AA contrast, phone tap targets), the whole-account optimizer, the Waveplate timeline, quick inventory entry with import and export, plan priority, shareable plan links, onboarding, hardening, the uptime workflow and the link preview image. Part 1 and Part 2 below keep the detail.
 
@@ -18,9 +18,15 @@ Shipped: OAuth-only sign-in (Google, Discord, GitHub; no email or password), gam
 
 ## 1. Next
 
-1. "Log a run" (Part 1, item 7): the best next step for the core loop.
-2. Event multipliers (item 8) and the this-week view (item 9).
-3. `rake content:check` for patch day (item 10).
+Order agreed with the owner on 2026-12-29:
+
+1. Inventory lists materials added after an account was created (shipped).
+2. Loud failures: the planner reports a cost with no matching material, and unique indexes on the mapping tables (Part 2, Game data integrity).
+3. "I leveled this up" (Part 1, item 16).
+4. "Log a run" (item 7).
+5. This-week view with weekly limits (item 9).
+
+The other feature ideas in Part 1 stay open for later.
 
 ## 2. Maintenance and later
 
@@ -53,8 +59,13 @@ The product has one loop, and every feature should strengthen it:
 ## Non-goals
 
 - Reading or automating a player's game account, memory or screen (no credentials, no scraping of player data).
-- Damage calculators, echo/build optimizers, gacha pull trackers: other tools do them well and they dilute the loop.
 - Paid tiers, ads or selling data.
+
+Not planned now, but open to revisit (owner, 2026-12-29):
+
+- **Damage calculator:** needs every multiplier, buff and rotation kept right each patch, and does not help decide what to farm.
+- **Full Echo or build optimizer:** needs the same damage math. Echo leveling costs are a farming question and are item 11.
+- **Pull tracker:** importing pull history means handling access to a player's records, which conflicts with the first non-goal. A manual "how many pulls by this banner" estimate would not (item 22).
 
 ## Feature roadmap
 
@@ -77,9 +88,12 @@ Size: S under a day, M a few days, L a week or more. "Data" means it needs game 
 | --- | --- | --- | --- | --- |
 | 7 | **"Log a run"**: after farming a source, add the expected average drops to inventory in one click | Closes step 4 of the loop without retyping counts. | M | none |
 | 8 | **Event multipliers**: manual toggle such as "2x forgery drops this week" that scales source drop rates | Events change the right answer; a manual toggle is cheap and honest. | S | none |
-| 9 | **This-week view**: weekly boss and challenge runs left, reset timers, what to run today | The advisor already prioritizes weekly content; make it a checklist. | M | reset times from the owner |
-| 10 | **Patch-day tooling**: `rake content:check` that reports missing images, mappings or drop rates for new content, plus a single data file per patch | Keeps content updates minutes long, which protects the "stays current" promise. | M | none |
-| 11 | **Tacet Fields and Echo EXP** as farming sources | Finishes Waveplate coverage; the drop-rate spreadsheet already has the numbers. | M | Data |
+| 9 | **This-week view**: weekly boss and challenge runs left, reset timers, what to run today. Include the weekly claim limit in the time estimate, which today counts only Waveplate regeneration | The advisor already prioritizes weekly content; make it a checklist. | M | reset times from the owner |
+| 10 | **Patch-day tooling** (shipped as the `game-update` skill, `game_data:check` and `game_data:download_images`; a single data file per patch is still open, see Part 2) | Keeps content updates minutes long, which protects the "stays current" promise. | M | none |
+| 11 | **Echo leveling plans, with Tacet Fields and Echo EXP** as farming sources | Finishes Waveplate coverage. Tacet Fields are only useful once people can plan Echo levels. | M | Echo leveling costs. Drop data is in: Echo EXP per run for SOL3 phases 1 to 8 is 11545, 11529, 16063, 20609, 21951, 23061, 23677, 24155 at 60 Waveplates (community spreadsheet, 2026-12-29) |
+| 16 | **"I leveled this up"**: pick the levels reached; the app subtracts the materials from inventory and moves the plan's current levels forward | Closes step 4 of the loop; today both are edited by hand. | M | none |
+| 17 | **Plan a Resonator and weapon together** in one flow | Most players build both at once. | S | none |
+| 18 | **"Can I build this now?" badge**: plans the inventory already covers, and how close the others are | Shows progress without opening the optimizer. | S | none |
 
 ### Later (validate demand first)
 
@@ -89,6 +103,10 @@ Size: S under a day, M a few days, L a week or more. "Data" means it needs game 
 | 13 | **Localization** (for example zh, ja, ko): UI strings and game terms | Large player base; needs a translation source for material names. | L |
 | 14 | **PWA and offline** (manifest is stubbed in the layout) | Useful on mobile while playing. | M |
 | 15 | **Account backup/restore** (JSON) | Reassures users; overlaps with 4. | S |
+| 19 | **Banner planning**: current banners with end dates and a "plan this" button | `GameData::OfficialNews` already reads banner news. | M |
+| 20 | **Phone use**: one-handed layout next to the game | Pairs with 14. | M |
+| 21 | **Scheduled `game_data:check`** that alerts the owner when a patch differs | The check exists; it only needs a schedule and an alert. | S |
+| 22 | **Pull savings estimate** from a typed-in Astrite count | Not about Waveplates, so lowest priority. | S |
 
 **How to pick:** a feature belongs if it reduces wasted Waveplate or shortens the time to "I know what to farm". Prefer items that need no new game data. Each shipped item adds a `CHANGELOG.md` entry, tests, and an update to this file.
 
@@ -108,7 +126,13 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 
 - [x] Suoming, Lily and their weapons Unspoken Rue and Lullaby are in the seeds (3.7 and 3.8 debuts), with the owner's wiki-sourced materials, the new flowers Miasmic Branch and Reverie Lily, art and skill icons. Adding a Lahai-Roi-era Resonator or weapon is a seed-list edit (`LAHAI_ROI_*`, see [GAME_DATA.md](GAME_DATA.md)); never add one without the owner's data.
 - [ ] Check cost tables (`04_cost_templates.rb`) and the SOL3 phase range (`DropRate::SOL3_PHASES`) against the current version (4.0). Resonator and weapon ascension, skill and Forte node totals match the game data (`bin/rails game_data:check`, 2026-12-28); EXP costs, the phase range and the drop rates of the 4.0 sources are still unchecked.
-- [ ] Tacet Fields data (see feature 11).
+- [ ] Echo leveling costs (see feature 11; the Tacet Fields drop data is in).
+
+## Game data integrity
+
+- [ ] Planners raise in tests and log in production when a cost has no matching material (it is skipped silently today).
+- [ ] Unique indexes on the material map tables and `weapon_type_materials` (migration; show it to the owner before running).
+- [ ] Before the next big patch: game data in YAML, direct forgery links instead of `region`, and stored game ids.
 
 ## Verification workflow follow-ups
 
