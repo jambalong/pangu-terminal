@@ -130,7 +130,7 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 
 ## Game data integrity
 
-- [ ] Planners raise in tests and log in production when a cost has no matching material (it is skipped silently today).
+- [x] Planners raise in development and tests, and log in production, when a cost has no matching material (`MissingMaterialReporting`).
 - [ ] Unique indexes on the material map tables and `weapon_type_materials` (migration; show it to the owner before running).
 - [ ] Before the next big patch: game data in YAML, direct forgery links instead of `region`, and stored game ids.
 

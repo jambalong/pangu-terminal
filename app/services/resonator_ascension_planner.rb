@@ -1,4 +1,6 @@
 class ResonatorAscensionPlanner < ApplicationService
+  include MissingMaterialReporting
+
   class ValidationError < StandardError; end
 
   ASCENSION_LEVEL_CAPS = {
@@ -187,14 +189,14 @@ class ResonatorAscensionPlanner < ApplicationService
         @materials_totals[shell_credit_id] += cost.quantity
       when "forgery_drop"
         material_id = @materials_by_weapon_type.find { |map| map.rarity == cost.rarity }&.material_id
-        @materials_totals[material_id] += cost.quantity if material_id
+        add_cost(@resonator, material_id, cost)
       else
         material_id = @materials_by_resonator.find do |map|
           map.material_type == cost.material_type &&
           map.rarity == cost.rarity
         end&.material_id
 
-        @materials_totals[material_id] += cost.quantity if material_id
+        add_cost(@resonator, material_id, cost)
       end
     end
   end
