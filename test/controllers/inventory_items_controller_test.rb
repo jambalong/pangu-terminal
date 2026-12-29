@@ -55,6 +55,22 @@ class InventoryItemsControllerIndexTest < ActionDispatch::IntegrationTest
 
     assert_select ".inventory-hint", count: 0
   end
+
+  test "lists materials added to the game after the account was created" do
+    @user.send(:initialize_inventory)
+    owned = @user.inventory_item_for(Material.find_by!(name: "Shell Credit"))
+    owned.update!(quantity: 10)
+    added_later = Material.find_by!(name: "Rain-Etched Stone")
+    @user.inventory_items.where(material: added_later).delete_all
+
+    sign_in @user
+    2.times { get inventory_items_path }
+
+    assert_select ".item-name", text: "Rain-Etched Stone", count: 1
+    assert_equal 0, @user.inventory_items.find_by!(material: added_later).quantity
+    assert_equal 10, owned.reload.quantity
+    assert_equal Material.count, @user.inventory_items.count
+  end
 end
 
 class InventoryItemsControllerEditTest < ActionDispatch::IntegrationTest

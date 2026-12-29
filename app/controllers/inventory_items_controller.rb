@@ -2,6 +2,7 @@ class InventoryItemsController < ApplicationController
   include PlanLoading
 
   before_action :authenticate_user!
+  before_action :add_missing_inventory_items, only: [ :index ]
   before_action :load_inventory_and_plans, only: [ :index ]
   before_action :set_inventory_item, only: [ :edit, :update ]
 
@@ -48,6 +49,10 @@ class InventoryItemsController < ApplicationController
   end
 
   private
+
+  def add_missing_inventory_items
+    current_user.add_missing_inventory_items
+  end
 
   def load_inventory_and_plans
     @all_inventory_items = current_user.inventory_items.includes(:material)

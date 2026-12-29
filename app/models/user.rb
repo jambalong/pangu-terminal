@@ -58,6 +58,17 @@ class User < ApplicationRecord
     end
   end
 
+  # Game updates add materials after an account exists, so rows are topped up
+  # when the inventory is opened. Existing rows are never changed.
+  def add_missing_inventory_items
+    now = Time.current
+    rows = Material.where.not(id: inventory_items.select(:material_id)).ids.map do |material_id|
+      { user_id: id, material_id: material_id, quantity: 0, created_at: now, updated_at: now }
+    end
+
+    InventoryItem.insert_all(rows, unique_by: [ :user_id, :material_id ]) if rows.any?
+  end
+
   protected
 
   # Password users still need an email to sign in; OAuth-only users do not.
@@ -83,16 +94,6 @@ class User < ApplicationRecord
   end
 
   def initialize_inventory
-    materials = Material.pluck(:id).map do |mat_id|
-      {
-        user_id: id,
-        material_id: mat_id,
-        quantity: 0,
-        created_at: Time.current,
-        updated_at: Time.current
-      }
-    end
-
-    InventoryItem.insert_all(materials)
+    add_missing_inventory_items
   end
 end
