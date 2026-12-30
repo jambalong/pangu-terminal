@@ -53,7 +53,8 @@ Look at the new images before going on.
 
 1. `bin/rails game_data:check` again. Everything approved must be gone from the report. It compares full planner totals, so this proves mappings and costs too.
 2. If an existing record was corrected, saved plans keep the old quantities: run `bin/rails plans:recompute` (dry run) and show the diff. `APPLY=1` needs its own yes.
-3. Update `CHANGELOG.md` and the version note in `db/seeds/08_drop_rates.rb` only if the rates were re-checked. Then run the `verify` skill.
+3. Set `game_version` in `config/game_data_sources.yml` to the live version once the check matches (the home page shows it).
+4. Update `CHANGELOG.md` and the version note in `db/seeds/08_drop_rates.rb` only if the rates were re-checked. Then run the `verify` skill.
 
 Stop there. Push, PR, merge, deploy and production data each need their own yes.
 

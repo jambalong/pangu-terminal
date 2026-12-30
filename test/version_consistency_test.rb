@@ -11,7 +11,6 @@ class VersionConsistencyTest < ActiveSupport::TestCase
 
   {
     "README.md" => /\*\*Version:\*\* (\d+\.\d+\.\d+)/,
-    "app/views/pages/home.html.erb" => /SYSTEM ONLINE :: v(\d+\.\d+\.\d+)/,
     "app/views/pages/user_manual.html.erb" => /manual-version-tag">v(\d+\.\d+\.\d+)</
   }.each do |path, pattern|
     test "#{path} shows the latest changelog version" do

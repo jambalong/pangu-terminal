@@ -57,7 +57,7 @@ Allowed hosts are `panguterminal.ambalong.dev` and `pangu-terminal.onrender.com`
 1. Merge to `main` via PR (CI: brakeman, bundler-audit, importmap audit, rubocop, tests, system tests).
 2. Render builds and deploys. Watch the deploy log in the Render dashboard; confirm the boot log shows `db:prepare` and `SEEDING COMPLETED!`.
 3. Smoke test: `curl -i https://panguterminal.ambalong.dev/up`, sign in, open the planner and optimizer.
-4. Update `CHANGELOG.md` / version in README for user-visible releases.
+4. After each finished batch of user-visible work, and before starting the next feature, cut a release: move the `CHANGELOG.md` "Unreleased" entries under a new SemVer version, bump the README and user manual (`test/version_consistency_test.rb` checks they match), then tag `vX.Y.Z` and publish the GitHub release.
 
 ## Operations
 

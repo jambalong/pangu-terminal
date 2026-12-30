@@ -21,7 +21,7 @@ Shipped: OAuth-only sign-in (Google, Discord, GitHub; no email or password), gam
 Order agreed with the owner on 2026-12-29:
 
 1. Inventory lists materials added after an account was created (shipped).
-2. Loud failures: the planner reports a cost with no matching material, and unique indexes on the mapping tables (Part 2, Game data integrity).
+2. Loud failures: the planner reports a cost with no matching material (shipped). Unique indexes on the mapping tables wait for a check of the live database (Part 2, Game data integrity).
 3. "I leveled this up" (Part 1, item 16).
 4. "Log a run" (item 7).
 5. This-week view with weekly limits (item 9).

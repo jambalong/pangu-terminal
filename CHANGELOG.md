@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
 ### Security
 - Ruby 3.4.7 to 3.4.13 (`.ruby-version`, `mise.toml`, `Dockerfile`, docs) for a remote code execution vulnerability Brakeman 8.1.1 reports (CVE-2026-132825), Brakeman 8.1.1 so the CI scan passes `--ensure-latest` again, and `addressable` 2.10.0, `oauth2` 2.1.0, `puma` 8.2.0, `rack` 3.2.9, `rack-protection` 4.2.2, `websocket-driver` 0.9.2 and `websocket-extensions` 0.3.0 (plus their small dependencies) for advisories reported by `bin/bundler-audit`.
 - `nokogiri` 1.20.0, `omniauth` 2.4.3, `jwt` 3.6.0, `action_text-trix` 2.1.21, `bootsnap` 1.27.1, `crass` 1.0.10, `rdoc` 8.2.0 and `simplecov` 1.4.0 for newer advisories reported by `bin/bundler-audit`.
@@ -23,6 +25,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The Farming Advisor and optimizer no longer present Mysterious Code as a boss drop or open-world material: it has no Waveplate source.
 
 ### Changed
+- Home page: the status line shows the game version the data covers instead of the app version, which stays in the user manual and README. `game_data:check` warns when it falls behind the live game.
 - Planner: a cost with no matching material now raises in development and tests and logs an error in production. It used to be left out of the plan without a word. `plans:recompute` reports such a plan as failed and leaves it alone, and `game_data:check` lists the gap as a difference.
 - Privacy policy contact address is now support@ambalong.dev (it was a Google Group address).
 - Privacy policy: removed the note about older email and password accounts (none are left), added that request counters per IP address are kept for up to about two weeks to limit abuse, added a pointer to the sign-in providers' own privacy policies, and updated the date.

@@ -6,6 +6,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "home page shows the game version the data covers" do
+    get root_path
+
+    assert_match(/\A\d+\.\d+\z/, GameData::EncoreClient.config["game_version"])
+    assert_select ".system-status", text: "SYSTEM ONLINE :: GAME DATA #{GameData::EncoreClient.config["game_version"]}"
+  end
+
   test "GET /privacy returns success without signing in" do
     get privacy_path
     assert_response :success
