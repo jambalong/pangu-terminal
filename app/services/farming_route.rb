@@ -6,8 +6,8 @@
 # 2. Those runs also give Shell Credit and EXP, which is taken off the need.
 # 3. Simulation runs are added only for what is left.
 #
-# Left out, so estimates stay on the safe side: the little Shell Credit that EXP
-# simulations give, and any Shell Credit fee for crafting (amount not confirmed).
+# Crafting is free (checked in game by the owner on 2026-12-29). Left out, so estimates
+# stay on the safe side: the little Shell Credit that EXP simulations give.
 class FarmingRoute < ApplicationService
   FORGERY_TYPE = "forgery_drop"
   SIMULATION_TYPES = %w[credit resonator_exp weapon_exp].freeze
