@@ -87,6 +87,12 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
     end
   end
 
+  # The game writes places as area, then big region; the region label is that last part.
+  test "every source's region is the last part of its location" do
+    mismatched = Source.all.reject { |source| source.location.split(", ").last == source.region }
+    assert_empty mismatched.map { |source| "#{source.name}: #{source.location} / #{source.region}" }
+  end
+
   # One run gives one weapon type's set. The game may group five domains under one
   # name; a shared source would count runs for two weapon types only once.
   test "every forgery source drops the set of exactly one weapon type" do

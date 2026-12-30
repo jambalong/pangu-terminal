@@ -12,7 +12,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Drop rates for the Shell Credit and EXP that boss, weekly and forgery runs give (community spreadsheet, 2026-12-29).
 
 ### Fixed
-- The five Midnight forgery domains now give their exact area, South Saltcoral Springs (checked in game). The materials API shows it.
+- The five Midnight forgery domains now give their exact area, South Saltcoral Springs (checked in game). The materials API shows it, and gives New Federation as the region of the eight 4.0 sources (was Sierra Buffalo), matching the game and how older sources are labelled.
 - Optimizer: materials that do not drop at your SOL3 phase yet are now counted in a note next to the totals, and a plan that still needs something no longer reads "Ready now" at zero Waveplates.
 
 ## [2.1.0] - 2026-12-29

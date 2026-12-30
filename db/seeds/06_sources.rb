@@ -26,56 +26,56 @@ SOURCE_DATA = [
     source_type: "forgery_challenge",
     waveplate_cost: 40,
     location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Midnight Plume",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
     location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Midnight Murmur",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
     location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Midnight Detonation",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
     location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Midnight Tempest",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
     location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Ceto the Lost Beast",
     source_type: "boss_challenge",
     waveplate_cost: 60,
     location: "Archspring Depths, Sierra Buffalo, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Procession of Regrets: Polemos",
     source_type: "boss_challenge",
     waveplate_cost: 60,
     location: "Ground Zero, Sierra Buffalo, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
   {
     name: "Satoris",
     source_type: "weekly_challenge",
     waveplate_cost: 60,
     location: "Sierra Buffalo, New Federation",
-    region: "Sierra Buffalo"
+    region: "New Federation"
   },
 
   # --- Forgery Challenge ---
