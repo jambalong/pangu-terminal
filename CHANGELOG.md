@@ -5,6 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+- Optimizer: run counts now include everything a run gives. A forgery set is one farm with 3:1 crafting between tiers, and the Shell Credit and EXP from boss, weekly and forgery runs are subtracted before Simulation runs are added, so totals are much lower. Cards say what the runs include, what they also give, and when no extra runs are needed. The API's `waveplate-summary` still estimates each material on its own.
+
+### Added
+- Drop rates for the Shell Credit and EXP that boss, weekly and forgery runs give (community spreadsheet, 2026-12-29).
+
+### Fixed
+- Optimizer: materials that do not drop at your SOL3 phase yet are now counted in a note next to the totals, and a plan that still needs something no longer reads "Ready now" at zero Waveplates.
+
 ## [2.1.0] - 2026-12-29
 
 ### Security

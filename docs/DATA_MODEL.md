@@ -57,7 +57,7 @@ Cost tables (no FKs, keyed by level/rank/material_type):
 | `skill_costs`, `forte_node_costs` | Per skill level / per forte node (`node_identifier`) material costs |
 | `sources` | Waveplate-costing farm sources: `name` (unique), `source_type` (`forgery_challenge`, `simulation_challenge`, `boss_challenge`, `weekly_challenge`), `waveplate_cost`, `location`, `region` |
 | `material_sources` | Which sources drop which materials (unique pair) |
-| `drop_rates` | `avg_quantity` per `(source, sol3_phase 1..8, rarity, material_type)` (unique) |
+| `drop_rates` | `avg_quantity` per `(source, sol3_phase 1..8, rarity, material_type)` (unique). Boss, weekly and forgery sources also have rows for the Shell Credit and EXP their runs give; those are not in `material_sources`, which lists only what a source is farmed for |
 
 Enemy drops, quests, exploration and synthesis are intentionally not modeled as sources; such materials have no Waveplate source.
 

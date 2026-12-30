@@ -83,6 +83,15 @@ class FarmingPriorityServiceTest < ActiveSupport::TestCase
     assert_equal "Some new type", route.first[:source_label]
   end
 
+  test "leaves out materials that need no runs of their own" do
+    results = {
+      1 => { sources: { "Simulation Training" => { source_type: "simulation_challenge", waveplate_cost_per_run: 40, estimated_runs: 0 } } },
+      2 => { sources: { "Crownless" => { source_type: "boss_challenge", waveplate_cost_per_run: 60, estimated_runs: 3 } } }
+    }
+
+    assert_equal [ "boss_challenge" ], FarmingPriorityService.call(results).map { |entry| entry[:source_type] }
+  end
+
   test "returns empty array when results is empty" do
     assert_empty FarmingPriorityService.call({})
   end

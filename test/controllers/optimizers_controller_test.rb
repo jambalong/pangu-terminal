@@ -56,12 +56,32 @@ class OptimizersControllerIndexTest < ActionDispatch::IntegrationTest
 
   test "says when a material only drops at a higher SOL3 phase" do
     storm = Material.find_by!(name: "Storm-Etched Stone")
-    @user.update!(sol3_phase: 3)
+    @user.update!(sol3_phase: 2)
     @plan.update!(plan_data: @plan.plan_data.merge("output" => { storm.id => 5 }))
     sign_in @user
     get optimizer_path, params: { plan_id: @plan.id, run: 1 }
 
     assert_select ".optimizer-source-chip--empty", text: "Not at your SOL3 phase yet"
+    assert_select ".optimizer-locked", text: /1 material you still need does not drop at SOL3 phase 2 yet/
+    assert_select ".optimizer-metric-value", text: "Nothing to farm"
+    assert_select ".optimizer-metric-value", text: "Ready now", count: 0
+  end
+
+  test "cards say what the runs include and what other runs cover" do
+    @user.update!(sol3_phase: 7)
+    needs = { "Storm-Etched Stone" => 1, "Rage Tacet Core" => 46, "Shell Credit" => 50_000 }
+    @plan.update!(plan_data: { "input" => {}, "output" => needs.to_h { |name, quantity| [ Material.find_by!(name: name).id, quantity ] } })
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+
+    cards = css_select(".optimizer-material-card").to_h do |card|
+      [ card.at_css(".optimizer-material-name").text, card.text.squish ]
+    end
+    assert_match(/Shared by the whole set, crafting included/, cards["Storm-Etched Stone"])
+    # 46 / 4.28 = 11 runs, 9,600 Shell Credit each
+    assert_match(/11 runs .* Also gives about 105,600 Shell Credit, 39 Advanced Resonance Potion, and 39 Advanced Energy Core/, cards["Rage Tacet Core"])
+    assert_match(/No extra runs Your other runs give about/, cards["Shell Credit"])
+    assert_select ".optimizer-locked", count: 0
   end
 
   test "loads plan from session when no plan_id param" do

@@ -16,12 +16,21 @@ class PlanPriorityBreakdown < ApplicationService
     return [] if @plans.size < 2 || @plans.size > MAX_PLANS
 
     previous = 0
-    @plans.each_with_index.map do |plan, index|
-      cumulative = OptimizerService.call(user: @user, plans: @plans.first(index + 1))[:totals][:total_wp]
+    @plans.zip(running_totals).each_with_index.map do |(plan, cumulative), index|
       step = { plan: plan, rank: index + 1, waveplates: cumulative - previous, cumulative: cumulative,
                timeline: WaveplateTimeline.call(total: cumulative, banked: @banked) }
       previous = cumulative
       step
     end
+  end
+
+  private
+
+  # A later plan's boss runs can give enough Shell Credit and EXP to save whole
+  # simulation runs, so its total can come out slightly below the one before it.
+  # Farming for more plans also covers fewer, so the lower total holds for both.
+  def running_totals
+    totals = @plans.each_index.map { |index| OptimizerService.call(user: @user, plans: @plans.first(index + 1))[:totals][:total_wp] }
+    totals.each_index.map { |index| totals[index..].min }
   end
 end

@@ -35,6 +35,23 @@ module OptimizersHelper
     attrs
   end
 
+  # What the runs on a material card include, in plain words.
+  def material_run_notes(data)
+    source = data[:sources].values.first
+    return [] unless source
+
+    notes = []
+    if source[:source_type] == "forgery_challenge"
+      notes << (source[:estimated_runs].zero? ? "Craft it from lower tiers you own" : "Shared by the whole set, crafting included")
+    end
+    notes << "Your other runs give about #{number_with_delimiter(data[:from_other_runs])}" if data[:from_other_runs].to_i.positive?
+    if data[:extras].present?
+      given = data[:extras].map { |material, quantity| "#{number_with_delimiter(quantity)} #{material.name}" }
+      notes << "Also gives about #{given.to_sentence}"
+    end
+    notes
+  end
+
   # Why a needed material has no farming source on its card.
   def no_source_label(material)
     return "Open-world only" if material.material_type.in?(%w[flower enemy_drop])

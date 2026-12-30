@@ -1,4 +1,4 @@
-<%# locals: (selected_plans:, sol3_phase:, results: nil, totals: nil, farming_priority: nil, plans_any: true, inventory_empty: false, all_selected: false, timeline: nil, waveplate_bank: 0, breakdown: []) %>
+<%# locals: (selected_plans:, sol3_phase:, results: nil, totals: nil, farming_priority: nil, plans_any: true, inventory_empty: false, all_selected: false, timeline: nil, waveplate_bank: 0, breakdown: [], locked_count: 0) %>
 
 <div class="optimizer-container">
   <div class="optimizer-header">
@@ -84,7 +84,7 @@
             </div>
             <div class="optimizer-metric-card">
               <span class="optimizer-metric-label">Time to regenerate</span>
-              <span class="optimizer-metric-value"><%= waveplate_duration(timeline[:minutes]) %></span>
+              <span class="optimizer-metric-value"><%= total_wp.zero? ? "Nothing to farm" : waveplate_duration(timeline[:minutes]) %></span>
               <span class="optimizer-metric-note">
                 1 Waveplate every <%= WaveplateTimeline::REGEN_MINUTES %> minutes (<%= WaveplateTimeline::PER_DAY %> a day).
                 <%= "Counting the #{timeline[:banked]} you have now." if timeline[:banked].positive? %>
@@ -93,7 +93,17 @@
           </div>
           <p class="optimizer-metrics-footnote">
             Your Waveplate bar holds <%= WaveplateTimeline::CAP %>, about one day of regeneration. Anything that regenerates beyond that is lost, so spend it before you log off.
+            Runs count what you can craft 3:1 and the Shell Credit and EXP other runs give. Crafting may cost some Shell Credit, which is not included.
+            Opening material choice chests lowers these numbers: add what you get to your inventory.
           </p>
+
+          <% if locked_count.positive? %>
+            <div class="optimizer-hint optimizer-locked">
+              <strong>Not counted:</strong>
+              <%= pluralize(locked_count, "material") %> you still need <%= locked_count == 1 ? "does" : "do" %> not drop at SOL3 phase <%= sol3_phase %> yet.
+              The real cost is higher than shown.
+            </div>
+          <% end %>
 
           <% if breakdown.any? %>
             <section class="optimizer-order" aria-labelledby="optimizer-order-title">
@@ -116,7 +126,9 @@
                         <%= image_tag "/images/textures/waveplate.png", class: "optimizer-waveplate-icon", alt: "Waveplates" %>
                       <% end %>
                       &middot;
-                      <% if step[:timeline][:ready] %>
+                      <% if step[:cumulative].zero? %>
+                        nothing to farm
+                      <% elsif step[:timeline][:ready] %>
                         ready now
                       <% else %>
                         up to here in <%= waveplate_duration(step[:timeline][:minutes]) %>
@@ -186,14 +198,19 @@
                     </div>
 
                     <% first_source = data[:sources].values.first %>
-                    <% if first_source %>
+                    <% if first_source && first_source[:estimated_runs].positive? %>
                       <span class="optimizer-material-cost">
-                        <%= number_with_delimiter(first_source[:estimated_runs]) %> runs &middot;
+                        <%= number_with_delimiter(first_source[:estimated_runs]) %> <%= "run".pluralize(first_source[:estimated_runs]) %> &middot;
                         <%= number_with_delimiter(first_source[:waveplate_cost]) %>
                         <%= image_tag "/images/textures/waveplate.png", class: "optimizer-waveplate-icon", alt: "Waveplate" %>
                       </span>
+                    <% elsif first_source %>
+                      <span class="optimizer-material-cost">No extra runs</span>
                     <% else %>
                       <span class="optimizer-material-cost" style="visibility: hidden;">0 runs &middot; 0</span>
+                    <% end %>
+                    <% material_run_notes(data).each do |note| %>
+                      <span class="optimizer-material-note"><%= note %></span>
                     <% end %>
                   </div>
                 </div>

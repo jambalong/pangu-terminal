@@ -41,6 +41,19 @@ class PlanPriorityBreakdownTest < ActiveSupport::TestCase
     assert_equal steps.first[:cumulative], steps.first[:waveplates]
   end
 
+  # At phase 7 one boss run (60) saves the three simulation runs (120) the first plan needs.
+  test "a plan whose runs cover an earlier plan's needs never gives a negative step" do
+    @user.update!(sol3_phase: 7)
+    small = { @shell => 9_000, @core => 28, Material.find_by!(name: "Basic Resonance Potion") => 28 }
+    boss = { Material.find_by!(name: "Rage Tacet Core") => 4 }
+    [ small, boss ].each_with_index do |needs, index|
+      @plans[index].update!(plan_data: { "input" => {}, "output" => needs.to_h { |material, quantity| [ material.id.to_s, quantity ] } })
+    end
+
+    assert_equal 120, OptimizerService.call(user: @user, plan: @plans.first)[:totals][:total_wp]
+    assert_equal [ 60, 0 ], breakdown(@plans.first(2)).map { |step| step[:waveplates] }
+  end
+
   test "the order matters for the step sizes but not the grand total" do
     forward = breakdown(@plans)
     backward = breakdown(@plans.reverse)

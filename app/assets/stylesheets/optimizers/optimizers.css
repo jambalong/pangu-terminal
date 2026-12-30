@@ -357,6 +357,12 @@
   flex-wrap: wrap;
 }
 
+.optimizer-material-note {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ctp-subtext0);
+}
+
 /* --- Sources list --- */
 .optimizer-material-card {
   background: var(--ctp-mantle);

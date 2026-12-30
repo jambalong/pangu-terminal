@@ -37,8 +37,26 @@ class SeedDataIntegrityTest < ActiveSupport::TestCase
       assert material.sources.any?, "#{material.name} has no source"
 
       material.sources.each do |source|
-        assert_equal (1..8).to_a, source.drop_rates.order(:sol3_phase).pluck(:sol3_phase),
+        assert_equal (1..8).to_a, source.drop_rates.where(material_type: material.material_type).order(:sol3_phase).pluck(:sol3_phase),
           "#{source.name} is missing drop rates"
+      end
+    end
+  end
+
+  # Values from the community spreadsheet, the same for every source of a type.
+  test "boss, weekly and forgery runs also give the spreadsheet's Shell Credit and EXP" do
+    expected = {
+      [ "boss_challenge", 3 ] => { [ "credit", 3 ] => 5280, [ "resonator_exp", 3 ] => 5.27, [ "weapon_exp", 3 ] => 5.30 },
+      [ "boss_challenge", 7 ] => { [ "credit", 3 ] => 9600, [ "resonator_exp", 4 ] => 3.57, [ "weapon_exp", 4 ] => 3.61 },
+      [ "weekly_challenge", 3 ] => { [ "credit", 3 ] => 24000, [ "weapon_exp", 3 ] => 9.59 },
+      [ "weekly_challenge", 7 ] => { [ "credit", 3 ] => 54000, [ "weapon_exp", 4 ] => 8.12 },
+      [ "forgery_challenge", 7 ] => { [ "credit", 3 ] => 4000 }
+    }
+
+    expected.each do |(type, phase), drops|
+      Source.where(source_type: type).find_each do |source|
+        rows = source.drop_rates.where(sol3_phase: phase, material_type: %w[credit resonator_exp weapon_exp])
+        assert_equal drops, rows.to_h { |rate| [ [ rate.material_type, rate.rarity ], rate.avg_quantity.to_f ] }, "#{source.name}, phase #{phase}"
       end
     end
   end

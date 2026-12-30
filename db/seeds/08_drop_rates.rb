@@ -8,7 +8,9 @@
 # 08. DROP RATES - updated as of 2026.04.04; re-verified against the
 # community spreadsheet for game version 3.7 on 2026.10.04 (no changes). The 4.0 sources
 # (the Midnight domains, Ceto, Polemos, Satoris) reuse the shared rates of their type;
-# not checked against 4.0 data.
+# not checked against 4.0 data. Shell Credit and EXP from boss, weekly and forgery runs were
+# added from the same spreadsheet on 2026.12.29. Not stored: the Shell Credit that EXP
+# simulations give (it would share a row with the Shell Credit simulation) and Echo EXP.
 # ===============================================
 puts "  --> Creating Drop Rates..."
 
@@ -74,7 +76,13 @@ FORGERY_DROP_RATE_DATA = [
   [ 7, 5, 0.202 ]
 ].freeze
 
+# Shell Credit from the same runs. Phase 3 averages domain levels 40 and 50 (800 and 1200).
+FORGERY_SHELL_CREDIT = { 3 => 1000, 4 => 1600, 5 => 2000, 6 => 2800, 7 => 4000 }.freeze
+
 FORGERY_SOURCES.each do |source_name|
+  FORGERY_SHELL_CREDIT.each do |sol3_phase, avg_quantity|
+    seed_drop_rate(source_name, sol3_phase, 3, "credit", avg_quantity)
+  end
   FORGERY_DROP_RATE_DATA.each do |sol3_phase, rarity, avg_quantity|
     seed_drop_rate(source_name, sol3_phase, rarity, FORGERY_MATERIAL_TYPE, avg_quantity)
   end
@@ -177,11 +185,29 @@ BOSS_PHASE_DROP_RATES = {
   8 => 4.50
 }.freeze
 
+# What a boss or weekly run gives besides its material. The EXP items are
+# rarity 3 (Medium) up to SOL3 phase 3 and rarity 4 (Advanced) from phase 4.
+def seed_side_drops(source_name, side_drops)
+  side_drops.each do |material_type, by_phase|
+    by_phase.each do |sol3_phase, avg_quantity|
+      rarity = material_type == CREDIT_MATERIAL_TYPE || sol3_phase <= 3 ? 3 : 4
+      seed_drop_rate(source_name, sol3_phase, rarity, material_type, avg_quantity)
+    end
+  end
+end
+
+BOSS_SIDE_DROPS = {
+  CREDIT_MATERIAL_TYPE => { 1 => 2400, 2 => 4800, 3 => 5280, 4 => 5760, 5 => 6240, 6 => 7200, 7 => 9600, 8 => 10000 },
+  RESONATOR_EXP_MATERIAL_TYPE => { 1 => 2.41, 2 => 4.53, 3 => 5.27, 4 => 2.18, 5 => 2.35, 6 => 2.62, 7 => 3.57, 8 => 3.60 },
+  WEAPON_EXP_MATERIAL_TYPE => { 1 => 2.36, 2 => 4.80, 3 => 5.30, 4 => 2.18, 5 => 2.29, 6 => 2.68, 7 => 3.61, 8 => 3.60 }
+}.freeze
+
 BOSS_SOURCES = Source.where(source_type: "boss_challenge").pluck(:name)
 BOSS_MATERIAL_TYPE = "boss_drop"
 BOSS_MATERIAL_RARITY = 4
 
 BOSS_SOURCES.each do |source_name|
+  seed_side_drops(source_name, BOSS_SIDE_DROPS)
   BOSS_PHASE_DROP_RATES.each do |sol3_phase, avg_quantity|
     seed_drop_rate(source_name, sol3_phase, BOSS_MATERIAL_RARITY, BOSS_MATERIAL_TYPE, avg_quantity)
   end
@@ -203,11 +229,17 @@ WEEKLY_PHASE_DROP_RATES = {
   8 => 3.00
 }.freeze
 
+WEEKLY_SIDE_DROPS = {
+  CREDIT_MATERIAL_TYPE => { 1 => 18000, 2 => 18000, 3 => 24000, 4 => 30000, 5 => 33600, 6 => 38400, 7 => 54000, 8 => 54000 },
+  WEAPON_EXP_MATERIAL_TYPE => { 1 => 7.20, 2 => 7.31, 3 => 9.59, 4 => 4.37, 5 => 5.06, 6 => 5.76, 7 => 8.12, 8 => 8.10 }
+}.freeze
+
 WEEKLY_SOURCES = Source.where(source_type: "weekly_challenge").pluck(:name)
 WEEKLY_MATERIAL_TYPE = "weekly_boss_drop"
 WEEKLY_MATERIAL_RARITY = 4
 
 WEEKLY_SOURCES.each do |source_name|
+  seed_side_drops(source_name, WEEKLY_SIDE_DROPS)
   WEEKLY_PHASE_DROP_RATES.each do |sol3_phase, avg_quantity|
     seed_drop_rate(source_name, sol3_phase, WEEKLY_MATERIAL_RARITY, WEEKLY_MATERIAL_TYPE, avg_quantity)
   end

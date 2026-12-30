@@ -133,8 +133,9 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_total_runs({ "Rain-Etched Stone" => 25 }, 4)      # 25 / 6.40, one source
   end
 
-  test "rarities of one forgery set drop together, so the longest one decides" do
-    assert_total_runs({ "Waveworn Residue 210" => 25, "Waveworn Residue 239" => 2 }, 10)   # 4 and 2 / 0.202
+  # 4 runs give 25.6 / 32 / 6.7 / 0.8. The 32 three-star craft into 10, and the 16 four-star into 5.
+  test "a forgery set is one farm and lower rarities craft into higher ones" do
+    assert_total_runs({ "Waveworn Residue 210" => 25, "Waveworn Residue 239" => 2 }, 4)
   end
 
   test "Shell Credit, Resonator EXP and Weapon EXP are separate runs at the same place" do

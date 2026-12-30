@@ -32,7 +32,7 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | `05_mapping_tables.rb` | `ResonatorMaterialMap`, `WeaponMaterialMap`, `WeaponTypeMaterial` (reads `$SEED_DATA`) |
 | `06_sources.rb` | Waveplate-costing `Source` rows |
 | `07_material_sources.rb` | Material <-> Source links |
-| `08_drop_rates.rb` | `DropRate` rows (header notes the data date; community-spreadsheet derived) |
+| `08_drop_rates.rb` | `DropRate` rows, including the Shell Credit and EXP that boss, weekly and forgery runs also give (header notes the data date; community-spreadsheet derived) |
 
 Seeds must be **idempotent** (`find_or_initialize_by` + `update!`). Production runs `db:seed` on every boot via `bin/docker-entrypoint`. Because it never deletes, removing a row from a seed file does not remove it from production.
 
@@ -82,7 +82,7 @@ Seeded records point at files under `public/images/` (`resonators/`, `weapons/`,
 
 ## Adding a new SOL3 phase or updating drop rates
 
-The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. `DropRateService` falls back to the highest available phase when the user's phase has no row.
+The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. Boss, weekly and forgery sources also need their side drops (Shell Credit, and EXP for bosses) in the same file. `DropRateService` and `FarmingRoute` fall back to the highest available phase when the user's phase has no row.
 
 ## New or changed sources
 

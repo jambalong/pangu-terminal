@@ -178,4 +178,19 @@ class FarmingAdvisorServiceTest < ActiveSupport::TestCase
 
     assert_match(/Storm-Etched Stone .*deficit 5 \[does not drop at the Rover's SOL3 phase yet\]/, service.send(:format_deficits))
   end
+
+  test "the prompt describes the optimizer's own run counts without contradicting them" do
+    user = User.create!(email: "advisor_route@example.com", password: "password123", sol3_phase: 7)
+    needs = { "Rage Tacet Core" => 46, "Shell Credit" => 50_000, "Basic Energy Core" => 1_000, "Storm-Etched Stone" => 1, "Cadence Blossom" => 1 }
+    plan = Plan.create!(user: user, subject: Weapon.first, plan_data: { "input" => {}, "output" => needs.to_h { |name, quantity| [ Material.find_by!(name: name).id.to_s, quantity ] } })
+    user.inventory_item_for(Material.find_by!(name: "Cadence Seed")).update!(quantity: 500)
+
+    lines = FarmingAdvisorService.for(user: user, plan: plan).send(:format_deficits).lines.index_by { |line| line[/\A- ([^(]+) \(/, 1] }
+
+    assert_match(/estimated 11 runs at Inferno Rider$/, lines["Rage Tacet Core"].chomp)
+    assert_match(/deficit 50000, fully covered by what the other runs listed here also give -- no farming needed$/, lines["Shell Credit"].chomp)
+    assert_match(/after subtracting about 317 that the other runs give/, lines["Basic Energy Core"])
+    assert_match(/runs at .* \(one shared count for every rarity of this set, synthesis included\)/, lines["Storm-Etched Stone"])
+    assert_match(/fully covered by synthesis from lower tiers the Rover owns/, lines["Cadence Blossom"])
+  end
 end
