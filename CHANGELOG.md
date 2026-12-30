@@ -5,11 +5,14 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-30
+
 ### Changed
 - Optimizer: the time estimate now respects the weekly boss claim limit (3 a week, shared by every weekly boss) when that takes longer than regenerating the Waveplates.
+- Optimizer: shorter notes under the totals. How Waveplates regenerate is in the user manual.
 
 ### Fixed
-- Farming Advisor: it now names every place that needs runs. It could leave out a boss, and it was told boss materials share the weekly claim limit, which only weekly bosses do.
+- Farming Advisor: it now names every place that needs runs. It could leave out a boss, and it was told boss materials share the weekly claim limit, which only weekly bosses do. It also answers in one short paragraph without repeating itself, and says to farm other places while weekly claims reset.
 
 ## [2.2.0] - 2026-12-29
 

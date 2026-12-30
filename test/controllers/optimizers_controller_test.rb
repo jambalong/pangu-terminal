@@ -449,15 +449,15 @@ class OptimizersControllerTimelineTest < ActionDispatch::IntegrationTest
     get optimizer_path, params: { plan_id: @plan.id, run: 1 }
 
     assert_select ".optimizer-metric-value", text: "14 days"
-    assert_select ".optimizer-metric-note", text: /9 weekly boss runs at 3 claims a week, shared by every weekly boss/
+    assert_select ".optimizer-metric-note", text: /\A\s*9 weekly boss runs, 3 claims a week\. Longer if you used this week's\.\s*\z/
   end
 
   test "results show the time the Waveplates needed take" do
     get optimizer_path, params: { plan_id: @plan.id, run: 1 }
 
     assert_select ".optimizer-metric-label", text: "Time needed"
-    assert_select ".optimizer-metric-note", text: /1 Waveplate every 6 minutes \(240 a day\)/
-    assert_select ".optimizer-metrics-footnote", text: /holds 240/
+    assert_select ".optimizer-metric-note", text: /At 240 Waveplates a day\./
+    assert_select ".optimizer-metrics-footnote", text: /Includes 3:1 crafting/
   end
 
   test "a banked amount is counted and remembered for the session" do

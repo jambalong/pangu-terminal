@@ -86,18 +86,17 @@
               <span class="optimizer-metric-label">Time needed</span>
               <span class="optimizer-metric-value"><%= total_wp.zero? ? "Nothing to farm" : waveplate_duration(timeline[:minutes]) %></span>
               <span class="optimizer-metric-note">
-                1 Waveplate every <%= WaveplateTimeline::REGEN_MINUTES %> minutes (<%= WaveplateTimeline::PER_DAY %> a day).
-                <%= "Counting the #{timeline[:banked]} you have now." if timeline[:banked].positive? %>
                 <% if timeline[:weekly_limited] %>
-                  Set by the weekly limit: <%= timeline[:weekly_runs] %> weekly boss runs at <%= WaveplateTimeline::WEEKLY_CLAIMS %> claims a week, shared by every weekly boss. Longer if you already used this week's.
+                  <%= timeline[:weekly_runs] %> weekly boss runs, <%= WaveplateTimeline::WEEKLY_CLAIMS %> claims a week. Longer if you used this week's.
+                <% else %>
+                  At <%= WaveplateTimeline::PER_DAY %> Waveplates a day.
+                  <%= "Counting the #{timeline[:banked]} you have now." if timeline[:banked].positive? %>
                 <% end %>
               </span>
             </div>
           </div>
           <p class="optimizer-metrics-footnote">
-            Your Waveplate bar holds <%= WaveplateTimeline::CAP %>, about one day of regeneration. Anything that regenerates beyond that is lost, so spend it before you log off.
-            Runs count what you can craft 3:1 and the Shell Credit and EXP other runs give.
-            Opening material choice chests lowers these numbers: add what you get to your inventory.
+            Includes 3:1 crafting and the Shell Credit and EXP your runs give. Opened a choice chest? Add it to your inventory.
           </p>
 
           <% if locked_count.positive? %>
