@@ -11,7 +11,7 @@ class LevelUpTest < ApplicationSystemTestCase
   test "level up a plan: enter levels, go back, preview and confirm" do
     sign_in_as(@user)
     visit plans_path
-    click_link "Level up Aalto"
+    click_link "Level up"
     assert_text "Enter what you reached in the game"
     assert_no_axe_violations
 

@@ -23,7 +23,8 @@ class PlanLevelUpsController < ApplicationController
       @plan.reload
       set_level_up
       @preview = @leveling.valid?
-      @notice = "Your plan or inventory changed since this preview, so nothing was saved. Check the numbers and confirm again."
+      @leveling.errors.clear # after a double submit they would only say that nothing is left to do
+      @notice = "Your plan or inventory changed since this preview, so this confirm was not applied. If you had already confirmed once, that one is saved."
       render_dialog(:unprocessable_content)
     end
   end

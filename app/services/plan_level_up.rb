@@ -7,7 +7,7 @@
 #   level_up.apply!(token)   # :leveled_up, :finished or :stale
 #
 # `token` comes from the preview and covers the plan and the quantities it showed,
-# so a double submit or a change made in another tab is refused, never applied twice.
+# so a double submit, or a confirm after either changed, is refused.
 # Guests have no inventory: only their plan moves. A finished plan has nothing left
 # to plan, so it is removed; the preview says so before it is confirmed.
 class PlanLevelUp
@@ -99,9 +99,13 @@ class PlanLevelUp
     lines.any? { |line| line.short.positive? }
   end
 
+  def uses_exp?
+    lines.any? { |line| line.material.material_type.in?(InventoryDeduction::EXP_TYPES) }
+  end
+
   def token
     shown = lines.map { |line| [ line.material.id, line.needed, line.before, line.after ] }.sort
-    Digest::SHA256.hexdigest([ plan.id, plan.plan_data, shown ].to_json)
+    Digest::SHA256.hexdigest([ plan.id, plan.plan_data, values, shown ].to_json)
   end
 
   def apply!(preview_token)
@@ -176,7 +180,7 @@ class PlanLevelUp
     @owned ||= @user ? @user.inventory_items.pluck(:material_id, :quantity).to_h : {}
   end
 
-  # Holds the rows until the transaction ends, so an edit in another tab waits.
+  # Holds the rows until the transaction ends, so an edit saved at the same moment waits.
   def lock_inventory
     @owned = @user.inventory_items.order(:id).lock.pluck(:material_id, :quantity).to_h if @user
   end

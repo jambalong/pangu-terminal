@@ -48,6 +48,9 @@
 
 <% if level_up.tracks_inventory? %>
   <p class="level-up-note">Lower tiers are crafted 3:1 when a higher one runs out, and small EXP items are used first.</p>
+  <% if level_up.uses_exp? %>
+    <p class="level-up-note">EXP items are counted whole. If the game left you with different amounts, correct them in your inventory.</p>
+  <% end %>
   <% if level_up.short? %>
     <p class="level-up-note">Your inventory shows less than this needs. You can still confirm; quantities stop at 0.</p>
   <% end %>
@@ -56,7 +59,7 @@
 <% end %>
 
 <% if level_up.finished? %>
-  <p class="level-up-finished"><strong>This finishes the plan, so it will be removed from your planner.</strong> There is no undo.</p>
+  <p class="level-up-finished"><strong>This finishes the plan, so it will be removed from your planner.</strong><% if level_up.plan.shared? %> Its shared link stops working too.<% end %> There is no undo.</p>
 <% else %>
   <p class="level-up-note">The plan keeps its goal and starts from these levels. There is no undo.</p>
 <% end %>

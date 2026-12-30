@@ -150,6 +150,12 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 - [ ] Unique indexes on the material map tables and `weapon_type_materials` (migration; show it to the owner before running).
 - [ ] Before the next big patch: game data in YAML, direct forgery links instead of `region`, and stored game ids.
 
+## Inventory saves
+
+- [ ] A Quick entry page opened before a level-up saves its old numbers over the new ones, because it posts every field. Save only the fields that were edited. Worth doing before "Log a run", which changes the inventory in the same way.
+- [ ] Level up locks inventory rows by id, while quick entry and import write in form or file order, so two saves at the same instant could make one fail (nothing is lost). Use one order everywhere.
+- [ ] Confirming a level-up for a plan that was already removed in another tab gives a 404 inside the dialog instead of a message.
+
 ## Verification workflow follow-ups
 
 - [ ] `test/feature_map_test.rb`: the Routes check accepts any non-empty text and a trailing `*` matches on prefix only. Require backticked paths and resolve them with `Rails.application.routes.recognize_path` (or compare `route.defaults[:controller]` with the Controller column).

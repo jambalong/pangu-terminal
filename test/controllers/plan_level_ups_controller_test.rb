@@ -81,13 +81,15 @@ class PlanLevelUpsControllerTest < ActionDispatch::IntegrationTest
     2.times { post plan_level_up_path(@plan), params: { level_up: { level: 20 }, token: token } }
 
     assert_response :unprocessable_content
-    assert_select "[role=alert]", text: /nothing was saved/
+    assert_select "[role=alert]", text: /this confirm was not applied/
+    assert_select "[role=alert]", text: /Choose at least one/, count: 0
   end
 
   test "finishing the plan says so first, then removes it" do
+    @plan.share!
     targets = { level: 90, ascension_rank: 6 }
     token = preview_token(@plan, targets)
-    assert_select ".level-up-finished", text: /will be removed/
+    assert_select ".level-up-finished", text: /will be removed.*shared link stops working/m
     assert_select "input[type=submit][value='Confirm and remove plan']"
 
     post plan_level_up_path(@plan), params: { level_up: targets, token: token }

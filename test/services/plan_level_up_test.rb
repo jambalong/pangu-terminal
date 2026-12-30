@@ -101,6 +101,13 @@ class PlanLevelUpTest < ActiveSupport::TestCase
     assert_equal 1, plan.reload.plan_data["input"]["current_level"]
   end
 
+  test "a token only works for the levels it was made for" do
+    plan = plan_for(Resonator.find_by!(name: "Aalto"))
+    token = level_up(plan, { "basic_attack" => "3" }).token
+
+    assert_equal :stale, level_up(plan, { "resonance_skill" => "3" }).apply!(token)
+  end
+
   test "nothing is saved when the plan cannot be saved" do
     plan = plan_for(Weapon.find_by!(name: "Kumokiri"))
     stock(5_000_000)
