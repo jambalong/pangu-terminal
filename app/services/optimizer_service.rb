@@ -20,6 +20,7 @@ class OptimizerService < ApplicationService
       results: deficits.to_h { |material, deficit| [ material.id, result_for(material, deficit, route) ] },
       chain_coverage: synthesis.chain_coverage,
       totals: { total_runs: route[:stops].sum(&:runs), total_wp: route[:stops].sum(&:waveplates) },
+      weekly_runs: route[:stops].select { |stop| stop.source.source_type == "weekly_challenge" }.sum(&:runs),
       locked_count: route[:locked_ids].size
     }
   end

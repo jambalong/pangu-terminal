@@ -52,4 +52,22 @@ class WaveplateTimelineTest < ActiveSupport::TestCase
     assert_equal 0, WaveplateTimeline.call(total: nil, banked: nil)[:minutes]
     assert_equal 60, WaveplateTimeline.call(total: "10", banked: "0")[:minutes]
   end
+
+  # 3 claims a week, one pool: runs 1-3 now, 4-6 after one reset, and so on.
+  test "weekly runs wait for claims when that is slower than regeneration" do
+    weeks = { 0 => 0, 3 => 0, 4 => 1, 6 => 1, 7 => 2, 11 => 3 }
+    weeks.each do |runs, wait|
+      result = WaveplateTimeline.call(total: 0, weekly_runs: runs)
+      assert_equal wait * 7, result[:days], "#{runs} weekly runs"
+      assert_equal wait.positive?, result[:weekly_limited]
+      assert_equal wait.zero?, result[:ready]
+    end
+  end
+
+  test "regeneration decides when it is slower than the weekly limit" do
+    result = WaveplateTimeline.call(total: 5320, weekly_runs: 9)   # 22 days 4 h against 14 days
+
+    assert_equal [ 22, 4 ], [ result[:days], result[:hours] ]
+    assert_not result[:weekly_limited]
+  end
 end

@@ -54,6 +54,16 @@ class PlanPriorityBreakdownTest < ActiveSupport::TestCase
     assert_equal [ 60, 0 ], breakdown(@plans.first(2)).map { |step| step[:waveplates] }
   end
 
+  test "weekly bosses of different plans share one claim limit" do
+    @user.update!(sol3_phase: 7)
+    %w[Dreamless\ Feather Monument\ Bell].each_with_index do |name, index|
+      @plans[index].update!(plan_data: { "input" => {}, "output" => { Material.find_by!(name: name).id.to_s => 9 } })   # 3 runs each
+    end
+
+    assert_equal [ 0, 1 ], breakdown(@plans.first(2)).map { |step| step[:timeline][:claim_weeks] - 1 }
+    assert_equal 7, breakdown(@plans.first(2)).last[:timeline][:days]
+  end
+
   test "the order matters for the step sizes but not the grand total" do
     forward = breakdown(@plans)
     backward = breakdown(@plans.reverse)

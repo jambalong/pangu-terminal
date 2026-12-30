@@ -67,9 +67,13 @@ class FarmingAdvisorService < ApplicationService
       Farming priority ranked by efficiency:
       #{format_priority}
 
-      Note: Prioritize Weekly Challenge/boss_drop material when available. It has 3 runs available per week and resets weekly.
+      Runs needed, one line per place to farm:
+      #{format_runs}
 
-      Give a specific recommendation in 3-4 sentences. Name the source to hit first and why.
+      Note: Prioritize Weekly Challenge (weekly_boss_drop) materials when available. Their rewards can be claimed only 3 times per week, one limit shared by every weekly boss, and it resets weekly. Boss Challenge (boss_drop) materials have no weekly limit.
+
+      Give a specific recommendation in 4-5 sentences. Name the source to hit first and why.
+      Mention every place in the runs needed list with its number of runs. Do not leave any out.
       Always phrase advice in forward-looking terms. For example, say "you can cover X through synthesis, so no farming needed" rather than "you have already covered X".
       If synthesis fully covers a deficit, tell the Rover they do not need to farm that material.
       If synthesis partially covers a deficit, tell the Rover how much farming is still needed.
@@ -140,6 +144,18 @@ class FarmingAdvisorService < ApplicationService
     estimate += " (one shared count for every rarity of this set, synthesis included)" if forgery
     estimate += " after subtracting about #{data[:from_other_runs]} that the other runs give" if data[:from_other_runs].to_i.positive?
     estimate
+  end
+
+  # Materials of one forgery set share a place and a run count, so they collapse into one line.
+  def format_runs
+    lines = @results.values.filter_map do |data|
+      name, source = data[:sources].first
+      next if source.nil? || source[:estimated_runs].zero?
+
+      purpose = data[:material].material_type == FarmingRoute::FORGERY_TYPE ? "forgery set" : data[:material].name
+      "- #{name}: #{source[:estimated_runs]} #{"run".pluralize(source[:estimated_runs])} (#{purpose})"
+    end
+    lines.any? ? lines.uniq.join("\n") : "- none"
   end
 
   def format_priority

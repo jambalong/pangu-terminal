@@ -442,10 +442,20 @@ class OptimizersControllerTimelineTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
-  test "results show the time to regenerate the Waveplates needed" do
+  test "the weekly claim limit sets the time when it is slower than regeneration" do
+    @user.update!(sol3_phase: 7)
+    weekly = Material.find_by!(name: "Dreamless Feather")
+    @plan.update!(plan_data: { "input" => {}, "output" => { weekly.id.to_s => 26 } })   # 9 runs, 540 Waveplates
     get optimizer_path, params: { plan_id: @plan.id, run: 1 }
 
-    assert_select ".optimizer-metric-label", text: "Time to regenerate"
+    assert_select ".optimizer-metric-value", text: "14 days"
+    assert_select ".optimizer-metric-note", text: /9 weekly boss runs at 3 claims a week, shared by every weekly boss/
+  end
+
+  test "results show the time the Waveplates needed take" do
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+
+    assert_select ".optimizer-metric-label", text: "Time needed"
     assert_select ".optimizer-metric-note", text: /1 Waveplate every 6 minutes \(240 a day\)/
     assert_select ".optimizer-metrics-footnote", text: /holds 240/
   end

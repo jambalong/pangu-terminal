@@ -83,11 +83,14 @@
               <span class="optimizer-metric-value"><%= number_with_delimiter(total_runs) %> <span class="optimizer-metric-unit">runs</span></span>
             </div>
             <div class="optimizer-metric-card">
-              <span class="optimizer-metric-label">Time to regenerate</span>
+              <span class="optimizer-metric-label">Time needed</span>
               <span class="optimizer-metric-value"><%= total_wp.zero? ? "Nothing to farm" : waveplate_duration(timeline[:minutes]) %></span>
               <span class="optimizer-metric-note">
                 1 Waveplate every <%= WaveplateTimeline::REGEN_MINUTES %> minutes (<%= WaveplateTimeline::PER_DAY %> a day).
                 <%= "Counting the #{timeline[:banked]} you have now." if timeline[:banked].positive? %>
+                <% if timeline[:weekly_limited] %>
+                  Set by the weekly limit: <%= timeline[:weekly_runs] %> weekly boss runs at <%= WaveplateTimeline::WEEKLY_CLAIMS %> claims a week, shared by every weekly boss. Longer if you already used this week's.
+                <% end %>
               </span>
             </div>
           </div>
@@ -111,7 +114,7 @@
               <p class="optimizer-order-note">
                 Your plans are taken in priority order (change it with the arrows in the
                 <%= link_to "Planner", plans_path, class: "optimizer-gate-link", data: { turbo_frame: "main_content", turbo_action: "advance" } %>).
-                Each line is the extra farming that plan adds, and how long everything up to it takes to regenerate.
+                Each line is the extra farming that plan adds, and how long everything up to it takes.
               </p>
               <ol class="optimizer-order-list">
                 <% breakdown.each do |step| %>
