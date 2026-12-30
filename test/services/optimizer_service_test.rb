@@ -126,6 +126,14 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_equal single_runs.sum * 40, combined[:total_wp]
   end
 
+  test "only weekly bosses count towards the weekly claim limit" do
+    @user.update!(sol3_phase: 7)
+    needs = { "Rage Tacet Core" => 46, "Dreamless Feather" => 26, "Storm-Etched Stone" => 1 }   # 11, 9 and 1 runs
+    @plan.update!(plan_data: { "input" => {}, "output" => needs.to_h { |name, quantity| [ Material.find_by!(name: name).id.to_s, quantity ] } })
+
+    assert_equal 9, OptimizerService.call(user: @user, plan: @plan)[:weekly_runs]
+  end
+
   # Each case: what is needed and the runs the total should show at SOL3 phase 7.
   test "a material with several sources is farmed at one of them" do
     assert_total_runs({ "Waveworn Residue 210" => 25 }, 4)   # 25 / 6.40, two sources

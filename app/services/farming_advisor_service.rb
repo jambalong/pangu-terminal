@@ -72,7 +72,7 @@ class FarmingAdvisorService < ApplicationService
 
       Note: Prioritize Weekly Challenge (weekly_boss_drop) materials when available. Their rewards can be claimed only 3 times per week, one limit shared by every weekly boss, and it resets weekly. Boss Challenge (boss_drop) materials have no weekly limit.
 
-      Give a specific recommendation in 4-5 sentences. Name the source to hit first and why.
+      Give a specific recommendation in 4-6 short sentences. Name the source to hit first and why.
       Mention every place in the runs needed list with its number of runs. Do not leave any out.
       Always phrase advice in forward-looking terms. For example, say "you can cover X through synthesis, so no farming needed" rather than "you have already covered X".
       If synthesis fully covers a deficit, tell the Rover they do not need to farm that material.
@@ -146,16 +146,19 @@ class FarmingAdvisorService < ApplicationService
     estimate
   end
 
-  # Materials of one forgery set share a place and a run count, so they collapse into one line.
+  # One line per place. A forgery set shares one run count; Shell Credit and EXP are
+  # separate runs at the same place, so they are listed side by side.
   def format_runs
-    lines = @results.values.filter_map do |data|
+    runs = @results.values.filter_map do |data|
       name, source = data[:sources].first
       next if source.nil? || source[:estimated_runs].zero?
 
-      purpose = data[:material].material_type == FarmingRoute::FORGERY_TYPE ? "forgery set" : data[:material].name
-      "- #{name}: #{source[:estimated_runs]} #{"run".pluralize(source[:estimated_runs])} (#{purpose})"
+      purpose = data[:material].material_type == FarmingRoute::FORGERY_TYPE ? "the forgery set" : data[:material].name
+      [ name, "#{source[:estimated_runs]} #{"run".pluralize(source[:estimated_runs])} for #{purpose}" ]
     end
-    lines.any? ? lines.uniq.join("\n") : "- none"
+    return "- none" if runs.empty?
+
+    runs.uniq.group_by(&:first).map { |name, entries| "- #{name}: #{entries.map(&:last).join(", ")}" }.join("\n")
   end
 
   def format_priority

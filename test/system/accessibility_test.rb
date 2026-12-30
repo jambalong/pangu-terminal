@@ -231,7 +231,7 @@ class AccessibilityTest < ApplicationSystemTestCase
     click_button "> RUN OPTIMIZER"
 
     assert_selector ".optimizer-metrics", wait: 10
-    assert_selector ".optimizer-metric-label", text: /time to regenerate/i
+    assert_selector ".optimizer-metric-label", text: /time needed/i
     assert_text "Counting the 100 you have now"
     assert_no_axe_violations(skip: SKIPPED)
   end
