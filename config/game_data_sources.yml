@@ -1,5 +1,9 @@
 # Sources and exceptions for `bin/rails game_data:check` (see docs/GAME_DATA.md#automated-updates).
 
+# Game version the seeds cover, shown on the home page. Bump it once the seeds match a new
+# patch; `game_data:check` warns while it differs from the live version. Keep the quotes.
+game_version: "4.0"
+
 encore: https://api.encore.moe/en
 official_news: https://hw-media-cdn-mingchao.kurogame.com/akiwebsite/website2.0/json/G152/en
 

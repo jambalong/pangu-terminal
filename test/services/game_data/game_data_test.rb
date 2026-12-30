@@ -171,6 +171,20 @@ class GameDataTest < ActiveSupport::TestCase
     assert_not GameData::Report.new(audit: GameData::Audit.call(client: current, ignore: []), client: current, news: news).clean?
   end
 
+  test "the report warns while the version on the home page differs from the live one" do
+    source = client(pages(tree: aalto_tree))
+    config = GameData::EncoreClient.config
+    covered = config["game_version"]
+    report = -> { GameData::Report.new(audit: GameData::Audit.call(client: source, ignore: []), client: source, news: news).to_markdown }
+
+    config["game_version"] = "4.0"
+    assert_not_includes report.call, "The home page says"
+    config["game_version"] = "3.8"
+    assert_includes report.call, "The home page says GAME DATA 3.8, but the live version is 4.0."
+  ensure
+    config["game_version"] = covered
+  end
+
   # A canned weapon: every enemy and forgery cost one rank needs, as the API lists them.
   def weapon_pages(name:, consume: [], gold: 0)
     pages(tree: aalto_tree).merge(

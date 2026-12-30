@@ -25,6 +25,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The Farming Advisor and optimizer no longer present Mysterious Code as a boss drop or open-world material: it has no Waveplate source.
 
 ### Changed
+- Home page: the status line shows the game version the data covers instead of the app version, which stays in the user manual and README. `game_data:check` warns when it falls behind the live game.
 - Planner: a cost with no matching material now raises in development and tests and logs an error in production. It used to be left out of the plan without a word. `plans:recompute` reports such a plan as failed and leaves it alone, and `game_data:check` lists the gap as a difference.
 - Privacy policy contact address is now support@ambalong.dev (it was a Google Group address).
 - Privacy policy: removed the note about older email and password accounts (none are left), added that request counters per IP address are kept for up to about two weeks to limit abuse, added a pointer to the sign-in providers' own privacy policies, and updated the date.

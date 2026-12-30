@@ -104,6 +104,10 @@ module GameData
     def build_warning_lines
       lines = unknown_to_client.map { |name| "- #{name} is in the patch notes but not in the client data yet. Re-run later." }
       lines += @audit[:extra].map { |name| "- #{name} is in our database but not in the client data." }
+      covered = EncoreClient.config["game_version"]
+      if @news.version && @news.version != covered
+        lines << "- The home page says GAME DATA #{covered}, but the live version is #{@news.version}. Once the seeds match, update game_version in config/game_data_sources.yml."
+      end
       lines << "- No official patch notes found, so nothing here is confirmed as released." unless @news.version
       lines
     end
