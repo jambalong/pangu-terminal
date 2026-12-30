@@ -29,6 +29,8 @@ end
 # All forgery sources share identical drop rates for a given rarity and SOL3 phase.
 # avg_quantity is averaged across Domain Levels within the same SOL3 phase.
 # Data starts at SOL3 phase 3, forgery challenges are not available before phase 3.
+# No phase 8 rows: domain level 90 (phase 7) is the highest (checked in game by the owner on
+# 2026-12-29), so phase 8 uses the phase 7 rates.
 
 FORGERY_MATERIAL_TYPE = "forgery_drop"
 FORGERY_SOURCES = [
