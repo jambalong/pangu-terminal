@@ -72,8 +72,11 @@ class FarmingAdvisorService < ApplicationService
 
       Note: Prioritize Weekly Challenge (weekly_boss_drop) materials when available. Their rewards can be claimed only 3 times per week, one limit shared by every weekly boss, and it resets weekly. Boss Challenge (boss_drop) materials have no weekly limit.
 
-      Give a specific recommendation in 4-6 short sentences. Name the source to hit first and why.
-      Mention every place in the runs needed list with its number of runs. Do not leave any out.
+      Give a specific recommendation as one short paragraph of at most 5 sentences. Name the source to hit first and why.
+      Mention every place in the runs needed list with its number of runs exactly once. Do not leave any out.
+      Plain text only: no lists, no headings, and no summary at the end that repeats what you already said.
+      If more than 3 weekly boss runs are needed, say to claim 3 each week and farm the other places in between. Never say to finish all weekly runs before anything else.
+      Put all open-world materials (enemy_drop and flower) in one sentence.
       Always phrase advice in forward-looking terms. For example, say "you can cover X through synthesis, so no farming needed" rather than "you have already covered X".
       If synthesis fully covers a deficit, tell the Rover they do not need to farm that material.
       If synthesis partially covers a deficit, tell the Rover how much farming is still needed.

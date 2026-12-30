@@ -226,4 +226,15 @@ class FarmingAdvisorServiceTest < ActiveSupport::TestCase
     assert_includes prompt, "Mention every place in the runs needed list"
     assert_includes prompt, "Boss Challenge (boss_drop) materials have no weekly limit"
   end
+
+  # The owner's live advice on 2026-12-30 repeated every place in a list at the end
+  # and said to finish 11 weekly runs before farming anything else.
+  test "the prompt asks for one short paragraph and does not queue farming behind weekly runs" do
+    prompt = advisor([]).send(:prompt)
+
+    assert_includes prompt, "one short paragraph of at most 5 sentences"
+    assert_includes prompt, "with its number of runs exactly once"
+    assert_includes prompt, "no lists, no headings, and no summary at the end"
+    assert_includes prompt, "claim #{WaveplateTimeline::WEEKLY_CLAIMS} each week and farm the other places in between"
+  end
 end
