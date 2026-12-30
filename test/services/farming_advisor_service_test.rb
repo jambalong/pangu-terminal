@@ -206,4 +206,24 @@ class FarmingAdvisorServiceTest < ActiveSupport::TestCase
     assert_operator OptimizerService.call(user: user, plan: plan)[:chain_coverage][set.last.id], :>, 0
     assert_match(/estimated 5 runs at .*synthesis included\)$/, line.chomp)
   end
+
+  test "the prompt lists every place that needs runs once and asks for all of them" do
+    user = User.create!(email: "advisor_runs@example.com", password: "password123", sol3_phase: 6)
+    needs = { "Cagebreaker's Slough" => 46, "To Tomorrow" => 26, "Rain-Etched Stone" => 25, "Drizzle-Etched Stone" => 28,
+              "Shower-Etched Stone" => 55, "Storm-Etched Stone" => 67, "Shell Credit" => 553_282, "Basic Resonance Potion" => 1_238 }
+    plan = Plan.create!(user: user, subject: Weapon.first, plan_data: { "input" => {}, "output" => needs.to_h { |name, quantity| [ Material.find_by!(name: name).id.to_s, quantity ] } })
+    service = FarmingAdvisorService.for(user: user, plan: plan)
+
+    # The owner's live result on 2026-12-29: 109 runs in four places; Shell Credit needs none.
+    runs = service.send(:format_runs).lines(chomp: true)
+    assert_equal [ "- Ceto the Lost Beast: 15 runs for Cagebreaker's Slough", "- Midnight Tempest: 70 runs for the forgery set",
+                   "- Satoris: 11 runs for To Tomorrow" ], runs.grep_v(/Resonance Potion/).sort
+    assert_equal 1, runs.grep(/: 13 runs for Basic Resonance Potion$/).size
+    # Separate simulations at one place share its line.
+    plan.update!(plan_data: { "input" => {}, "output" => { Material.find_by!(name: "Shell Credit").id.to_s => 100_000, Material.find_by!(name: "Basic Energy Core").id.to_s => 10 } })
+    assert_match(/\A- [^:\n]+: 2 runs for Shell Credit, 1 run for Basic Energy Core\z/, FarmingAdvisorService.for(user: user, plan: plan).send(:format_runs))
+    prompt = service.send(:prompt)
+    assert_includes prompt, "Mention every place in the runs needed list"
+    assert_includes prompt, "Boss Challenge (boss_drop) materials have no weekly limit"
+  end
 end

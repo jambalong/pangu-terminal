@@ -11,9 +11,9 @@ class OptimizersController < ApplicationController
     @inventory_empty = inventory_empty?
 
     if @selected_plans.any? && params[:run] && sol3_phase_set?
-      @results, @totals, @locked_count = compute_optimizer_results
+      @results, @totals, @locked_count, weekly_runs = compute_optimizer_results
       @farming_priority = FarmingPriorityService.call(@results)
-      @timeline = WaveplateTimeline.call(total: @totals[:total_wp], banked: @waveplate_bank)
+      @timeline = WaveplateTimeline.call(total: @totals[:total_wp], banked: @waveplate_bank, weekly_runs: weekly_runs)
       @breakdown = PlanPriorityBreakdown.call(user: current_user, plans: @selected_plans, banked: @waveplate_bank)
     end
   end
@@ -87,6 +87,6 @@ class OptimizersController < ApplicationController
 
   def compute_optimizer_results
     optimizer = OptimizerService.call(user: current_user, plans: @selected_plans)
-    optimizer.values_at(:results, :totals, :locked_count)
+    optimizer.values_at(:results, :totals, :locked_count, :weekly_runs)
   end
 end
