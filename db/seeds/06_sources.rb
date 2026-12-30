@@ -19,40 +19,41 @@ SOURCE_DATA = [
   # --- Sierra Buffalo (4.0) ---
   # Waveplate costs follow the source type, as everywhere: 40 forgery and simulation, 60 boss and weekly.
   # The game groups the five Midnight domains as "Midnight Hunt"; one run gives one weapon type's set.
-  # Exact area not confirmed for the Midnight domains and Satoris.
+  # Their shared entrance, cost and weapon types were checked in game by the owner on 2026-12-29.
+  # Exact area not confirmed for Satoris.
   {
     name: "Midnight Reminiscence",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
-    location: "Sierra Buffalo, New Federation",
+    location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
     region: "Sierra Buffalo"
   },
   {
     name: "Midnight Plume",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
-    location: "Sierra Buffalo, New Federation",
+    location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
     region: "Sierra Buffalo"
   },
   {
     name: "Midnight Murmur",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
-    location: "Sierra Buffalo, New Federation",
+    location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
     region: "Sierra Buffalo"
   },
   {
     name: "Midnight Detonation",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
-    location: "Sierra Buffalo, New Federation",
+    location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
     region: "Sierra Buffalo"
   },
   {
     name: "Midnight Tempest",
     source_type: "forgery_challenge",
     waveplate_cost: 40,
-    location: "Sierra Buffalo, New Federation",
+    location: "South Saltcoral Springs, Saltcoral Springs, New Federation",
     region: "Sierra Buffalo"
   },
   {
