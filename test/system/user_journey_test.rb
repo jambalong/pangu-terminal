@@ -55,5 +55,7 @@ class UserJourneyTest < ApplicationSystemTestCase
     click_button "Use all plans (1)"
     click_button "> RUN OPTIMIZER"
     assert_selector ".optimizer-metrics", wait: 10
+    assert_text "Runs count what you can craft 3:1"
+    assert_selector ".optimizer-material-note", text: "Shared by the whole set, crafting included", minimum: 1
   end
 end

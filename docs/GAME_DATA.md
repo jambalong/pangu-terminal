@@ -15,6 +15,7 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | **Rarity tier** | Materials rarity 1..5. Lower tiers synthesize 3:1 into the next tier within the same `item_group_id` (not for EXP potions or credits). |
 | **EXP potions/cores** | Plans express EXP needs in rarity-2 terms; higher-rarity EXP items count via `exp_value` (`SynthesisService#calculate_exp_satisfaction`). |
 | **Waveplate** | Stamina resource. `sources.waveplate_cost` is per run. It regenerates 1 per 6 minutes and the bar caps at 240 (`WaveplateTimeline`, confirmed by the owner 2026-10-24). |
+| **Synthesis** | 3 of one rarity craft into 1 of the next in the same set (enemy drops and forgery materials). It costs no Shell Credit (owner checked in game up to a 5-star forgery material, 2026-12-29). |
 | **SOL3 phase** | 1..8 progression phase of the game's Sol-III world level, set per user (`users.sol3_phase`); selects which `drop_rates` rows apply. |
 | **Lahai-Roi (LF) forgery sets** | Newer Resonators and weapons use a different set of weapon-type (forgery) materials (`WeaponTypeMaterial.region = "lahai_roi"` vs `"base"`): Broken Wing Polarizer (Sword), LF Carved Crystal (Broadblade), Incomplete Combustor (Pistols), LF Waveworn Shard (Gauntlets), Spliced String (Rectifier). Membership is **hard-coded** by name in `LAHAI_ROI_RESONATORS` (`db/seeds/01_resonators.rb`) and `LAHAI_ROI_WEAPONS` (`db/seeds/02_weapons.rb`); the seeds store it in the `region` column and the planners read that column. Despite the name, it now covers every post-3.0 Resonator that uses these sets, including the Mengzhou ones. |
 | **Sierra Buffalo forgery sets** | The New Federation sets added in 4.0 (`region = "sierra_buffalo"`), one domain per weapon type: Midnight Reminiscence (Sword), Midnight Plume (Broadblade), Midnight Murmur (Pistols), Midnight Detonation (Gauntlets), Midnight Tempest (Rectifier). The game groups them as "Midnight Hunt", but one run gives one weapon type's set, so each domain is its own source. Membership: `SIERRA_BUFFALO_RESONATORS` and `SIERRA_BUFFALO_WEAPONS` in the same seed files. A new region also needs a value in `ForgeryRegion::REGIONS` and a `*_WEAPON_TYPE_MAPPING_DATA` table in `05_mapping_tables.rb`. |
@@ -32,7 +33,7 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | `05_mapping_tables.rb` | `ResonatorMaterialMap`, `WeaponMaterialMap`, `WeaponTypeMaterial` (reads `$SEED_DATA`) |
 | `06_sources.rb` | Waveplate-costing `Source` rows |
 | `07_material_sources.rb` | Material <-> Source links |
-| `08_drop_rates.rb` | `DropRate` rows (header notes the data date; community-spreadsheet derived) |
+| `08_drop_rates.rb` | `DropRate` rows, including the Shell Credit and EXP that boss, weekly and forgery runs also give (header notes the data date; community-spreadsheet derived) |
 
 Seeds must be **idempotent** (`find_or_initialize_by` + `update!`). Production runs `db:seed` on every boot via `bin/docker-entrypoint`. Because it never deletes, removing a row from a seed file does not remove it from production.
 
@@ -82,7 +83,7 @@ Seeded records point at files under `public/images/` (`resonators/`, `weapons/`,
 
 ## Adding a new SOL3 phase or updating drop rates
 
-The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. `DropRateService` falls back to the highest available phase when the user's phase has no row.
+The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. Boss, weekly and forgery sources also need their side drops (Shell Credit for all three, Resonator EXP for bosses, Weapon EXP for bosses and weekly challenges) in the same file. `DropRateService` and `FarmingRoute` fall back to the highest available phase when the user's phase has no row.
 
 ## New or changed sources
 

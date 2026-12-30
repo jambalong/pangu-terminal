@@ -158,6 +158,19 @@ class AccessibilityTest < ApplicationSystemTestCase
     assert_equal 1, page.evaluate_script("document.querySelectorAll('turbo-frame#modal').length")
   end
 
+  test "optimizer results have no accessibility problems" do
+    sign_in_through_form
+    @user.update!(sol3_phase: 2)
+    needs = { "Rage Tacet Core" => 46, "Shell Credit" => 900_000, "Storm-Etched Stone" => 5 }
+    Plan.create!(user: @user, subject: Weapon.find_by!(name: "Kumokiri"),
+                 plan_data: { "input" => {}, "output" => needs.to_h { |name, quantity| [ Material.find_by!(name: name).id.to_s, quantity ] } })
+    visit optimizer_path(all: 1, run: 1)
+
+    assert_selector ".optimizer-locked"
+    assert_selector ".optimizer-material-note", minimum: 1
+    assert_no_axe_violations(skip: SKIPPED)
+  end
+
   test "navigating with the nav links keeps a single main_content frame" do
     sign_in_through_form
 

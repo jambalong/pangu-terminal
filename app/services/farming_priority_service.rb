@@ -27,9 +27,11 @@ class FarmingPriorityService < ApplicationService
     end
   end
 
+  # Materials that crafting or other runs already cover need no runs, so they do not count.
   def unique_source_type_for(result)
     result[:sources]
       .values
+      .reject { |s| s[:estimated_runs] == 0 }
       .uniq { |s| s[:source_type] }
       .to_h { |s| [ s[:source_type], s[:waveplate_cost_per_run] ] }
   end

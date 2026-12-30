@@ -206,7 +206,7 @@ class GameDataTest < ActiveSupport::TestCase
 
   test "the report lists new weapons and materials with their drops, and what differs" do
     item = { "Id" => 9, "Name" => "Brand New Shell", "QualityId" => 2, "TypeId" => 42, "Icon" => nil }
-    data = weapon_pages(name: "New Pistols", consume: [ { "Key" => 9, "Value" => 6 }, { "Key" => 12345, "Value" => 1 } ])
+    data = weapon_pages(name: "New Pistols", consume: [ { "Key" => 9, "Value" => 6 }, { "Key" => 999_999_999, "Value" => 1 } ])
     data["#{BASE}/item"]["itemList"] << item
     data["#{BASE}/item/9"] = { "AccessDescriptions" => [ "Forgery Challenge: Somewhere", "Synthesis - Conversion", "Supply Pack" ] }
     data["#{BASE}/character"]["roleList"].first["QualityId"] = 5
@@ -216,7 +216,7 @@ class GameDataTest < ActiveSupport::TestCase
     assert_includes markdown, "### New Pistols"
     assert_includes markdown, "In the official patch notes: NO, check before adding"
     assert_includes markdown, "Forgery region: NEW"
-    assert_includes markdown, "- UNKNOWN: item 12345"
+    assert_includes markdown, "- UNKNOWN: item 999999999"
     assert_includes markdown, "| Brand New Shell | 2 | forgery_drop | Forgery Challenge: Somewhere | New Pistols |"
     assert_includes markdown, "| Aalto | rarity | 4 | 5 |"
     assert_includes markdown, "is in our database but not in the client data"

@@ -12,19 +12,16 @@ class OptimizerService < ApplicationService
     needed = needed_materials
     owned = @user.inventory_items.index_by(&:material_id).transform_values(&:quantity)
     synthesis = SynthesisService.new(owned, needed)
-    deficits = synthesis.reconcile.select { |_material_id, data| data[:deficit] > 0 }
-    materials = Material.includes(:sources).where(id: deficits.keys).index_by(&:id)
+    missing = synthesis.reconcile.select { |_material_id, data| data[:deficit] > 0 }
+    deficits = Material.includes(:sources).where(id: missing.keys).index_with { |material| missing[material.id][:deficit] }
+    route = FarmingRoute.call(needed: needed, owned: owned, deficits: deficits, sol3_phase: @user.sol3_phase)
 
-    results = materials.each_with_object({}) do |(material_id, material), memo|
-      deficit = deficits[material_id][:deficit]
-      memo[material_id] = {
-        material: material,
-        deficit: deficit,
-        sources: DropRateService.call(material, deficit, @user.sol3_phase)
-      }
-    end
-
-    { results: results, chain_coverage: synthesis.chain_coverage, totals: source_totals(results) }
+    {
+      results: deficits.to_h { |material, deficit| [ material.id, result_for(material, deficit, route) ] },
+      chain_coverage: synthesis.chain_coverage,
+      totals: { total_runs: route[:stops].sum(&:runs), total_wp: route[:stops].sum(&:waveplates) },
+      locked_count: route[:locked_ids].size
+    }
   end
 
   private
@@ -35,25 +32,21 @@ class OptimizerService < ApplicationService
     end
   end
 
-  # Each material is farmed at one source, even when several drop it. Materials of
-  # one type from one source drop in the same runs, so the longest one decides.
-  # Different types there are different runs (Shell Credit, Resonator EXP and
-  # Weapon EXP are separate simulations), so those add up.
-  def source_totals(results)
-    farmable = results.values.select { |data| data[:sources].any? }
-    runs = {}
+  # `sources` lists every place that works; the runs are the same whichever is used.
+  def result_for(material, deficit, route)
+    stop = route[:by_material][material.id]
+    return { material: material, deficit: deficit, sources: {} } unless stop
 
-    # Fewest choices first, so a material with alternatives can join a run already needed.
-    farmable.sort_by { |data| data[:sources].size }.each do |data|
-      type = data[:material].material_type
-      name = data[:sources].keys.find { |source_name| runs.key?([ type, source_name ]) } ||
-        data[:sources].min_by { |_source_name, source| source[:waveplate_cost] }.first
-      source = data[:sources][name]
-
-      runs[[ type, name ]] = [ runs[[ type, name ]], source ].compact.max_by { |entry| entry[:estimated_runs] }
-    end
-
-    { total_runs: runs.values.sum { |source| source[:estimated_runs] },
-      total_wp: runs.values.sum { |source| source[:waveplate_cost] } }
+    sources = route[:sources_for][material.id].presence || [ stop.source ]
+    {
+      material: material,
+      deficit: deficit,
+      extras: stop.extras,
+      from_other_runs: (stop.bonus / [ material.exp_value, 1 ].max).floor,
+      sources: sources.to_h do |source|
+        [ source.name, { estimated_runs: stop.runs, waveplate_cost: stop.waveplates,
+                         waveplate_cost_per_run: source.waveplate_cost, source_type: source.source_type } ]
+      end
+    }
   end
 end

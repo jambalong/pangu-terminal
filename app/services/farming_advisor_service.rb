@@ -109,12 +109,13 @@ class FarmingAdvisorService < ApplicationService
         line += " [no Waveplate source, not dropped by any challenge or boss, comes from quests and other rewards]"
       else
         line += if first_source
-          ", estimated #{first_source[:estimated_runs]} runs at #{data[:sources].keys.first}"
+          farming_estimate(data, first_source)
         else
           " [does not drop at the Rover's SOL3 phase yet]"
         end
 
-        if chain
+        # The optimizer's run counts already include crafting; this adds only what they do not say.
+        if chain && !(first_source && data.key?(:extras))
           if chain >= deficit
             line += ", synthesis fully covers this deficit -- no farming needed"
           else
@@ -125,6 +126,20 @@ class FarmingAdvisorService < ApplicationService
 
       line
     end.join("\n")
+  end
+
+  def farming_estimate(data, source)
+    forgery = data[:material].material_type == FarmingRoute::FORGERY_TYPE
+
+    if source[:estimated_runs].zero?
+      covered_by = forgery ? "synthesis from lower tiers the Rover owns" : "what the other runs listed here also give"
+      return ", fully covered by #{covered_by} -- no farming needed"
+    end
+
+    estimate = ", estimated #{source[:estimated_runs]} #{"run".pluralize(source[:estimated_runs])} at #{data[:sources].keys.first}"
+    estimate += " (one shared count for every rarity of this set, synthesis included)" if forgery
+    estimate += " after subtracting about #{data[:from_other_runs]} that the other runs give" if data[:from_other_runs].to_i.positive?
+    estimate
   end
 
   def format_priority
