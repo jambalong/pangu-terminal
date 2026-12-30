@@ -18,6 +18,7 @@ class LevelUpTest < ApplicationSystemTestCase
     fill_in "Level", with: "40"
     click_button "Preview"
     assert_text "At rank 0 the highest level is 20"
+    wait_for_animations
 
     fill_in "Ascension Rank", with: "1"
     click_button "Preview"
@@ -27,7 +28,10 @@ class LevelUpTest < ApplicationSystemTestCase
 
     click_link "Back"
     assert_field "Level", with: "40"
+    wait_for_animations
     click_button "Preview"
+    assert_button "Confirm"
+    wait_for_animations
     click_button "Confirm"
 
     assert_text "Updated Aalto. Inventory updated."
