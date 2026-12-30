@@ -33,6 +33,12 @@
         <% end %>
       <% end %>
 
+      <%= link_to "Level up",
+          plan_level_up_path(plan),
+          data: { turbo_frame: "modal" },
+          class: "level-up-link",
+          aria: { label: "Level up #{plan.subject.name}" } %>
+
       <%= link_to "Share",
           plan_share_path(plan),
           data: { turbo_frame: "modal" },

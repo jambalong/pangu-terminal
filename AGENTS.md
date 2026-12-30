@@ -48,7 +48,7 @@ Treat results on a different Ruby/Postgres than CI as strong evidence, not proof
 
 | Path | What lives there |
 | --- | --- |
-| `app/services/` | Business logic. Planners (`ResonatorAscensionPlanner`, `WeaponAscensionPlanner`), `SynthesisService`, `DropRateService`, `FarmingPriorityService`, `OptimizerService`, `FarmingRoute`, `PlanRecomputer`, `GuestPlanPruner`, `FarmingAdvisorService`, `FarmingAdviceRequest`, `WaveplateSummaryService`, `LlmClient`. Background work is in `app/jobs/` (`FarmingAdviceJob`). `ApplicationService.call` = `new(...).call`. |
+| `app/services/` | Business logic. Planners (`ResonatorAscensionPlanner`, `WeaponAscensionPlanner`), `SynthesisService`, `DropRateService`, `FarmingPriorityService`, `OptimizerService`, `FarmingRoute`, `PlanLevelUp`, `InventoryDeduction`, `PlanRecomputer`, `GuestPlanPruner`, `FarmingAdvisorService`, `FarmingAdviceRequest`, `WaveplateSummaryService`, `LlmClient`. Background work is in `app/jobs/` (`FarmingAdviceJob`). `ApplicationService.call` = `new(...).call`. |
 | `app/forms/plan_form.rb` | Form object that runs the planner and builds `plan_data`. |
 | `app/controllers/` | Web controllers; `api/v1/` is the token-authenticated JSON API (`ActionController::API`); `concerns/plan_loading.rb` scopes plans. |
 | `app/serializers/` | Plain-Ruby JSON serializers for the API. |

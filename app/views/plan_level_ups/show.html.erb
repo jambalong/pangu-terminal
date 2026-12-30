@@ -1,0 +1,5 @@
+<%= render layout: "shared/modal", locals: { content_class: "level-up" } do %>
+  <div class="level-up-body custom-scrollbar">
+    <%= render @preview ? "preview" : "form", level_up: @leveling, notice: @notice %>
+  </div>
+<% end %>
