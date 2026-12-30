@@ -120,7 +120,7 @@
                     <span class="optimizer-order-name"><%= step[:plan].subject.name %></span>
                     <span class="optimizer-order-meta">
                       <% if step[:waveplates].zero? %>
-                        no extra farming
+                        no extra Waveplates
                       <% else %>
                         +<%= number_with_delimiter(step[:waveplates]) %>
                         <%= image_tag "/images/textures/waveplate.png", class: "optimizer-waveplate-icon", alt: "Waveplates" %>

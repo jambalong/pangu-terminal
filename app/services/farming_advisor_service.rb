@@ -136,7 +136,7 @@ class FarmingAdvisorService < ApplicationService
       return ", fully covered by #{covered_by} -- no farming needed"
     end
 
-    estimate = ", estimated #{source[:estimated_runs]} runs at #{data[:sources].keys.first}"
+    estimate = ", estimated #{source[:estimated_runs]} #{"run".pluralize(source[:estimated_runs])} at #{data[:sources].keys.first}"
     estimate += " (one shared count for every rarity of this set, synthesis included)" if forgery
     estimate += " after subtracting about #{data[:from_other_runs]} that the other runs give" if data[:from_other_runs].to_i.positive?
     estimate

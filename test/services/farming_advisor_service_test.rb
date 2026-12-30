@@ -190,7 +190,20 @@ class FarmingAdvisorServiceTest < ActiveSupport::TestCase
     assert_match(/estimated 11 runs at Inferno Rider$/, lines["Rage Tacet Core"].chomp)
     assert_match(/deficit 50000, fully covered by what the other runs listed here also give -- no farming needed$/, lines["Shell Credit"].chomp)
     assert_match(/after subtracting about 317 that the other runs give/, lines["Basic Energy Core"])
-    assert_match(/runs at .* \(one shared count for every rarity of this set, synthesis included\)/, lines["Storm-Etched Stone"])
+    assert_match(/estimated 1 run at .* \(one shared count for every rarity of this set, synthesis included\)$/, lines["Storm-Etched Stone"].chomp)
     assert_match(/fully covered by synthesis from lower tiers the Rover owns/, lines["Cadence Blossom"])
+  end
+
+  # Run counts already include crafting, so spares must not be offered a second time.
+  test "a forgery estimate does not also say how much synthesis can cover" do
+    user = User.create!(email: "advisor_spares@example.com", password: "password123", sol3_phase: 7)
+    set = Material.where(item_group_id: Material.find_by!(name: "Cadence Seed").item_group_id).order(:rarity)
+    plan = Plan.create!(user: user, subject: Weapon.first, plan_data: { "input" => {}, "output" => set.map { |m| m.id.to_s }.zip([ 1, 1, 1, 10 ]).to_h })
+    user.inventory_item_for(set.first).update!(quantity: 81)
+
+    line = FarmingAdvisorService.for(user: user, plan: plan).send(:format_deficits).lines.find { |text| text.include?(set.last.name) }
+
+    assert_operator OptimizerService.call(user: user, plan: plan)[:chain_coverage][set.last.id], :>, 0
+    assert_match(/estimated 5 runs at .*synthesis included\)$/, line.chomp)
   end
 end

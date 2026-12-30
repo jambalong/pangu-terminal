@@ -192,19 +192,22 @@ Players need to know how many runs of a specific farming source it will take to 
 
 The Waveplate Optimizer:
 - Runs reconciliation against the player's current inventory to find active deficits
-- Estimates runs and Waveplate cost per deficit material, broken down by farming source
-- Converts higher-rarity EXP drops to rarity-2 equivalents for run estimation
+- Treats a forgery set as one farm: the fewest runs that cover it once lower tiers are crafted 3:1 into higher ones
+- Subtracts the Shell Credit and EXP that boss, weekly and forgery runs also give before adding simulation runs
+- Counts EXP items of every rarity by the EXP they hold
 - Falls back to the highest available phase data when no drop rate row exists for the user's current SOL3 phase
 - Ranks farming source types by how many deficit materials each covers (Farming Priority)
 - Includes a toggle to show or hide materials with no farmable Waveplate source
 
 **Technical Highlights:**
 ```ruby
-# DropRateService handles both standard and EXP materials
-DropRateService.call(material, deficit, sol3_phase)
+# FarmingRoute turns deficits into the runs that close them, counting everything each run gives
+FarmingRoute.call(needed:, owned:, deficits:, sol3_phase: 7)
 # => {
-#   "Moonlit Groves" => { estimated_runs: 3, waveplate_cost: 120, source_type: "forgery_challenge", waveplate_cost_per_run: 40 },
-#   "Abyss of Sacrifice" => { estimated_runs: 3, waveplate_cost: 120, source_type: "forgery_challenge", waveplate_cost_per_run: 40 }
+#   stops: [ ... ],          # one per place to farm: source, runs, what it also gives
+#   by_material: { ... },    # material id => its stop; a forgery set shares one
+#   sources_for: { ... },    # material id => every source that works
+#   locked_ids: [ ... ]      # materials that cannot be farmed or crafted at this SOL3 phase
 # }
 
 # FarmingPriorityService deduplicates by source type per material
