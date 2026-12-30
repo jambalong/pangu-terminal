@@ -18,17 +18,17 @@ Shipped: OAuth-only sign-in (Google, Discord, GitHub; no email or password), gam
 
 ## 1. Next
 
-Order agreed with the owner on 2026-12-29:
+Order agreed with the owner on 2026-12-30:
 
 1. Inventory lists materials added after an account was created (shipped).
 2. Loud failures: the planner reports a cost with no matching material (shipped). Unique indexes on the mapping tables wait for a check of the live database (Part 2, Game data integrity).
 3. More accurate optimizer (item 23, shipped in 2.2.0) and the weekly claim limit in its time estimate.
-4. **API catches up** (item 26): the optimizer's answer, reading one plan and the profile, and stricter input.
-5. "I leveled this up" (Part 1, item 16), with its API endpoint.
+4. "I leveled this up" (Part 1, item 16).
+5. **API catches up** (item 26) with key permissions (item 27). After "I leveled this up" because no API keys existed on the live site on 2026-12-29.
 6. "Log a run" (item 7), with its API endpoint.
 7. This-week view with weekly limits (item 9), with its API endpoint.
 
-From step 5 on, each feature ships with its API endpoint, so the API does not fall behind the site again.
+From step 6 on, each feature ships with its API endpoint, so the API does not fall behind the site again.
 
 The other feature ideas in Part 1 stay open for later.
 
@@ -96,7 +96,7 @@ Size: S under a day, M a few days, L a week or more. "Data" means it needs game 
 | 10 | **Patch-day tooling** (shipped as the `game-update` skill, `game_data:check` and `game_data:download_images`; a single data file per patch is still open, see Part 2) | Keeps content updates minutes long, which protects the "stays current" promise. | M | none |
 | 11 | **Echo leveling plans, with Tacet Fields and Echo EXP** as farming sources | Finishes Waveplate coverage. Tacet Fields are only useful once people can plan Echo levels. | M | Echo leveling costs. Drop data is in: Echo EXP per run for SOL3 phases 1 to 8 is 11545, 11529, 16063, 20609, 21951, 23061, 23677, 24155 at 60 Waveplates (community spreadsheet, 2026-12-29) |
 | 26 | **API catches up.** (a) `GET /optimizer`: the site's result for all plans or chosen ones (places to farm with runs, totals, time needed, materials not counted yet), because `waveplate-summary` still estimates each material alone. (b) `GET /profile` and `GET /plans/:id`. (c) `GET /subjects`: the Resonator and weapon names `POST /plans` accepts. (d) Fix input handling: an unknown `subject_type` gives a 500 instead of a 422, and `sol3_phase` accepts "3abc" as 3. Only additions, so v1 clients keep working | The API gives a worse answer than the site. Item 12 (Discord bot) needs (a). | S | none |
-| 27 | **API writes**: `PATCH /inventory` for a partial update, `PATCH` and `DELETE /plans/:id`. Built with items 16 and 7, which need the same inventory changes. Decide first whether existing keys may write or a key needs a read-only option | Lets a script or bot keep an account up to date. | M | owner decision on key permissions |
+| 27 | **API writes**: `PATCH /inventory` for a partial update, `PATCH` and `DELETE /plans/:id`. Reuses the inventory changes from item 16. Each key is "Read only" (default) or "Read and write", chosen when it is created; a read-only key that tries to change something gets a 403. No finer scopes or expiry for now | Lets a script or bot keep an account up to date. | M | one new column on `api_keys` (migration; show it to the owner before running) |
 | 16 | **"I leveled this up"**: pick the levels reached; the app subtracts the materials from inventory and moves the plan's current levels forward | Closes step 4 of the loop; today both are edited by hand. | M | none |
 | 23 | **More accurate optimizer** (shipped, `FarmingRoute`): count crafting of the lower tiers farmed in the same runs, and the Shell Credit and EXP that boss, weekly and forgery runs also give, then add simulation runs only for what is left. Cards still target one material and show what else the runs give | A full Resonator at SOL3 phase 7 is estimated to drop from 17,240 to about 5,300 Waveplates. | M | side drops from the community spreadsheet (owner has it) |
 | 24 | **Player drop data**: share the drops from "Log a run" (item 7) anonymously to improve the rates. Ask for every run in a session, hold outliers for approval, weight by run count together with the spreadsheet, show the sample size | Rates improve with use. | L | new table and a privacy policy update, both shown to the owner first |
