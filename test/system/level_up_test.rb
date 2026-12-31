@@ -37,6 +37,6 @@ class LevelUpTest < ApplicationSystemTestCase
     assert_text "Updated Aalto. Inventory updated."
     assert_no_selector "[role=dialog]"
     assert_operator @user.inventory_item_for(@credit).reload.quantity, :<, 1_000_000
-    assert_equal 40, @user.plans.first.plan_data["input"]["current_level"]
+    assert_equal 40, @user.plans.reload.first.plan_data["input"]["current_level"]
   end
 end
