@@ -64,7 +64,7 @@ Complex calculations live in services, not controllers or models:
 - **PlanWhatIf:** What the optimizer would show if one selected plan changed, run on a copy that is never saved
 - **FinishSooner:** Lists the small target changes that save the most time
 - **FarmingRoute:** The optimizer's run counts: crafting within a forgery set, side drops of boss, weekly and forgery runs, then simulations for the rest
-- **DropRateService:** Waveplate cost and run estimation for one material on its own (the API's waveplate summary)
+- **WaveplateSummaryService:** The API's waveplate summary: what one plan still needs, estimated one material at a time, without crafting or side drops
 - **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material (the site's optimizer and `GET /api/v1/optimizer`)
 - **RunLog:** The average drops of a number of runs, and adding the corrected numbers to the inventory
 - **FarmingPriorityService:** Ranks farming source types by material breadth and waveplate efficiency
@@ -200,7 +200,7 @@ If a plan exists but belongs to another user, the scoped query raises `RecordNot
 
 ## Logging a run
 
-"Log a run" (`InventoryRunsController`, `RunLog`) is under the optimizer results. A place is a source id, or `<id>-credit`, `<id>-resonator_exp` or `<id>-weapon_exp` for a simulation, because a run there gives only the reward chosen. The preview shows `DropRate.averages` at the player's SOL3 phase times the runs (1 to 50), rounded once per material, half up; every number can be corrected. An EXP simulation also lists Shell Credit at 0, since no rate for it is known. Confirming locks the listed rows and adds to what they hold then. The preview's token covers the place and the owned quantities shown, so a repeat, or a confirm after those changed, adds nothing. A bad entry sends the same token back, so correcting a typo on an old form cannot add the runs twice. Runs themselves are not stored, and the Waveplate bank is not changed.
+"Log a run" (`InventoryRunsController`, `RunLog`) is under the optimizer results. A place is a source id, or `<id>-credit`, `<id>-resonator_exp` or `<id>-weapon_exp` for a simulation, because a run there gives only the reward chosen. The preview shows the place's averages (`DropRate.averages`) at the player's SOL3 phase times the runs (1 to 50), rounded once per material, half up; every number can be corrected. An EXP simulation also lists Shell Credit at 0, since no rate for it is known. Confirming locks the listed rows and adds to what they hold then. The preview's token covers the place and the owned quantities shown, so a repeat, or a confirm after those changed, adds nothing. A bad entry sends the same token back, so correcting a typo on an old form cannot add the runs twice. Runs themselves are not stored, and the Waveplate bank is not changed.
 
 **Inventory row order.** Every writer locks and writes inventory rows in ascending `material_id` (`InventoryOwner`), so two saves at the same moment wait for each other instead of deadlocking. `lock_inventory` creates a missing row at 0, because a row that does not exist cannot be locked; a refused run or level-up rolls those rows back. `GuestDataClaim` (guest, then account) and `PlanLevelUp` lock every material before deciding anything. `Guest#touch` updates the existing rows under an ordered lock, and `GuestDataPruner` locks by guest and material before deleting.
 

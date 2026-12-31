@@ -84,7 +84,7 @@ Seeded records point at files under `public/images/` (`resonators/`, `weapons/`,
 
 ## Adding a new SOL3 phase or updating drop rates
 
-The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. Boss, weekly and forgery sources also need their side drops (Shell Credit for all three, Resonator EXP for bosses, Weapon EXP for bosses and weekly challenges) in the same file. `DropRateService` and `FarmingRoute` fall back to the highest available phase when the user's phase has no row.
+The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. Boss, weekly and forgery sources also need their side drops (Shell Credit for all three, Resonator EXP for bosses, Weapon EXP for bosses and weekly challenges) in the same file. All run estimates read rates through `DropRate.averages`, which falls back to the newest phase with data up to the user's phase.
 
 ## New or changed sources
 

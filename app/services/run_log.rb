@@ -117,7 +117,7 @@ class RunLog
   # { material_type => { rarity => average per run } } for this place.
   def rates
     @rates ||= begin
-      by_type = DropRate.averages([ source.id ], @user.sol3_phase).transform_keys { |_source_id, type| type }
+      by_type = source.drop_rates.averages(@user.sol3_phase).transform_keys { |_source_id, type| type }
       @reward ? by_type.slice(@reward) : by_type
     end
   end

@@ -23,20 +23,9 @@ class FarmingData
     @of_types[types] ||= materials.values.select { |material| material.material_type.in?(types) }
   end
 
-  # { rarity => average per run } at the newest phase with data up to the player's.
+  # { rarity => average per run }; see DropRate.averages.
   def rates(source, type)
-    all_rates.fetch([ source.id, type ], {})
-  end
-
-  private
-
-  def all_rates
-    @all_rates ||= DropRate.where(sol3_phase: ..@sol3_phase)
-      .pluck(:source_id, :material_type, :sol3_phase, :rarity, :avg_quantity)
-      .group_by { |source_id, type, *| [ source_id, type ] }
-      .transform_values do |rows|
-        newest = rows.map(&:third).max
-        rows.select { |row| row.third == newest }.to_h { |row| [ row.fourth, row.fifth ] }
-      end
+    @rates ||= DropRate.averages(@sol3_phase)
+    @rates.fetch([ source.id, type ], {})
   end
 end

@@ -54,7 +54,7 @@ class OptimizersController < ApplicationController
   end
 
   # The view shows a "set your SOL3 phase" gate while it is nil; the optimizer
-  # cannot estimate runs without it (DropRateService requires an integer).
+  # cannot estimate runs without it.
   def sol3_phase_set?
     current_player.sol3_phase.present?
   end

@@ -10,14 +10,15 @@ class DropRate < ApplicationRecord
   validates :avg_quantity, presence: true, numericality: { greater_than: 0 }
   validates :source_id, uniqueness: { scope: [ :sol3_phase, :rarity, :material_type ] }
 
-  # { [ source_id, material_type ] => { rarity => average per run } }, at the newest
-  # phase with data up to the player's.
-  def self.averages(source_ids, sol3_phase)
-    where(source_id: source_ids, sol3_phase: ..sol3_phase)
-      .group_by { |rate| [ rate.source_id, rate.material_type ] }
+  # { [ source_id, material_type ] => { rarity => average per run } }, at the newest phase
+  # with data up to the player's. For one place: source.drop_rates.averages(phase).
+  def self.averages(sol3_phase)
+    where(sol3_phase: ..sol3_phase)
+      .pluck(:source_id, :material_type, :sol3_phase, :rarity, :avg_quantity)
+      .group_by { |source_id, type, *| [ source_id, type ] }
       .transform_values do |rows|
-        newest = rows.map(&:sol3_phase).max
-        rows.select { |rate| rate.sol3_phase == newest }.to_h { |rate| [ rate.rarity, rate.avg_quantity ] }
+        newest = rows.map(&:third).max
+        rows.select { |row| row.third == newest }.to_h { |row| row.last(2) }
       end
   end
 end
