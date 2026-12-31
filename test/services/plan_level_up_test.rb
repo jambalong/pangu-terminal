@@ -131,6 +131,21 @@ class PlanLevelUpTest < ActiveSupport::TestCase
     assert_operator guest.inventory_items.find_by!(material: @credit).quantity, :<, 5_000_000
   end
 
+  test "a missing row and a row at 0 give the same token and result, and a refusal adds no rows" do
+    plan = plan_for(Weapon.find_by!(name: "Kumokiri"))
+    @user.save_inventory(@credit.id => 5_000_000)
+    reached = { "level" => "20" }
+    token = level_up(plan, reached).token
+
+    assert_equal :stale, level_up(plan, reached).apply!("wrong")
+    assert_equal :stale, level_up(plan, { "level" => "999" }).apply!(token)
+    assert_equal 1, @user.inventory_items.count
+
+    InventoryItem.insert_all(Material.ids.map { |id| { user_id: @user.id, material_id: id, quantity: 0 } }, unique_by: [ :user_id, :material_id ])
+    assert_equal token, level_up(plan, reached).token
+    assert_equal :leveled_up, level_up(plan, reached).apply!(token)
+  end
+
   test "explains levels that cannot be right" do
     plan = plan_for(Weapon.find_by!(name: "Kumokiri"), current_level: 20)
     {

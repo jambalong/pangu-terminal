@@ -36,10 +36,15 @@ class GuestDataClaim < ApplicationService
     end
   end
 
+  # Every material is locked, the guest's and then the account's, before anything is
+  # decided: a lock on the rows that exist would miss one that a save is adding.
   def claim_inventory
-    quantities = @guest.lock_whole_inventory.select { |_material_id, quantity| quantity.positive? }
+    ids = Material.ids
+    quantities = @guest.lock_inventory(ids).select { |_material_id, quantity| quantity.positive? }
+    account = @user.lock_inventory(ids)
+
     result = if quantities.empty? then :none
-    elsif @user.owns_anything? then :kept_account
+    elsif account.values.any?(&:positive?) then :kept_account
     else
       @user.save_inventory(quantities)
       :moved

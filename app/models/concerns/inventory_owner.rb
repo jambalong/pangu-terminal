@@ -23,7 +23,8 @@ module InventoryOwner
     ).rows.to_h
   end
 
-  # The same for every row there is. Creates none.
+  # The same for every row there is. Creates none, so it cannot hold a row that a
+  # save is still adding; use lock_inventory where that matters.
   def lock_whole_inventory
     inventory_items.reorder(:material_id).lock.pluck(:material_id, :quantity).to_h
   end
