@@ -143,7 +143,7 @@ Levels, ranks and skill levels must be whole numbers (`20`, `"20"` or `"20.0"`; 
 
 Changes the targets or current levels of one of your plans and recalculates its materials. Needs a read-and-write key. Inventory is not touched (**Level up** on the site does that).
 
-It takes the level, rank, skill and node fields of `POST /api/v1/plans`, with the same rules for values. A field left out keeps its value, and so does a blank one (`null` or `""`). The Resonator or weapon cannot change; sending the plan's own `subject_type` and `subject_name` is allowed. Unknown fields are ignored, as on `POST`. Priority and the share link stay.
+It takes the level, rank, skill and node fields of `POST /api/v1/plans`, with the same rules for values. A field left out keeps its value, and so does a blank one (`null` or `""`). The Resonator or weapon cannot change; sending the plan's own `subject_type` and `subject_name` is allowed. Unknown fields are ignored, as on `POST`, but a body that holds no known field (the level, rank, skill and node fields, `subject_type`, `subject_name`) is a 422: `{ "errors": ["Send at least one field to change, as a JSON object with Content-Type: application/json."] }`. So send JSON with `Content-Type: application/json`. An empty body or `{}` changes nothing and is a 200. Priority and the share link stay.
 
 ```bash
 curl -X PATCH https://panguterminal.ambalong.dev/api/v1/plans/29 \
@@ -509,7 +509,7 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 | `GET /plans` | `Api::V1::PlansController#index` | `PlanSerializer` |
 | `POST /plans` | `Api::V1::PlansController#create` | Builds a `PlanForm`; `subject_type` and number fields checked first (422); subject looked up by `subject_name`; planner `ValidationError`s become 422 (`errors` array, split on `\|`) |
 | `GET /plans/:id` | `#show` | `PlanSerializer` |
-| `PATCH /plans/:id` | `#update` | `PlanForm.from_plan` with the sent fields, then `#save`; another subject, bad values and planner errors are 422 |
+| `PATCH /plans/:id` | `#update` | Under a row lock (`plan.with_lock`): `PlanForm.from_plan` with the sent fields, then `#save`; a body with no known field, another subject, bad values and planner errors are 422; a plan deleted meanwhile is 404 |
 | `DELETE /plans/:id` | `#destroy` | 204 |
 | `GET /plans/:id/reconciliation` | `#reconciliation` | `SynthesisService#reconcile` via `ReconciliationSerializer` |
 | `GET /plans/:id/waveplate-summary` | `#waveplate_summary` | `WaveplateSummaryService`; 422 if user has no `sol3_phase` |

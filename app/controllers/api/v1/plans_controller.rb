@@ -5,6 +5,9 @@ module Api
       # Form-encoded requests can only send on/off as text.
       NODE_TEXT = { "true" => 1, "false" => 0 }.freeze
 
+      # Keeps the body as sent, without the extra "plan" entry Rails adds to JSON.
+      wrap_parameters false
+
       def index
         plans = @current_user.plans.includes(:subject)
         materials_summary = Plan.fetch_materials_summary(plans)
@@ -49,21 +52,15 @@ module Api
       def update
         plan = @current_user.plans.find(params[:id])
         return render_errors([ "Send a JSON object of the fields to change." ]) if request.request_parameters.key?("_json")
+        return render_errors([ "Send at least one field to change, as a JSON object with Content-Type: application/json." ]) if nothing_known?
 
-        errors = level_errors
-        errors.unshift("The Resonator or weapon of a plan cannot change.") if other_subject?(plan)
+        errors = []
+        # The lock reloads the plan, so a change made meanwhile is kept and a deleted plan is a 404.
+        plan.with_lock { errors = apply_changes(plan) }
         return render_errors(errors) if errors.any?
 
-        form = PlanForm.from_plan(plan)
-        form.assign_attributes(plan_params.slice(*LEVEL_PARAMS).to_h.reject { |_, value| value.to_s.blank? })
-
-        if form.save(@current_user, nil, plan)
-          materials_lookup = Material.index_by_ids(plan.plan_data["output"].keys.map(&:to_i))
-          render json: PlanSerializer.new(plan, materials_lookup).to_h
-        else
-          render_errors(form.errors.full_messages)
-        end
-
+        materials_lookup = Material.index_by_ids(plan.plan_data["output"].keys.map(&:to_i))
+        render json: PlanSerializer.new(plan, materials_lookup).to_h
       rescue ResonatorAscensionPlanner::ValidationError,
           WeaponAscensionPlanner::ValidationError => e
         render_errors(e.message.split("|"))
@@ -102,6 +99,26 @@ module Api
 
       def render_errors(errors)
         render json: { errors: errors }, status: :unprocessable_entity
+      end
+
+      # Saves the sent fields to the plan and returns what stopped it, if anything.
+      def apply_changes(plan)
+        errors = level_errors
+        errors.unshift("The Resonator or weapon of a plan cannot change.") if other_subject?(plan)
+        return errors if errors.any?
+
+        form = PlanForm.from_plan(plan)
+        form.assign_attributes(plan_params.slice(*LEVEL_PARAMS).to_h.reject { |_, value| value.to_s.blank? })
+        form.save(@current_user, nil, plan) ? [] : form.errors.full_messages
+      end
+
+      # A body that names no field, so most likely it was not read as JSON. An empty body
+      # or {} asks for no change.
+      def nothing_known?
+        return false if request.raw_post.blank?
+        return false if request.content_mime_type&.symbol == :json && request.request_parameters.empty?
+
+        [ :subject_type, :subject_name, *LEVEL_PARAMS ].none? { |name| params.key?(name) }
       end
 
       # Sending back the plan's own subject is not a change.

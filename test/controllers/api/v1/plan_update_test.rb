@@ -53,6 +53,32 @@ class Api::V1::PlanUpdateTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a body with no field the API knows is a 422 and leaves the plan" do
+    json = { target_level: 90 }.to_json
+    [
+      [ json, nil ],
+      [ json, "text/plain" ],
+      [ { target_lvl: 90 }.to_json, "application/json" ],
+      [ { plan: { target_level: 90 } }.to_json, "application/json" ],
+      [ "{}", "text/plain" ]
+    ].each do |body, type|
+      assert_unchanged(@plan) { patch api_v1_plan_path(@plan), params: body, headers: @headers.merge("Content-Type" => type) }
+
+      message = "Send at least one field to change, as a JSON object with Content-Type: application/json."
+      assert_equal [ 422, { "errors" => [ message ] } ], answer, [ body, type ].inspect
+    end
+  end
+
+  test "an unknown field next to a known one is ignored, and the subject alone changes nothing" do
+    patch_plan @plan, { target_lvl: 1, basic_attack_target: 7 }
+
+    assert_response :ok
+    assert_equal 7, @plan.reload.plan_data.dig("input", "target_skill_levels", "basic_attack")
+
+    assert_unchanged(@plan) { patch_plan @plan, { subject_name: "Chisa" } }
+    assert_response :ok
+  end
+
   test "form-encoded changes work" do
     patch api_v1_plan_path(@weapon_plan), params: { target_level: "50", target_ascension_rank: "3" }, headers: @headers
 
