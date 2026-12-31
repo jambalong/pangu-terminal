@@ -128,6 +128,32 @@ class Api::V1::OptimizerControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "estimated_runs" => 46, "waveplate_cost" => 2760 }, body["totals"])
   end
 
+  test "waits for the weekly claims when they take longer than the Waveplates" do
+    plan_needing({ "Dreamless Feather" => 26 })
+
+    optimizer
+
+    assert_response :ok
+    assert_equal({ "estimated_runs" => 9, "waveplate_cost" => 540 }, response.parsed_body["totals"])
+    assert_equal({
+      "minutes" => 20_160, "days" => 14, "hours" => 0, "waveplate_bank" => 0,
+      "weekly_boss_runs" => 9, "limited_by_weekly_claims" => true
+    }, response.parsed_body["time_needed"])
+  end
+
+  test "lists the plans by priority, not by when they were made" do
+    older = plan_needing({ "Shell Credit" => 1000 })
+    newer = planned("Weapon", Weapon.where.not(name: "Kumokiri").first)
+    older.update_column(:position, 2)
+    newer.update_column(:position, 1)
+
+    [ {}, { plan_ids: [ older.id, newer.id ] } ].each do |params|
+      optimizer(params)
+
+      assert_equal [ newer.id, older.id ], response.parsed_body["plans"].map { |plan| plan["id"] }, params.inspect
+    end
+  end
+
   test "takes plan ids as text or a list, once each, in priority order" do
     first = plan_needing({ "Shell Credit" => 1000 })
     second = planned("Weapon", Weapon.where.not(name: "Kumokiri").first)
