@@ -40,6 +40,8 @@ Rails.application.routes.draw do
     get "inventory/export", to: "inventory_exports#show", as: :inventory_export
     get "inventory/import", to: "inventory_imports#new", as: :new_inventory_import
     post "inventory/import", to: "inventory_imports#create", as: :inventory_import
+    get "inventory/runs/new", to: "inventory_runs#new", as: :new_inventory_run
+    post "inventory/runs", to: "inventory_runs#create", as: :inventory_runs
     resources :inventory_items, only: [ :index, :edit, :update ], path: "inventory"
     patch "sol3-phase", to: "sol3_phases#update", as: :guest_sol3_phase
     resources :api_keys, only: [ :create, :destroy ]

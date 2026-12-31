@@ -1,0 +1,42 @@
+<%# locals: (log:, notice: nil) %>
+<% if notice || log.errors.any? %>
+  <div class="error-container" role="alert">
+    <ul class="error-list">
+      <% [ notice, *log.errors ].compact.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<p class="level-up-intro">These are averages for SOL3 phase <%= current_player.sol3_phase %>, rounded. Real drops vary, so change each number to what you got.</p>
+
+<%= form_with url: inventory_runs_path, method: :post do %>
+  <%= hidden_field_tag :place, log.place, id: nil %>
+  <%= hidden_field_tag :runs, log.runs, id: nil %>
+  <%= hidden_field_tag :token, log.token, id: nil %>
+
+  <% log.lines.each do |line| %>
+    <% id = "got_#{line.material.id}" %>
+    <div class="log-run-field">
+      <label for="<%= id %>"><%= line.material.name %></label>
+      <%= text_field_tag "got[#{line.material.id}]", line.quantity,
+            id: id, class: "level-up-input", inputmode: "numeric", autocomplete: "off",
+            aria: { describedby: "#{id}_note", invalid: (true if log.invalid_ids.include?(line.material.id)) } %>
+      <span id="<%= id %>_note" class="level-up-range">
+        <% if line.average %>
+          average <%= number_with_precision(line.average, precision: 1, strip_insignificant_zeros: true, delimiter: ",") %>,
+        <% else %>
+          no average known,
+        <% end %>
+        you have <%= number_with_delimiter(line.owned) %>
+      </span>
+    </div>
+  <% end %>
+
+  <p class="level-up-note">There is no undo.</p>
+  <div class="level-up-actions">
+    <button type="button" class="btn btn-secondary" data-action="click->modal#close">Cancel</button>
+    <%= submit_tag "Add to inventory", name: nil, class: "btn level-up-primary" %>
+  </div>
+<% end %>

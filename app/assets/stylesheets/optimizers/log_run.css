@@ -1,0 +1,38 @@
+.log-run {
+  margin-bottom: 1.5rem;
+  color: var(--ctp-text);
+  font-size: 0.875rem;
+}
+
+.log-run-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.log-run-form .level-up-input {
+  width: 6rem;
+}
+
+.log-run-field {
+  display: grid;
+  grid-template-columns: 1fr 7rem 9rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  color: var(--ctp-text);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  .log-run-field {
+    grid-template-columns: 1fr 7rem;
+  }
+
+  .log-run-field .level-up-range {
+    grid-column: 1 / -1;
+    margin-top: -0.5rem;
+  }
+}

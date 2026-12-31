@@ -47,7 +47,7 @@
     <% end %>
 
     <% if selected_plans.any? && inventory_empty %>
-      <div class="optimizer-hint">
+      <div class="optimizer-hint" id="optimizer-empty-inventory">
         Your inventory is empty, so the results assume you own nothing.
         <%= link_to "Enter what you own", inventory_items_path, class: "optimizer-gate-link", data: { turbo_frame: "main_content", turbo_action: "advance" } %>
         for numbers that fit your account.
@@ -164,6 +164,8 @@
             </div>
           <% end %>
 
+          <%= render "optimizers/log_run", results: results %>
+
           <!-- Farming Advisor -->
           <% if user_signed_in? %>
             <%= turbo_frame_tag "farming-advisor", src: optimizer_advise_path, data: { controller: "advisor-poll" } do %>
@@ -237,6 +239,11 @@
             <% end %>
           </div>
         </div>
+      <% elsif results %>
+        <p class="optimizer-hint">
+          You have everything these plans need. You can level up in the
+          <%= link_to "Planner", plans_path, class: "optimizer-gate-link", data: { turbo_frame: "main_content", turbo_action: "advance" } %>.
+        </p>
       <% end %>
     <% end %>
   <% end %>

@@ -1,0 +1,12 @@
+<%# locals: (log:) %>
+<%= form_with url: new_inventory_run_path, method: :get, data: { turbo_frame: "modal" } do %>
+  <%= hidden_field_tag :place, log.place, id: nil %>
+  <div class="log-run-form">
+    <%= label_tag :run_log_runs, "Runs" %>
+    <%= number_field_tag :runs, log.runs, id: "run_log_runs", min: 1, max: RunLog::MAX_RUNS, step: 1, required: true, class: "level-up-input" %>
+    <%= submit_tag "Update averages", name: nil, class: "btn btn-secondary" %>
+  </div>
+  <% if log.problem.nil? %>
+    <p class="level-up-note">Updating replaces the numbers below.</p>
+  <% end %>
+<% end %>

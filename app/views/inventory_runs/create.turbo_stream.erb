@@ -1,0 +1,9 @@
+<%= turbo_stream.update "flash-container", partial: "layouts/flash" %>
+<%= turbo_stream.update "modal", html: "" %>
+<%= turbo_stream.remove "optimizer-empty-inventory" %>
+<%# Reloads the results for the new inventory. The button that opened the dialog is gone, so focus goes here. %>
+<%= turbo_stream.replace "optimizer-results" do %>
+  <%= turbo_frame_tag "optimizer-results", src: optimizer_path(run: 1), tabindex: -1, data: { controller: "focus-on-connect" } do %>
+    <p class="optimizer-hint">Updating your results...</p>
+  <% end %>
+<% end %>

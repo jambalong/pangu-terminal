@@ -49,6 +49,32 @@ class OptimizersControllerIndexTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "the run log lists each place once, with runs left first and each simulation reward" do
+    sign_in @user
+    get optimizer_path(plan_id: @plan.id, run: 1)
+
+    options = css_select("#log_run_place option")
+    keys = options.map { |option| option["value"] }
+    labels = options.map(&:text)
+    assert_equal keys.uniq, keys
+    assert_equal labels.partition { |label| label.include?("left)") }.flatten, labels
+    assert labels.any? { |label| label.start_with?("Simulation Training: Shell Credit") }, labels.inspect
+    assert_select "section[aria-labelledby=log-run-title] input#log_run_runs[value='1'][max='50']"
+  end
+
+  test "a plan the inventory covers says there is nothing to farm, only after running" do
+    sign_in @user
+    @user.save_inventory(@plan.plan_data["output"].transform_keys(&:to_i))
+
+    get optimizer_path(plan_id: @plan.id)
+    assert_select ".optimizer-hint", text: /everything these plans need/, count: 0
+
+    get optimizer_path(run: 1)
+    assert_select "turbo-frame#optimizer-results .optimizer-hint", text: /everything these plans need/
+    assert_select ".optimizer-hint a[href=?]", plans_path, text: "Planner"
+    assert_select "section.log-run", count: 0
+  end
+
   test "loads plan from plan_id param and stores in session" do
     sign_in @user
     get optimizer_path, params: { plan_id: @plan.id }

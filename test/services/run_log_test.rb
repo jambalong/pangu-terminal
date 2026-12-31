@@ -185,4 +185,14 @@ class RunLogTest < ActiveSupport::TestCase
     assert_equal [ "Inert Metallic Drip: that would take you over 2,000,000,000." ], over.errors
     assert_equal QuantityParser::MAX, owned(@guest, @inert)
   end
+
+  test "the check is repeated on the numbers read under the lock" do
+    pending = log(@garden)
+    assert pending.valid? # reads the inventory while it is empty
+    @guest.save_inventory(@inert.id => QuantityParser::MAX)
+
+    assert_equal :invalid, pending.apply!(log(@garden).token)
+    assert_equal [ "Inert Metallic Drip: that would take you over 2,000,000,000." ], pending.errors
+    assert_equal 1, @guest.inventory_items.count
+  end
 end
