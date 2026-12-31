@@ -31,10 +31,14 @@ module Api
 
       def authenticate_api_key!
         api_key = nil
-        authenticate_with_http_token do |token, _options|
-          api_key = ApiKey.find_by(token: Digest::SHA256.hexdigest(token))
-          api_key&.touch(:last_used_at)
-          @current_user = api_key&.user
+        begin
+          authenticate_with_http_token do |token, _options|
+            api_key = ApiKey.find_by(token: Digest::SHA256.hexdigest(token))
+            api_key&.touch(:last_used_at)
+            @current_user = api_key&.user
+          end
+        rescue ArgumentError # a header Rails cannot parse is no token
+          return handle_unauthorized
         end
 
         return handle_unauthorized unless @current_user

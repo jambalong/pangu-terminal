@@ -48,6 +48,61 @@ class RateLimitingTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "every header form that signs in with a key shares that key's bucket" do
+    forms = api_header_forms(@raw_token)
+    forms.each do |header|
+      get api_v1_inventory_index_path, headers: { "Authorization" => header }
+      assert_response :ok, "#{header.inspect} should sign in"
+    end
+    (60 - forms.size).times do |i|
+      get api_v1_inventory_index_path, headers: { "Authorization" => "Bearer #{@raw_token}, x=#{i}" }
+    end
+    assert_response :ok
+
+    forms.each do |header|
+      get api_v1_inventory_index_path, headers: { "Authorization" => header }
+      assert_response :too_many_requests, "#{header.inspect} got its own bucket"
+    end
+
+    assert_equal [ Digest::SHA256.hexdigest(@raw_token) ], api_token_discriminators
+  end
+
+  test "another key keeps its own bucket whatever the header form" do
+    other_raw_token = @user.api_keys.create!(name: "other key").raw_token
+
+    61.times { get api_v1_inventory_index_path, headers: { "Authorization" => "Token token=\"#{@raw_token}\"" } }
+    assert_response :too_many_requests
+
+    api_header_forms(other_raw_token).each do |header|
+      get api_v1_inventory_index_path, headers: { "Authorization" => header }
+      assert_response :ok, "#{header.inspect} should use the other key's bucket"
+    end
+    assert_equal 2, api_token_discriminators.size
+  end
+
+  test "headers Rails cannot read as a token are refused and limited by the header's digest" do
+    headers = [
+      "", "Bearer", "Basic abc", @raw_token, "bearer #{@raw_token}", "BEARER #{@raw_token}",
+      "Bearer #{@raw_token}, =", "Bearer #{@raw_token}\xff", "\xff".b
+    ]
+    headers.each do |header|
+      get api_v1_inventory_index_path, headers: { "Authorization" => header }
+      assert_response :unauthorized, "#{header.inspect} should be refused"
+    end
+    assert_equal headers.map { |header| Digest::SHA256.hexdigest(header) }.sort, api_token_discriminators.sort
+    assert api_token_discriminators.none? { |key| key.include?(@raw_token) }
+
+    61.times { get api_v1_inventory_index_path, headers: { "Authorization" => "Bearer #{@raw_token}, =" } }
+    assert_response :too_many_requests
+  end
+
+  test "bytes that are not text in a token are refused without an error" do
+    [ "Bearer \xff".b, "Token token=\"\xc3\x28\"".b, "Bearer #{@raw_token}\x00\x01".b ].each do |header|
+      get api_v1_inventory_index_path, headers: { "Authorization" => header }
+      assert_response :unauthorized, "#{header.inspect} should be refused"
+    end
+  end
+
   test "API requests without a token do not create an api/token counter" do
     get api_v1_inventory_index_path
 
@@ -117,5 +172,22 @@ class RateLimitingTest < ActionDispatch::IntegrationTest
     61.times { get "/p/#{'a' * 22}" }
 
     assert_response :too_many_requests
+  end
+
+  private
+
+  # Ways of writing one key that the API controller accepts.
+  def api_header_forms(token)
+    [
+      "Bearer #{token}", "Bearer    #{token}", "Bearer\t#{token}", "Bearer #{token}   ",
+      "Token #{token}", "Token token=#{token}", "Token token=\"#{token}\"", "Bearer token=\"#{token}\"",
+      "Bearer \"#{token}\"", "Bearer #{token}, x=1", "Bearer #{token},x=2", "Bearer #{token}; x=1",
+      "Bearer #{token}\tx=1", "Bearer , #{token}", "Bearer #{token}".b
+    ]
+  end
+
+  def api_token_discriminators
+    keys = Rack::Attack.cache.store.instance_variable_get(:@data).keys
+    keys.filter_map { |key| key[/:api\/token:(.*)\z/m, 1] }
   end
 end
