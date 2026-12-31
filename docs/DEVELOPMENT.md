@@ -26,7 +26,7 @@ bin/dev                       # http://localhost:3000
 
 ## Local sign-in
 
-Accounts come only from OAuth (Google, Discord, GitHub), so with no provider variables set `/sign-in` says sign-in is unavailable. Guests can still use the planner at `/app/planner`. To sign in locally, register a free OAuth app with one provider and put its credentials in `.env`. GitHub is the quickest: Settings, Developer settings, OAuth Apps, New OAuth App, homepage `http://localhost:3000`, callback URL `http://localhost:3000/users/auth/github/callback`, then set:
+Accounts come only from OAuth (Google, Discord, GitHub), so with no provider variables set `/sign-in` says sign-in is unavailable. Guests can still use everything except the Farming Advisor, API keys and Settings, starting at `/app`. To sign in locally, register a free OAuth app with one provider and put its credentials in `.env`. GitHub is the quickest: Settings, Developer settings, OAuth Apps, New OAuth App, homepage `http://localhost:3000`, callback URL `http://localhost:3000/users/auth/github/callback`, then set:
 
 ```bash
 GITHUB_CLIENT_ID=...

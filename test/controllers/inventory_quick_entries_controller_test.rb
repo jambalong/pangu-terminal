@@ -10,13 +10,15 @@ class InventoryQuickEntriesControllerTest < ActionDispatch::IntegrationTest
 
   def quantity_of(material) = @user.inventory_items.find_by(material: material)&.quantity
 
-  test "requires sign-in" do
+  test "a guest saves into their own inventory" do
     sign_out @user
+    cookies[:guest_token] = "guest-quick"
     get inventory_quick_entry_path
-    assert_redirected_to new_user_session_path
+    assert_response :ok
 
     patch inventory_quick_entry_path, params: { quantities: { @shell.id => "5" } }
-    assert_redirected_to new_user_session_path
+    assert_equal [ 5 ], Guest.new(token: "guest-quick").inventory_items.where(material: @shell).pluck(:quantity)
+    assert_not_equal 5, quantity_of(@shell)
   end
 
   test "lists every material with labelled inputs when there are no plans" do

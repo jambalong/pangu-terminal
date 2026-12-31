@@ -1,5 +1,4 @@
 class InventoryQuickEntriesController < ApplicationController
-  before_action :authenticate_user!
   before_action :load_list
 
   def show
@@ -7,7 +6,7 @@ class InventoryQuickEntriesController < ApplicationController
 
   def update
     @values = submitted_quantities
-    result = InventoryBulkUpdater.call(user: current_user, quantities: @values)
+    result = InventoryBulkUpdater.call(user: current_player, quantities: @values)
     @errors = result[:errors]
 
     if @errors.any?
@@ -21,7 +20,7 @@ class InventoryQuickEntriesController < ApplicationController
 
   def load_list
     @show_all = params[:all].present?
-    @list = InventoryQuickEntryList.call(user: current_user, show_all: @show_all)
+    @list = InventoryQuickEntryList.call(user: current_player, show_all: @show_all)
   end
 
   # Only known material ids are read; anything else in the hash is dropped.

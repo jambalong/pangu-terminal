@@ -119,14 +119,16 @@ class PlanLevelUpTest < ActiveSupport::TestCase
     assert_equal 5_000_000, @user.inventory_item_for(@credit).quantity
   end
 
-  test "a guest's plan moves without an inventory" do
+  test "a guest's plan moves and spends the guest's inventory" do
     weapon = Weapon.find_by!(name: "Kumokiri")
-    plan = PlanForm.new(subject_type: "Weapon", subject_id: weapon.id).save(nil, "guest-1").reload
-    subject = level_up(plan, { "level" => "20" }, user: nil)
+    plan = PlanForm.new(subject_type: "Weapon", subject_id: weapon.id).save(nil, "guest-level-up").reload
+    guest = Guest.new(token: "guest-level-up")
+    guest.save_inventory(@credit.id => 5_000_000)
+    subject = level_up(plan, { "level" => "20" }, user: guest)
 
-    assert_not subject.tracks_inventory?
     assert_equal :leveled_up, subject.apply!(subject.token)
     assert_equal 20, plan.reload.plan_data["input"]["current_level"]
+    assert_operator guest.inventory_items.find_by!(material: @credit).quantity, :<, 5_000_000
   end
 
   test "explains levels that cannot be right" do

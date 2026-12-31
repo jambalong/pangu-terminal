@@ -10,15 +10,9 @@ class OnboardingChecklist < ApplicationService
     steps = [
       { key: :sol3_phase, done: @user.sol3_phase.present? },
       { key: :plan, done: @user.plans.exists? },
-      { key: :inventory, done: owns_anything? }
+      { key: :inventory, done: @user.owns_anything? }
     ]
 
     { steps: steps, complete: steps.all? { |step| step[:done] } }
-  end
-
-  private
-
-  def owns_anything?
-    @user.inventory_items.where("quantity > 0").exists?
   end
 end

@@ -46,6 +46,13 @@
       <%= link_to "Import", new_inventory_import_path, data: { turbo_frame: "main_content", turbo_action: "advance" } %>
     </nav>
 
+    <% unless user_signed_in? %>
+      <p class="inventory-hint">
+        This inventory is kept for this browser only. Clearing your cookies loses it, so export a copy now and then, or
+        <%= link_to "sign in", new_user_session_path, data: { turbo: false } %> to keep it.
+      </p>
+    <% end %>
+
     <% if @nothing_owned %>
       <div class="inventory-hint">
         <strong>Start with what you own.</strong>

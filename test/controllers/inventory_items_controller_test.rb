@@ -5,9 +5,27 @@ class InventoryItemsControllerIndexTest < ActionDispatch::IntegrationTest
     @user = User.create!(email: "inventory_index@example.com", password: "password123")
   end
 
-  test "unauthenticated user is redirected to sign in" do
+  test "a guest sees every material, their own numbers and the backup note" do
+    @user.inventory_item_for(Material.find_by!(name: "Shell Credit")).update!(quantity: 777_123)
+    cookies[:guest_token] = "guest-inventory"
+    Guest.new(token: "guest-inventory").save_inventory(Material.find_by!(name: "Cadence Seed").id => 41)
     get inventory_items_path
-    assert_redirected_to new_user_session_path
+
+    assert_response :ok
+    assert_select ".item-name", count: Material.count
+    assert_select ".inventory-hint", text: /Clearing your cookies loses it/
+    assert_no_match "777", css_select("#inventory_item_material_#{Material.find_by!(name: "Shell Credit").id}").to_s
+    assert_match "41", css_select("#inventory_item_material_#{Material.find_by!(name: "Cadence Seed").id}").to_s
+  end
+
+  test "filters by name and category without caring about case" do
+    sign_in @user
+    get inventory_items_path(query: "shell cred")
+    assert_equal [ "Shell Credit" ], css_select(".item-name").map { |name| name.text.strip }
+
+    category = Material.find_by!(name: "Cadence Seed").category
+    get inventory_items_path(category: category)
+    assert_select ".item-name", count: Material.where(category: category).count
   end
 
   test "authenticated user can access index" do
@@ -67,9 +85,8 @@ class InventoryItemsControllerIndexTest < ActionDispatch::IntegrationTest
     2.times { get inventory_items_path }
 
     assert_select ".item-name", text: "Rain-Etched Stone", count: 1
-    assert_equal 0, @user.inventory_items.find_by!(material: added_later).quantity
+    assert_select ".item-name", count: Material.count
     assert_equal 10, owned.reload.quantity
-    assert_equal Material.count, @user.inventory_items.count
   end
 end
 
@@ -87,10 +104,21 @@ class InventoryItemsControllerEditTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
-  test "non-owner gets 404" do
+  test "the form shows your own quantity, never another account's" do
+    @inventory_item.update!(quantity: 777)
     sign_in @other_user
     get edit_inventory_item_path(@inventory_item)
-    assert_response :not_found
+
+    assert_response :ok
+    assert_no_match "777", response.body
+  end
+
+  test "an unknown material or an old numeric address gets 404" do
+    sign_in @user
+    [ "no_such_material", @inventory_item.id.to_s ].each do |id|
+      get edit_inventory_item_path(id)
+      assert_response :not_found
+    end
   end
 end
 
@@ -143,12 +171,48 @@ class InventoryItemsControllerUpdateTest < ActionDispatch::IntegrationTest
     assert_equal original_quantity, @inventory_item.reload.quantity
   end
 
-  test "non-owner gets 404" do
+  test "saving never touches another account's quantity" do
+    @inventory_item.update!(quantity: 5)
     sign_in @other_user
-    patch inventory_item_path(@inventory_item),
-      params: { inventory_item: { quantity: 99 } }
+    patch inventory_item_path(@inventory_item), params: { inventory_item: { quantity: 99 } }
 
-    assert_response :not_found
+    assert_equal 5, @inventory_item.reload.quantity
+    assert_equal 99, @other_user.inventory_items.find_by!(material: @material).quantity
+  end
+
+  test "two first saves at the same instant both succeed" do
+    sign_out @user
+    cookies[:guest_token] = "guest-inventory"
+    guest = Guest.new(token: "guest-inventory")
+    material = @material
+    original = Guest.instance_method(:inventory_item_or_new)
+    raced = false
+    Guest.define_method(:inventory_item_or_new) do |wanted|
+      item = original.bind_call(self, wanted)
+      guest.save_inventory(material.id => 3) unless raced # the other request wins here
+      raced = true
+      item
+    end
+
+    patch inventory_item_path(@inventory_item), params: { inventory_item: { quantity: 8 } }
+    assert_redirected_to inventory_items_path
+    assert_nil flash[:alert]
+    assert_equal [ 8 ], guest.inventory_items.pluck(:quantity)
+  ensure
+    Guest.remove_method(:inventory_item_or_new)
+  end
+
+  test "a guest's save creates only their row and replaces the card" do
+    sign_out @user
+    cookies[:guest_token] = "guest-inventory"
+    2.times do |i|
+      patch inventory_item_path(@inventory_item), params: { inventory_item: { quantity: 12 + i } }, as: :turbo_stream
+      assert_response :ok
+    end
+
+    assert_match "inventory_item_material_#{@material.id}", response.body
+    assert_equal [ 13 ], Guest.new(token: "guest-inventory").inventory_items.pluck(:quantity)
+    assert_equal 0, @inventory_item.reload.quantity
   end
 
   test "updates inventory item quantity with plan filter active" do

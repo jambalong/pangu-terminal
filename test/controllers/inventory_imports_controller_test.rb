@@ -13,13 +13,15 @@ class InventoryImportsControllerTest < ActionDispatch::IntegrationTest
 
   def shell_quantity = @user.inventory_items.find_by(material: @shell)&.quantity
 
-  test "requires sign-in" do
+  test "a guest imports into their own inventory" do
     sign_out @user
+    cookies[:guest_token] = "guest-import"
     get new_inventory_import_path
-    assert_redirected_to new_user_session_path
+    assert_response :ok
 
-    post inventory_import_path, params: { data: "key,quantity\nshell_credit,1" }
-    assert_redirected_to new_user_session_path
+    post inventory_import_path, params: { data: "key,quantity\nshell_credit,81" }
+    assert_equal [ 81 ], Guest.new(token: "guest-import").inventory_items.where(material: @shell).pluck(:quantity)
+    assert_not_equal 81, shell_quantity
   end
 
   test "shows the form with labelled fields" do

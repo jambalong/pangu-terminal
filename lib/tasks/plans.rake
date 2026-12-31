@@ -24,14 +24,14 @@ namespace :plans do
 end
 
 namespace :plans do
-  desc "Delete guest plans untouched for DAYS days (default 90). Dry run unless APPLY=1."
+  desc "Delete the plans and inventory of guests not seen for DAYS days (default 90). Dry run unless APPLY=1."
   task prune_guests: :environment do
-    age = ENV["DAYS"].present? ? ENV["DAYS"].to_i.days : GuestPlanPruner::DEFAULT_AGE
+    age = ENV["DAYS"].present? ? ENV["DAYS"].to_i.days : GuestDataPruner::DEFAULT_AGE
     apply = ENV["APPLY"] == "1"
 
-    result = GuestPlanPruner.call(older_than: age, apply: apply)
+    result = GuestDataPruner.call(older_than: age, apply: apply)
 
-    puts "#{apply ? 'Deleted' : 'Would delete'} #{result[:stale]} guest plan(s) untouched for #{(age / 1.day).to_i}+ days."
-    puts "Dry run only. Re-run with APPLY=1 to delete." if !apply && result[:stale].positive?
+    puts "#{apply ? 'Deleted' : 'Would delete'} #{result[:plans]} guest plan(s) and #{result[:items]} inventory row(s) unused for #{(age / 1.day).to_i}+ days."
+    puts "Dry run only. Re-run with APPLY=1 to delete." if !apply && (result[:plans] + result[:items]).positive?
   end
 end

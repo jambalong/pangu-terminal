@@ -9,6 +9,7 @@
 
   <%= form_with model: @inventory_item,
     url: inventory_item_path(@inventory_item, plan_id: params[:plan_id]),
+    method: :patch, # a material nothing was entered for has no row yet
     class: "qty-form",
     data: { controller: "auto-submit" } do |f| %>
     <%= f.number_field :quantity,

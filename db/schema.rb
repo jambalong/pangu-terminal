@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_24_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -63,10 +63,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_130000) do
     t.bigint "material_id", null: false
     t.integer "quantity", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
+    t.bigint "user_id"
+    t.string "guest_token"
+    t.index ["guest_token", "material_id"], name: "index_inventory_items_on_guest_token_and_material_id", unique: true
     t.index ["material_id"], name: "index_inventory_items_on_material_id"
     t.index ["user_id", "material_id"], name: "index_inventory_items_on_user_id_and_material_id", unique: true
     t.index ["user_id"], name: "index_inventory_items_on_user_id"
+    t.check_constraint "num_nonnulls(user_id, guest_token) = 1", name: "inventory_items_one_owner"
   end
 
   create_table "material_sources", force: :cascade do |t|

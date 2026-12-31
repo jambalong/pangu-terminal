@@ -17,8 +17,8 @@ class PlanLevelUpsController < ApplicationController
     name = @plan.subject.name
 
     case @leveling.apply!(params[:token])
-    when :leveled_up then finish("Updated #{name}.")
-    when :finished then finish("#{name} is finished, so its plan was removed.")
+    when :leveled_up then finish("Updated #{name} and your inventory.")
+    when :finished then finish("#{name} is finished, so its plan was removed. Your inventory is updated.")
     else
       @plan.reload
       set_level_up
@@ -31,18 +31,13 @@ class PlanLevelUpsController < ApplicationController
 
   private
 
-  def set_guest_token
-    cookies.permanent[:guest_token] ||= SecureRandom.uuid
-    @guest_token = cookies.permanent[:guest_token]
-  end
-
   def set_plan
     @plan = load_current_plans.find(params[:plan_id])
   end
 
   # Not @level_up: form helpers would take that for the model of the level_up scope.
   def set_level_up
-    @leveling = PlanLevelUp.new(plan: @plan, user: current_user, reached: level_up_params)
+    @leveling = PlanLevelUp.new(plan: @plan, user: current_player, reached: level_up_params)
   end
 
   def level_up_params
@@ -60,7 +55,6 @@ class PlanLevelUpsController < ApplicationController
     @plans = load_current_plans
     @materials_summary = Plan.fetch_materials_summary(@plans)
     @materials_lookup = Material.index_by_ids(@materials_summary.keys)
-    message += " Inventory updated." if @leveling.tracks_inventory?
     flash.now[:notice] = message
 
     respond_to do |format|

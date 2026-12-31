@@ -1,8 +1,6 @@
 class InventoryImportsController < ApplicationController
   MAX_BYTES = 1.megabyte
 
-  before_action :authenticate_user!
-
   def new
   end
 
@@ -12,7 +10,7 @@ class InventoryImportsController < ApplicationController
     if @error
       render :new, status: :unprocessable_content
     else
-      @result = InventoryImporter.call(user: current_user, content: content)
+      @result = InventoryImporter.call(user: current_player, content: content)
       @error = @result[:error]
       render :new, status: (@error ? :unprocessable_content : :ok)
     end

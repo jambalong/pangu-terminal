@@ -11,6 +11,9 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | Settings, delete account | `/settings` | `users/registrations_controller` | `test/controllers/users/registrations_controller_test.rb` | - |
 | Linked sign-in providers | `/app/identities/:id` | `identities_controller` | `test/controllers/identities_controller_test.rb` | - |
 | Dashboard | `/app` | `dashboards_controller` | `test/controllers/dashboards_controller_test.rb` | `test/system/onboarding_test.rb` |
+| Guest access (no account) | all of `/app` except API keys and the advisor | `application_controller` | `test/models/guest_test.rb`, `test/services/guest_data_claim_test.rb`, `test/controllers/application_controller_test.rb` | `test/system/guest_access_test.rb` |
+| Guest SOL3 phase | `/app/sol3-phase` | `sol3_phases_controller` | `test/controllers/sol3_phases_controller_test.rb` | `test/system/guest_access_test.rb` |
+| Guest data cleanup | first page view of the day | `application_controller` | `test/jobs/guest_data_cleanup_job_test.rb`, `test/services/guest_data_pruner_test.rb` | - |
 | Planner (create, edit, delete, move) | `/app/planner/*` | `plans_controller` | `test/controllers/plans_controller_test.rb`, `test/forms/`, `test/services/` | `test/system/user_journey_test.rb` |
 | Plan priority breakdown | planner and optimizer views | `plans_controller` | `test/controllers/plan_priority_controller_test.rb` | - |
 | "I leveled this up" | `/app/planner/:id/level-up` | `plan_level_ups_controller` | `test/controllers/plan_level_ups_controller_test.rb`, `test/services/plan_level_up_test.rb`, `test/services/inventory_deduction_test.rb` | `test/system/level_up_test.rb` |

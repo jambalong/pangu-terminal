@@ -7,12 +7,13 @@ class InventoryExportsControllerTest < ActionDispatch::IntegrationTest
     @user.inventory_item_for(@shell).update!(quantity: 321)
   end
 
-  test "requires sign-in (a download gets a 401, not a redirect to a page)" do
+  test "a guest downloads their own numbers, not an account's" do
+    cookies[:guest_token] = "guest-export"
+    Guest.new(token: "guest-export").save_inventory(@shell.id => 55)
     get inventory_export_path(format: :csv)
-    assert_response :unauthorized
 
-    get inventory_export_path(format: :json)
-    assert_response :unauthorized
+    assert_response :ok
+    assert_includes response.body, "shell_credit,Shell Credit,55"
   end
 
   test "downloads a CSV with every material" do

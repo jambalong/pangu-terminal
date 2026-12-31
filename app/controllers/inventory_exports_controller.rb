@@ -1,10 +1,8 @@
 class InventoryExportsController < ApplicationController
-  before_action :authenticate_user!
-
   # GET /app/inventory/export.csv or .json: the whole inventory, one entry per
   # material. The JSON is the same flat key => quantity map the API returns.
   def show
-    entries = InventoryExporter.call(user: current_user)
+    entries = InventoryExporter.call(user: current_player)
     stamp = Date.current.iso8601
 
     respond_to do |format|

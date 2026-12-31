@@ -36,7 +36,18 @@ class Rack::Attack
   end
 
   throttle("imports/ip", limit: 20, period: 1.hour) do |req|
-    req.ip if req.path == "/app/inventory/import" && req.post?
+    req.ip if req.path.start_with?("/app/inventory/import") && !req.get?
+  end
+
+  # Quick entry can write a row per material, and a guest can drop the cookie and
+  # start over, so guests get a lower limit than accounts.
+  throttle("guest-quick-entry/ip", limit: 30, period: 1.hour) do |req|
+    req.ip if req.path.start_with?("/app/inventory/quick") && !req.get? && req.session["warden.user.user.key"].blank?
+  end
+
+  # One material at a time: enough to type in every material by hand, and then some.
+  throttle("guest-inventory/ip", limit: 300, period: 1.hour) do |req|
+    req.ip if req.path.start_with?("/app/inventory/") && !req.get? && req.session["warden.user.user.key"].blank?
   end
 
   ### OAuth Throttle ###

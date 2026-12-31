@@ -18,6 +18,11 @@ module ApplicationHelper
     "https://#{ENV.fetch("APP_HOST", "panguterminal.ambalong.dev")}#{path}"
   end
 
+  # Accounts save their SOL3 phase in Settings, guests in a cookie.
+  def sol3_phase_form_path
+    user_signed_in? ? update_user_registration_path : guest_sol3_phase_path
+  end
+
   def format_quantity(number)
     return "0" if number.zero?
     return number.to_s if number < 1000

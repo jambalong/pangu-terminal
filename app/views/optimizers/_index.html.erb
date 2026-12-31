@@ -165,10 +165,17 @@
           <% end %>
 
           <!-- Farming Advisor -->
-          <%= turbo_frame_tag "farming-advisor", src: optimizer_advise_path, data: { controller: "advisor-poll" } do %>
-            <div class="optimizer-advisor">
-              <h2 class="optimizer-results-title">&gt; FARMING_ADVISOR</h2>
-              <%= render "optimizers/advisor_loading" %>
+          <% if user_signed_in? %>
+            <%= turbo_frame_tag "farming-advisor", src: optimizer_advise_path, data: { controller: "advisor-poll" } do %>
+              <div class="optimizer-advisor">
+                <h2 class="optimizer-results-title">&gt; FARMING_ADVISOR</h2>
+                <%= render "optimizers/advisor_loading" %>
+              </div>
+            <% end %>
+          <% else %>
+            <div class="optimizer-hint">
+              The Farming Advisor explains these numbers in plain words.
+              <%= link_to "Sign in", new_user_session_path, class: "optimizer-gate-link", data: { turbo: false } %> to use it.
             </div>
           <% end %>
 

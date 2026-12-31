@@ -5,6 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- Use the dashboard, inventory, quick entry, import, export, optimizer and Level up without an account. Sign-in is only needed for the Farming Advisor, API keys and using your data on other devices.
+- Signing in moves what you entered as a guest into your account: plans, SOL3 phase and inventory. If the account already has an inventory it keeps its own numbers and says so.
+
+### Changed
+- Guest data is deleted automatically after 90 days without a visit, starting 2027-04-15. The inventory page says it is kept for this browser only and suggests exporting a copy.
+- Guests can save Quick entry at most 30 times an hour, and single materials 300 times.
+- Inventory item addresses use the material's name instead of a number.
+
 ## [2.3.0] - 2026-12-30
 
 ### Added
