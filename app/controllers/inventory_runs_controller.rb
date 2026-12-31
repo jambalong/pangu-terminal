@@ -1,7 +1,7 @@
 # "Log a run": choose a farmed place and a number of runs, see the average drops,
 # correct them, and add them to the inventory. RunLog does the work.
 class InventoryRunsController < ApplicationController
-  STALE_NOTICE = "Your inventory changed since this preview, so nothing was added. " \
+  STALE_NOTICE = "Your inventory or SOL3 phase changed since this preview, so nothing was added. " \
                  "If you had already confirmed once, that one is saved.".freeze
 
   def new
@@ -20,7 +20,10 @@ class InventoryRunsController < ApplicationController
 
     case @log.apply!(params[:token])
     when :added then finish
-    when :invalid then render_dialog(:unprocessable_content)
+    when :invalid
+      # Keep the token that was sent: a fresh one would let a repeat of an old form add again.
+      @token = params[:token].is_a?(String) ? params[:token] : ""
+      render_dialog(:unprocessable_content)
     else
       @log = build_log # a fresh token; the typed numbers stay
       @notice = STALE_NOTICE

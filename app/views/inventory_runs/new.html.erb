@@ -20,7 +20,7 @@
       <%= render "runs_form", log: @log %>
     <% else %>
       <%= render "runs_form", log: @log %>
-      <%= render "drops_form", log: @log, notice: @notice %>
+      <%= render "drops_form", log: @log, notice: @notice, token: @token || @log.token %>
     <% end %>
   </div>
 <% end %>

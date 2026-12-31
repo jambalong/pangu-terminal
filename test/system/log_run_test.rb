@@ -24,7 +24,7 @@ class LogRunTest < ApplicationSystemTestCase
 
     fill_in "Inert Metallic Drip", with: "25"
     wait_for_animations
-    click_button "Add to inventory"
+    click_button "Add 3 runs to inventory"
 
     assert_text "Added the drops from 3 runs of Garden of Salvation to your inventory."
     assert_no_selector "[role=dialog]"

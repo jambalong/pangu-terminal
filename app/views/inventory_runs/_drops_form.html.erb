@@ -1,4 +1,4 @@
-<%# locals: (log:, notice: nil) %>
+<%# locals: (log:, token:, notice: nil) %>
 <% if notice || log.errors.any? %>
   <div class="error-container" role="alert">
     <ul class="error-list">
@@ -14,7 +14,7 @@
 <%= form_with url: inventory_runs_path, method: :post do %>
   <%= hidden_field_tag :place, log.place, id: nil %>
   <%= hidden_field_tag :runs, log.runs, id: nil %>
-  <%= hidden_field_tag :token, log.token, id: nil %>
+  <%= hidden_field_tag :token, token, id: nil %>
 
   <% log.lines.each do |line| %>
     <% id = "got_#{line.material.id}" %>
@@ -24,12 +24,14 @@
             id: id, class: "level-up-input", inputmode: "numeric", autocomplete: "off",
             aria: { describedby: "#{id}_note", invalid: (true if log.invalid_ids.include?(line.material.id)) } %>
       <span id="<%= id %>_note" class="level-up-range">
-        <% if line.average %>
-          average <%= number_with_precision(line.average, precision: 1, strip_insignificant_zeros: true, delimiter: ",") %>,
-        <% else %>
-          no average known,
-        <% end %>
-        you have <%= number_with_delimiter(line.owned) %>
+        <span class="log-run-note">
+          <% if line.average %>
+            average <%= number_with_precision(line.average, precision: 1, strip_insignificant_zeros: true, delimiter: ",") %>,
+          <% else %>
+            no average known,
+          <% end %>
+        </span>
+        <span class="log-run-note">you have <%= number_with_delimiter(line.owned) %></span>
       </span>
     </div>
   <% end %>
@@ -37,6 +39,6 @@
   <p class="level-up-note">There is no undo.</p>
   <div class="level-up-actions">
     <button type="button" class="btn btn-secondary" data-action="click->modal#close">Cancel</button>
-    <%= submit_tag "Add to inventory", name: nil, class: "btn level-up-primary" %>
+    <%= submit_tag "Add #{log.runs} #{"run".pluralize(log.runs)} to inventory", name: nil, class: "btn level-up-primary" %>
   </div>
 <% end %>

@@ -33,7 +33,7 @@ class InventoryRunsControllerTest < ActionDispatch::IntegrationTest
     assert_select "label[for=got_#{@inert.id}]", text: "Inert Metallic Drip"
     assert_select "input#got_#{@inert.id}[value='19'][aria-describedby=got_#{@inert.id}_note]"
     assert_select "#got_#{@inert.id}_note", text: /average 19.2,\s+you have 0/
-    assert_select "input[type=submit][value='Add to inventory']"
+    assert_select "input[type=submit][value='Add 3 runs to inventory']"
     assert_nil quantity_of(owner, @inert)
 
     token
@@ -94,6 +94,35 @@ class InventoryRunsControllerTest < ActionDispatch::IntegrationTest
     assert_not_equal token, fresh
     confirm(fresh, got: got)
     assert_equal 50, quantity_of(@guest, @inert)
+  end
+
+  test "correcting a typo on a repeat of an old form does not add the run twice" do
+    token = preview
+    got = typed
+    confirm(token, got: got)
+
+    confirm(token, got: got.merge(@inert.id.to_s => "6x"))
+    assert_response :unprocessable_content
+    assert_equal token, css_select("input[name=token]").first["value"]
+
+    confirm(css_select("input[name=token]").first["value"], got: got)
+    assert_select "[role=alert]", text: /inventory or SOL3 phase changed/
+    assert_equal 19, quantity_of(@guest, @inert)
+  end
+
+  test "a token that is not a string comes back empty after a bad entry" do
+    token = preview
+    confirm({ a: 1 }, got: typed.merge(@inert.id.to_s => "6x"))
+
+    assert_select "input[name=token][value='']"
+    assert_not_equal "", token
+  end
+
+  test "the confirm button names the number of runs" do
+    preview(runs: 1)
+    assert_select "input[type=submit][value='Add 1 run to inventory']"
+    preview(runs: 3)
+    assert_select "input[type=submit][value='Add 3 runs to inventory']"
   end
 
   test "each problem has its status and text" do
