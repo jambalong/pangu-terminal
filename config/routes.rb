@@ -61,6 +61,9 @@ Rails.application.routes.draw do
         end
       end
 
+      patch "plans/:id", to: "plans#update"
+      delete "plans/:id", to: "plans#destroy"
+
       resources :inventory, only: [ :index ]
       patch "inventory", to: "inventory#update"
       resources :materials, only: [ :index ]

@@ -44,6 +44,37 @@ module Api
         render json: { errors: e.message.split("|") }, status: :unprocessable_entity
       end
 
+      # Fields left out or blank keep their value. PlanForm recalculates the materials;
+      # inventory is not touched.
+      def update
+        plan = @current_user.plans.find(params[:id])
+        return render_errors([ "Send a JSON object of the fields to change." ]) if request.request_parameters.key?("_json")
+
+        errors = level_errors
+        errors.unshift("The Resonator or weapon of a plan cannot change.") if other_subject?(plan)
+        return render_errors(errors) if errors.any?
+
+        form = PlanForm.from_plan(plan)
+        form.assign_attributes(plan_params.slice(*LEVEL_PARAMS).to_h.reject { |_, value| value.to_s.blank? })
+
+        if form.save(@current_user, nil, plan)
+          materials_lookup = Material.index_by_ids(plan.plan_data["output"].keys.map(&:to_i))
+          render json: PlanSerializer.new(plan, materials_lookup).to_h
+        else
+          render_errors(form.errors.full_messages)
+        end
+
+      rescue ResonatorAscensionPlanner::ValidationError,
+          WeaponAscensionPlanner::ValidationError => e
+        render_errors(e.message.split("|"))
+      end
+
+      def destroy
+        @current_user.plans.find(params[:id]).destroy!
+
+        head :no_content
+      end
+
       def reconciliation
         plan = @current_user.plans.find(params[:id])
         requirements = (plan.plan_data.dig("output") || {}).transform_keys(&:to_i)
@@ -69,8 +100,24 @@ module Api
 
       private
 
+      def render_errors(errors)
+        render json: { errors: errors }, status: :unprocessable_entity
+      end
+
+      # Sending back the plan's own subject is not a change.
+      def other_subject?(plan)
+        { subject_type: plan.subject_type, subject_name: plan.subject.name }.any? do |name, current|
+          value = params[name]
+          !(value.nil? || (value.is_a?(String) && value.blank?) || value == current)
+        end
+      end
+
+      def level_errors
+        LEVEL_PARAMS.reject { |name| level_param?(name) }.map { |name| "#{name} must be a whole number." }
+      end
+
       def param_errors
-        errors = LEVEL_PARAMS.reject { |name| level_param?(name) }.map { |name| "#{name} must be a whole number." }
+        errors = level_errors
         errors.unshift("subject_type must be #{Plan::VALID_SUBJECT_TYPES.join(" or ")}.") unless params[:subject_type].in?(Plan::VALID_SUBJECT_TYPES)
         errors
       end
