@@ -49,7 +49,7 @@ class PlanWhatIf
 
     # A JSON round trip, so keys match what comes back from the jsonb column.
     plan.dup.tap { |copy| copy.plan_data = JSON.parse(plan_data.to_json) }
-  rescue ResonatorAscensionPlanner::ValidationError, WeaponAscensionPlanner::ValidationError
+  rescue AscensionPlanner::ValidationError
     nil
   end
 

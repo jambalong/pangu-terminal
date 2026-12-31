@@ -45,7 +45,7 @@ class PlanRecomputer < ApplicationService
 
     plan.update!(plan_data: fresh) if @apply
     result[:changed] << { plan_id: plan.id, subject: plan.subject&.name, diff: diff }
-  rescue ResonatorAscensionPlanner::ValidationError, WeaponAscensionPlanner::ValidationError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
+  rescue AscensionPlanner::ValidationError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
     result[:failed] << { plan_id: plan.id, error: e.message }
   end
 
