@@ -126,7 +126,7 @@ curl -X POST https://panguterminal.ambalong.dev/api/v1/plans \
   },
   "requirements": {
     "shell_credit": 1406960,
-    "basic_energy_core": 2692,
+    "basic_energy_core": 2693,
     "lf_whisperin_core": 6,
     "...": "..."
   },
@@ -266,7 +266,7 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/reconciliation \
     "can_synthesize": 0
   },
   "basic_energy_core": {
-    "needed": 38,
+    "needed": 39,
     "owned": 0,
     "satisfied": 39,
     "deficit": 0,
