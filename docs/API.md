@@ -84,7 +84,7 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/29 \
 
 ### POST /api/v1/plans
 
-Creates a new plan for the authenticated user.
+Creates a new plan for the authenticated user. [`GET /api/v1/subjects`](#get-apiv1subjects) lists the names it accepts.
 ```bash
 curl -X POST https://panguterminal.ambalong.dev/api/v1/plans \
   -H "Authorization: Bearer <token>" \
@@ -198,6 +198,26 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/reconciliation \
 | `fulfilled` | `true` if the requirement is fully covered |
 | `higher_rarity_contributed` | `true` if a higher rarity EXP equivalent contributed toward this requirement |
 | `can_synthesize` | Additional units craftable from surplus lower-tier materials via 3:1 synthesis |
+
+---
+
+### GET /api/v1/subjects
+
+The names `POST /api/v1/plans` accepts: Resonators first, then weapons, each by name. An entry can be sent to `POST /plans` as it is. Names you already have a plan for are included; posting one returns the 422 "already has a plan".
+
+```bash
+curl https://panguterminal.ambalong.dev/api/v1/subjects \
+  -H "Authorization: Bearer <token>"
+```
+
+**Response 200 OK**
+```json
+[
+  { "subject_type": "Resonator", "subject_name": "Aalto" },
+  { "subject_type": "Resonator", "subject_name": "Aemeath" },
+  "..."
+]
+```
 
 ---
 
@@ -394,6 +414,7 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 | `GET /plans/:id/waveplate-summary` | `#waveplate_summary` | `WaveplateSummaryService`; 422 if user has no `sol3_phase` |
 | `GET /optimizer` | `Api::V1::OptimizerController#show` | `OptimizerService` and `WaveplateTimeline` via `OptimizerSerializer`; 422 if user has no `sol3_phase` |
 | `GET /inventory` | `Api::V1::InventoryController#index` | |
+| `GET /subjects` | `Api::V1::SubjectsController#index` | |
 | `GET /materials` | `Api::V1::MaterialsController#index` | `MaterialSerializer` |
 | `GET /profile` | `Api::V1::ProfileController#show` | |
 | `PATCH /profile` | `Api::V1::ProfileController#update` | `sol3_phase` must be 1..8, else 422 |

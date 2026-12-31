@@ -63,6 +63,7 @@ Rails.application.routes.draw do
 
       resources :inventory, only: [ :index ]
       resources :materials, only: [ :index ]
+      resources :subjects, only: [ :index ]
 
       get "profile", to: "profile#show"
       patch "profile", to: "profile#update"

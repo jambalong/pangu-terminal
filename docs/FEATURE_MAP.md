@@ -29,6 +29,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | API: inventory | `/api/v1/inventory` | `api/v1/inventory_controller` | `test/controllers/api/v1/inventory_controller_test.rb` | same (request tests) |
 | API: materials | `/api/v1/materials` | `api/v1/materials_controller` | `test/controllers/api/v1/materials_controller_test.rb` | same (request tests) |
 | API: optimizer | `/api/v1/optimizer` | `api/v1/optimizer_controller` | `test/controllers/api/v1/optimizer_controller_test.rb`, `test/services/optimizer_service_test.rb` | same (request tests) |
+| API: names for plans | `/api/v1/subjects` | `api/v1/subjects_controller` | `test/controllers/api/v1/subjects_controller_test.rb` | same (request tests) |
 | API: profile | `/api/v1/profile` | `api/v1/profile_controller` | `test/controllers/api/v1/profile_controller_test.rb` | same (request tests) |
 | API auth, 404 fallback, bad input, rate limits | `/api/v1/*` | `api/v1/base_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/input_handling_test.rb`, `test/integration/rate_limiting_test.rb` | same (request tests) |
 | Security headers, CSP | all pages | `application_controller` | `test/integration/security_headers_test.rb`, `test/controllers/application_controller_test.rb` | `test/system/content_security_policy_test.rb` |
