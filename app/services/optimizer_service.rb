@@ -21,11 +21,18 @@ class OptimizerService < ApplicationService
       chain_coverage: synthesis.chain_coverage,
       totals: { total_runs: route[:stops].sum(&:runs), total_wp: route[:stops].sum(&:waveplates) },
       weekly_runs: route[:stops].select { |stop| stop.source.source_type == "weekly_challenge" }.sum(&:runs),
-      locked_count: route[:locked_ids].size
+      locked_count: route[:locked_ids].size,
+      places: places(route)
     }
   end
 
   private
+
+  # Each place to farm once, with the materials it is farmed for.
+  def places(route)
+    route[:by_material].group_by { |_material_id, stop| stop }
+      .map { |stop, entries| { stop: stop, material_ids: entries.map(&:first) } }
+  end
 
   def needed_materials
     @plans.each_with_object(Hash.new(0)) do |plan, totals|

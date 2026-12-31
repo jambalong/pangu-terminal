@@ -239,7 +239,7 @@ curl -X PATCH https://panguterminal.ambalong.dev/api/v1/profile \
 
 ### GET /api/v1/plans/:id/waveplate-summary
 
-Returns materials with an active deficit that have at least one farmable waveplate source. Each material is estimated on its own: crafting and what other runs also give are not counted, so the sum is usually higher than the web optimizer's total. Forgery materials that do not drop at the user's SOL3 phase yet are left out, although the optimizer may count runs to craft them. Requires SOL3 phase to be set via `PATCH /api/v1/profile`.
+Returns materials with an active deficit that have at least one farmable waveplate source. Each material is estimated on its own: crafting and what other runs also give are not counted, so the sum is usually higher than the web optimizer's total. Forgery materials that do not drop at the user's SOL3 phase yet are left out, although the optimizer may count runs to craft them. Requires SOL3 phase to be set via `PATCH /api/v1/profile`. For the site's total, use [`GET /api/v1/optimizer`](#get-apiv1optimizer).
 
 ```bash
 curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
@@ -258,6 +258,80 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
   }
 }
 ```
+
+---
+
+### GET /api/v1/optimizer
+
+The site's optimizer result for all your plans or for chosen ones: runs, Waveplates and time, counting 3:1 crafting and everything your runs give. Requires SOL3 phase to be set via `PATCH /api/v1/profile`.
+
+| Parameter | Rule |
+| --- | --- |
+| `plan_ids` (optional) | `plan_ids=12,15` or `plan_ids[]=12&plan_ids[]=15`; duplicates count once. Left out: all plans. |
+| `waveplate_bank` (optional, default 0) | The Waveplates you have now, a whole number from 0 to 240 |
+
+```bash
+curl "https://panguterminal.ambalong.dev/api/v1/optimizer?plan_ids=1&waveplate_bank=100" \
+  -H "Authorization: Bearer <token>"
+```
+
+**Response 200 OK**
+```json
+{
+  "plans": [ { "id": 1, "subject_name": "Kumokiri", "subject_type": "Weapon" } ],
+  "sol3_phase": 7,
+  "totals": { "estimated_runs": 12, "waveplate_cost": 700 },
+  "time_needed": {
+    "minutes": 3600, "days": 2, "hours": 12, "waveplate_bank": 100,
+    "weekly_boss_runs": 0, "limited_by_weekly_claims": false
+  },
+  "places": [
+    {
+      "sources": [ "Inferno Rider" ],
+      "source_type": "boss_challenge",
+      "estimated_runs": 11,
+      "waveplate_cost": 660,
+      "waveplate_cost_per_run": 60,
+      "materials": { "rage_tacet_core": { "deficit": 46, "from_other_runs": 0 } },
+      "also_gives": { "shell_credit": 105600, "advanced_resonance_potion": 39, "advanced_energy_core": 39 }
+    },
+    {
+      "sources": [ "Midnight Tempest" ],
+      "source_type": "forgery_challenge",
+      "estimated_runs": 1,
+      "waveplate_cost": 40,
+      "waveplate_cost_per_run": 40,
+      "materials": { "storm_etched_stone": { "deficit": 1, "from_other_runs": 0 } },
+      "also_gives": { "shell_credit": 4000 }
+    }
+  ],
+  "no_extra_runs": { "shell_credit": { "deficit": 50000, "from_other_runs": 109600 } },
+  "not_counted": {},
+  "no_waveplate_source": { "mysterious_code": 2, "lf_whisperin_core": 6 }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `plans` | The plans counted, in your priority order |
+| `totals` | The site's "Total runs needed" and "Estimated cost" |
+| `time_needed` | `minutes` is the total; `days` and `hours` are the same time in whole parts. `limited_by_weekly_claims`: the 3 weekly boss claims take longer than regenerating the Waveplates |
+| `places` | One entry per farm that needs runs. `sources` are places that work equally well: use any one, the runs are not per source |
+| `places[].materials` | What it is farmed for. `from_other_runs`: how much the other runs already give |
+| `places[].also_gives` | What those runs give on top |
+| `no_extra_runs` | Materials with a source that crafting or the other runs already cover |
+| `not_counted` | `{ key: deficit }` that does not drop at your SOL3 phase yet, so the real cost is higher (the site's "Not counted") |
+| `no_waveplate_source` | `{ key: deficit }` from the open world, quests and other rewards |
+
+Every material still needed is in exactly one of `places`, `no_extra_runs`, `not_counted` and `no_waveplate_source`, and `places` add up to `totals`. The same sources can appear twice (Shell Credit runs and EXP runs are separate farms). With no plans, the lists are empty and the numbers are 0.
+
+**Errors**
+
+| Status | When |
+| --- | --- |
+| 401 | Missing, invalid or revoked token |
+| 404 | A plan id that is not yours (the whole request) |
+| 422 | `plan_ids must be a list of plan ids, such as 12,15`, `waveplate_bank must be an integer between 0 and 240`, or `SOL3 Phase not set. Use PATCH /api/v1/profile to set it.` |
 
 ---
 
@@ -288,6 +362,7 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
 | `POST /plans` | `Api::V1::PlansController#create` | Builds a `PlanForm`; `subject_type` and number fields checked first (422); subject looked up by `subject_name`; planner `ValidationError`s become 422 (`errors` array, split on `\|`) |
 | `GET /plans/:id/reconciliation` | `#reconciliation` | `SynthesisService#reconcile` via `ReconciliationSerializer` |
 | `GET /plans/:id/waveplate-summary` | `#waveplate_summary` | `WaveplateSummaryService`; 422 if user has no `sol3_phase` |
+| `GET /optimizer` | `Api::V1::OptimizerController#show` | `OptimizerService` and `WaveplateTimeline` via `OptimizerSerializer`; 422 if user has no `sol3_phase` |
 | `GET /inventory` | `Api::V1::InventoryController#index` | |
 | `GET /materials` | `Api::V1::MaterialsController#index` | `MaterialSerializer` |
 | `PATCH /profile` | `Api::V1::ProfileController#update` | `sol3_phase` must be 1..8, else 422 |

@@ -59,7 +59,7 @@ Complex calculations live in services, not controllers or models:
 - **SynthesisService:** Inventory reconciliation, synthesis detection, and full chain coverage calculation
 - **FarmingRoute:** The optimizer's run counts: crafting within a forgery set, side drops of boss, weekly and forgery runs, then simulations for the rest
 - **DropRateService:** Waveplate cost and run estimation for one material on its own (the API's waveplate summary)
-- **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material
+- **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material (the site's optimizer and `GET /api/v1/optimizer`)
 - **FarmingPriorityService:** Ranks farming source types by material breadth and waveplate efficiency
 - **FarmingAdvisorService:** Injects optimizer context into a structured prompt and returns a plain-English farming recommendation
 - **LlmClient:** Thin wrapper around RubyLLM with a timeout and graceful fallback (`FALLBACK_MESSAGE`, `fallback?`) on any error

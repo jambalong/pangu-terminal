@@ -65,6 +65,7 @@ Rails.application.routes.draw do
       resources :materials, only: [ :index ]
 
       patch "profile", to: "profile#update"
+      get "optimizer", to: "optimizer#show"
 
       match "*path", to: "base#handle_not_found", via: :all
     end
