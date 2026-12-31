@@ -175,7 +175,7 @@ curl -X PATCH https://panguterminal.ambalong.dev/api/v1/plans/29 \
 }
 ```
 
-A change that is not allowed is a 422 and leaves the plan as it was, for example `{ "errors": ["Target level (90) exceeds max level (60) for ascension rank (3)."] }` or `{ "errors": ["The Resonator or weapon of a plan cannot change."] }`. A plan id that is not yours is a 404.
+A change that is not allowed is a 422 and leaves the plan as it was, for example `{ "errors": ["Target level 90 is above the maximum for rank 3 (60)."] }` or `{ "errors": ["The Resonator or weapon of a plan cannot change."] }`. A plan id that is not yours is a 404.
 
 ---
 

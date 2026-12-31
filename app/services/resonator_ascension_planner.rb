@@ -12,20 +12,12 @@ class ResonatorAscensionPlanner < AscensionPlanner
     intro_skill_node_2:          "Stat Bonus Tier 2"
   }.freeze
 
-  # unknown_rank has no maximum to show, so its brackets are empty.
-  ERRORS = {
-    no_change: "Nothing changed. Update at least one target.",
-    level_range: "%{label} level invalid: %{level}. Must be 1-90.",
-    level_downgrade: "Target level (%{target}) can't be less than current (%{current}).",
-    rank_downgrade: "Target rank (%{target}) can't be less than current (%{current}).",
-    unknown_rank: "%{label} level %{level} exceeds max for rank %{rank} ().",
-    above_cap: "%{label} level %{level} exceeds max for rank %{rank} (%{max}).",
-    below_rank: "Rank %{rank} needs at least level %{min}, got %{level}.",
-    skill_range: "%{label} %{skill}: %{level} invalid. Must be 1-10.",
-    skill_downgrade: "%{skill}: target (%{target}) < current (%{current}).",
-    unknown_node: "Invalid forte node: %{node}.",
-    node_state: "%{node}: state must be 0 or 1, got %{state}."
-  }.freeze
+  ERRORS = AscensionPlanner::ERRORS.merge(
+    skill_range: "%{label} %{skill} must be 1 to 10, got %{level}.",
+    skill_downgrade: "Target %{skill} (%{target}) can't be lower than current (%{current}).",
+    unknown_node: "Unknown Forte node: %{node}.",
+    node_state: "Forte node %{node} must be 0 or 1, got %{state}."
+  ).freeze
 
   def initialize(resonator:, current_skill_levels:, target_skill_levels:, forte_node_upgrades:, **levels)
     super(subject: resonator, **levels)

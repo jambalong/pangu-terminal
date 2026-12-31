@@ -58,28 +58,28 @@ class ResonatorAscensionPlannerTest < ActiveSupport::TestCase
   test "raises ValidationError when current level is below 1" do
     assert_validation_error(
       { current_level: 0, target_level: 20, target_ascension_rank: 0 },
-      "Must be 1-90"
+      "level must be 1 to 90"
     )
   end
 
   test "raises ValidationError when target level is above 90" do
     assert_validation_error(
       { current_level: 1, target_level: 91, target_ascension_rank: 6 },
-      "Must be 1-90"
+      "level must be 1 to 90"
     )
   end
 
   test "raises ValidationError when current skill level is below 1" do
     assert_validation_error(
       { current_skill_levels: { basic_attack: 0 } },
-      "Must be 1-10"
+      "must be 1 to 10"
     )
   end
 
   test "raises ValidationError when target skill level is above 10" do
     assert_validation_error(
       { target_skill_levels: { basic_attack: 11 } },
-      "Must be 1-10"
+      "must be 1 to 10"
     )
   end
 
@@ -89,35 +89,35 @@ class ResonatorAscensionPlannerTest < ActiveSupport::TestCase
         current_skill_levels: { basic_attack: 10 },
         target_skill_levels: { basic_attack: 1 }
       },
-      "Basic Attack: target"
+      "Target Basic Attack"
     )
   end
 
   test "raises ValidationError when current level is above ascension cap" do
     assert_validation_error(
       { current_level: 21, target_level: 21, target_ascension_rank: 1 },
-      "exceeds max"
+      "above the maximum"
     )
   end
 
   test "raises ValidationError when level is below ascension minimum" do
     assert_validation_error(
       { current_level: 1, target_level: 20, current_ascension_rank: 1, target_ascension_rank: 1 },
-      "needs at least level"
+      "must be at least"
     )
   end
 
   test "raises ValidationError when forte node key is invalid" do
     assert_validation_error(
       { target_level: 20, forte_node_upgrades: { invalid_node: 1 } },
-      "Invalid forte node"
+      "Unknown Forte node"
     )
   end
 
   test "raises ValidationError when forte node state is not 0 or 1" do
     assert_validation_error(
       { target_level: 20, forte_node_upgrades: { basic_attack_node_1: 7 } },
-      "state must be 0 or 1"
+      "must be 0 or 1"
     )
   end
 
@@ -125,15 +125,15 @@ class ResonatorAscensionPlannerTest < ActiveSupport::TestCase
     {
       {} => "Nothing changed. Update at least one target.",
       { current_level: 0, target_level: 91, target_ascension_rank: 6 } =>
-        "Current level invalid: 0. Must be 1-90.|Target level invalid: 91. Must be 1-90.|Target level 91 exceeds max for rank 6 (90).",
+        "Current level must be 1 to 90, got 0.|Target level must be 1 to 90, got 91.|Target level 91 is above the maximum for rank 6 (90).",
       { current_level: 20, target_level: 19, current_ascension_rank: 1 } =>
-        "Target level (19) can't be less than current (20).|Target rank (0) can't be less than current (1).",
-      { target_level: 20, target_ascension_rank: 7 } => "Target level 20 exceeds max for rank 7 ().",
-      { target_level: 20, target_ascension_rank: 2 } => "Rank 2 needs at least level 40, got 20.",
+        "Target level (19) can't be lower than current level (20).|Target rank (0) can't be lower than current rank (1).",
+      { target_level: 20, target_ascension_rank: 7 } => "Target rank must be 0 to 6, got 7.",
+      { target_level: 20, target_ascension_rank: 2 } => "Target level must be at least 40 for rank 2, got 20.",
       { current_skill_levels: { basic_attack: 11 }, target_skill_levels: { basic_attack: 0 } } =>
-        "Current Basic Attack: 11 invalid. Must be 1-10.|Target Basic Attack: 0 invalid. Must be 1-10.|Basic Attack: target (0) < current (11).",
+        "Current Basic Attack must be 1 to 10, got 11.|Target Basic Attack must be 1 to 10, got 0.|Target Basic Attack (0) can't be lower than current (11).",
       { target_level: 2, forte_node_upgrades: { invalid_node: 7 } } =>
-        "Invalid forte node: invalid_node.|invalid_node: state must be 0 or 1, got 7."
+        "Unknown Forte node: invalid_node.|Forte node invalid_node must be 0 or 1, got 7."
     }.each do |overrides, message|
       error = assert_raises(ResonatorAscensionPlanner::ValidationError) { call_planner(overrides) }
       assert_equal message, error.message
