@@ -122,7 +122,7 @@ end
 class Api::V1::PlansControllerCreateTest < ActionDispatch::IntegrationTest
   setup do
     @user = User.create!(email: "create@example.com", password: "password123")
-    @api_key = @user.api_keys.create!(name: "Test Key")
+    @api_key = @user.api_keys.create!(name: "Test Key", can_write: true)
     @raw_token = @api_key.raw_token
 
     @weapon = Weapon.find_by!(name: "Kumokiri")
@@ -439,5 +439,72 @@ class Api::V1::PlansControllerReconciliationTest < ActionDispatch::IntegrationTe
 
   def set_quantity(material, quantity)
     @user.inventory_item_for(material).update!(quantity: quantity)
+  end
+end
+
+class Api::V1::PlansControllerShowTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = User.create!(email: "show@example.com", password: "password123")
+    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key").raw_token}" }
+    @weapon_plan = plan_for("Weapon", Weapon.find_by!(name: "Kumokiri"))
+    @resonator_plan = plan_for("Resonator", Resonator.find_by!(name: "Chisa"))
+  end
+
+  test "answers with the plan as it appears in the list, for a weapon and a Resonator" do
+    get api_v1_plans_path, headers: @headers
+    listed = response.parsed_body.index_by { |plan| plan["id"] }
+
+    [ @weapon_plan, @resonator_plan ].each do |plan|
+      get api_v1_plan_path(plan), headers: @headers
+
+      assert_response :ok
+      assert_equal listed.fetch(plan.id), response.parsed_body
+      assert_equal listed.fetch(plan.id).keys, response.parsed_body.keys
+    end
+  end
+
+  test "a plan that is not the user's is a 404" do
+    other = User.create!(email: "show_other@example.com", password: "password123")
+    theirs = Plan.create!(user: other, subject: @weapon_plan.subject, plan_data: @weapon_plan.plan_data)
+    guest = Plan.create!(guest_token: "someone", subject: @weapon_plan.subject, plan_data: @weapon_plan.plan_data)
+
+    [ theirs.id, guest.id, 0, "abc", "99999999999999999999999" ].each do |id|
+      get "/api/v1/plans/#{id}", headers: @headers
+
+      assert_response :not_found, id.to_s
+      assert_equal({ "error" => "Record not found" }, response.parsed_body)
+    end
+  end
+
+  test "needs a key" do
+    get api_v1_plan_path(@weapon_plan)
+
+    assert_response :unauthorized
+  end
+
+  test "shows no internal fields" do
+    @weapon_plan.share!
+
+    get api_v1_plan_path(@weapon_plan), headers: @headers
+
+    assert_response :ok
+    %w[guest_token user_id subject_id share_token].push(@weapon_plan.share_token, @user.email).each do |text|
+      assert_not_includes response.body, text
+    end
+  end
+
+  test "stays within a bounded number of queries" do
+    count = 0
+    counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:cached] }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get api_v1_plan_path(@resonator_plan), headers: @headers }
+
+    assert_response :ok
+    assert_operator count, :<=, 8 # measured at 6
+  end
+
+  private
+
+  def plan_for(type, subject)
+    PlanForm.new(subject_type: type, subject_id: subject.id).save(@user, nil)
   end
 end

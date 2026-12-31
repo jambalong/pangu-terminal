@@ -63,9 +63,10 @@
       </div>
     <% end %>
 
-    <% current_user.api_keys.each do |key| %>
+    <% current_user.api_keys.order(:created_at, :id).each do |key| %>
       <div class="api-key-row">
         <span class="api-key-name"><%= key.name %></span>
+        <span class="api-key-access"><%= key.can_write? ? "Read and write" : "Read only" %></span>
         <span class="api-key-meta">Created <%= time_ago_in_words(key.created_at) %> ago</span>
         <%= button_to "Revoke", api_key_path(key), method: :delete, data: { turbo: false }, class: "btn-revoke" %>
       </div>
@@ -73,7 +74,8 @@
 
     <div class="api-key-form">
       <%= form_with url: api_keys_path, data: { turbo: false } do |f| %>
-        <%= f.text_field :name, placeholder: "A unique name for this key" %>
+        <%= f.text_field :name, placeholder: "A unique name for this key", aria: { label: "Key name" } %>
+        <%= render "api_keys/access_fields", f: f %>
         <%= f.submit "Generate Key" %>
       <% end %>
     </div>

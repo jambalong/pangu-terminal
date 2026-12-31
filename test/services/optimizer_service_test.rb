@@ -48,6 +48,29 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_equal({ total_runs: 0, total_wp: 0 }, result[:totals])
   end
 
+  test "the places add up to the totals" do
+    @user.update!(sol3_phase: 7)
+    @plan.update!(plan_data: PlanForm.new(subject_type: "Resonator", subject_id: Resonator.find_by!(name: "Chisa").id).plan_data)
+
+    result = OptimizerService.call(user: @user, plan: @plan)
+
+    stops = result[:places].map { |place| place[:stop] }
+    assert_equal result[:totals][:total_runs], stops.sum(&:runs)
+    assert_equal result[:totals][:total_wp], stops.sum(&:waveplates)
+  end
+
+  test "a forgery set is one place with all its materials" do
+    @user.update!(sol3_phase: 7)
+    group_id = Material.find_by!(name: "Storm-Etched Stone").item_group_id
+    set = Material.where(material_type: "forgery_drop", item_group_id: group_id).to_a
+    @plan.update!(plan_data: { "input" => {}, "output" => set.to_h { |material| [ material.id.to_s, 3 ] } })
+
+    result = OptimizerService.call(user: @user, plan: @plan)
+
+    assert_operator set.size, :>, 1
+    assert_equal set.map(&:id).sort, result[:places].sole[:material_ids].sort
+  end
+
   test "stays within a bounded number of queries" do
     count = 0
     counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:cached] }

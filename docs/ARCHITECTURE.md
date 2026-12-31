@@ -12,7 +12,7 @@ Pangu Terminal is a conventional Rails 8.1 monolith (Hotwire front end, PostgreS
 
 **Ways to finish sooner.** `/app/optimizer/finish-sooner` -> `FinishSooner` -> `PlanWhatIf`. It tries small target changes to the selected plans (a skill stopping at 8 or 6, the lowest level of the same rank, the last ascension rank left out, another plan moved to the top; for a Resonator the rank is offered only once no skill level or Forte node is left, because in the game the rank limits how far those can be raised and our data does not hold the limits) on unsaved copies, through the same `PlanForm`, planners, `OptimizerService` and `WaveplateTimeline` as the page, so each number equals what the page would show after the real change. No AI, and guests get it too. Only changes that save time are listed (at most 4). Only the first 12 plans are changed, totals cover every selected plan, and above 12 no plan is moved. It is its own Turbo Frame because it runs the optimizer many times (up to 120 for 12 plans, sharing one `FarmingData`); the results do not wait for it. Its HTML, which holds nothing personal, is cached for 10 minutes under a digest of the selected plans, the owned quantities, SOL3 phase, banked Waveplates and `FinishSooner::CACHE_VERSION`. The response sends no session cookie, so a slow one cannot undo a newer selection or a sign-out.
 
-**API.** `/api/v1/*` inherits `Api::V1::BaseController` (`ActionController::API`), authenticates via bearer token, and reuses the same services. See [API.md](API.md).
+**API.** `/api/v1/*` inherits `Api::V1::BaseController` (`ActionController::API`), authenticates via bearer token, and reuses the same services. A key is read only unless `can_write` is set; `BaseController` answers 403 to its non-GET/HEAD requests, right after the 401 check, so new endpoints are protected without extra code. See [API.md](API.md).
 
 ## Authentication and ownership
 
@@ -64,7 +64,7 @@ Complex calculations live in services, not controllers or models:
 - **FinishSooner:** Lists the small target changes that save the most time
 - **FarmingRoute:** The optimizer's run counts: crafting within a forgery set, side drops of boss, weekly and forgery runs, then simulations for the rest
 - **DropRateService:** Waveplate cost and run estimation for one material on its own (the API's waveplate summary)
-- **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material
+- **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material (the site's optimizer and `GET /api/v1/optimizer`)
 - **RunLog:** The average drops of a number of runs, and adding the corrected numbers to the inventory
 - **FarmingPriorityService:** Ranks farming source types by material breadth and waveplate efficiency
 - **FarmingAdvisorService:** Injects optimizer context into a structured prompt and returns a plain-English farming recommendation
@@ -243,13 +243,21 @@ end
 # API: keyed by the SHA-256 digest of the token, not IP and never the raw token
 throttle("api/token", limit: 60, period: 1.minute) do |req|
   if req.path.start_with?("/api")
-    token = req.get_header("HTTP_AUTHORIZATION")&.delete_prefix("Bearer ")
-    Digest::SHA256.hexdigest(token) if token
+    request = ActionDispatch::Request.new(req.env)
+    header = request.authorization
+    if header
+      token = begin
+        ActionController::HttpAuthentication::Token.token_and_options(request)&.first
+      rescue ArgumentError # bad bytes, or pairs Rails cannot split
+        nil
+      end
+      Digest::SHA256.hexdigest(token.presence || header)
+    end
   end
 end
 ```
 
-The API throttle keys on the SHA-256 digest of the bearer token so each consumer gets an independent bucket. One abusive client cannot affect others on the same network. The discriminator becomes part of the cache key, and Solid Cache stores keys readably (`solid_cache_entries.key` is a `bytea` column), so never use a secret, a raw token or other personal data as a discriminator. (The IP throttles still put an IP address in their keys.) The throttled responder returns JSON for `/api/` routes and plain text elsewhere.
+The API throttle keys on the SHA-256 digest of the bearer token so each consumer gets an independent bucket. The token is read with the Rails parser the API controller uses, so writing one key another way (`Token token="..."`, extra parameters or spaces) does not start a new bucket; a header the parser cannot read is keyed as it was sent. One abusive client cannot affect others on the same network. The discriminator becomes part of the cache key, and Solid Cache stores keys readably (`solid_cache_entries.key` is a `bytea` column), so never use a secret, a raw token or other personal data as a discriminator. (The IP throttles still put an IP address in their keys.) The throttled responder returns JSON for `/api/` routes and plain text elsewhere.
 
 ## LLM Context Injection
 The Farming Advisor does not rely on the model's game knowledge. Live player data is injected into the system prompt: deficits, farming priority ranking, synthesis chain coverage across all tiers, and SOL3 phase. The model is instructed to reason only over those numbers:

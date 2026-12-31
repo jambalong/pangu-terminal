@@ -57,17 +57,24 @@ Rails.application.routes.draw do
   # API routes
   namespace :api do
     namespace :v1 do
-      resources :plans, only: [ :index, :create ] do
+      resources :plans, only: [ :index, :show, :create ] do
         member do
           get :reconciliation
           get :waveplate_summary, path: "waveplate-summary"
         end
       end
 
-      resources :inventory, only: [ :index ]
-      resources :materials, only: [ :index ]
+      patch "plans/:id", to: "plans#update"
+      delete "plans/:id", to: "plans#destroy"
 
+      resources :inventory, only: [ :index ]
+      patch "inventory", to: "inventory#update"
+      resources :materials, only: [ :index ]
+      resources :subjects, only: [ :index ]
+
+      get "profile", to: "profile#show"
       patch "profile", to: "profile#update"
+      get "optimizer", to: "optimizer#show"
 
       match "*path", to: "base#handle_not_found", via: :all
     end

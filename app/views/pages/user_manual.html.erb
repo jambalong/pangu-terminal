@@ -102,6 +102,7 @@
     <ol>
       <li>Go to <strong>Settings > API Keys</strong></li>
       <li>Enter a unique name</li>
+      <li>Choose <strong>Read only</strong> (selected) or <strong>Read and write</strong>. A read and write key can change your inventory and plans. This cannot be changed later; make a new key instead</li>
       <li>Click <strong>Generate Key</strong></li>
       <li>Copy the key immediately, it will not be shown again</li>
     </ol>
@@ -277,12 +278,19 @@
       </thead>
       <tbody>
         <tr><td><code>GET</code></td><td><code>/api/v1/plans</code></td><td>List all plans</td></tr>
-        <tr><td><code>POST</code></td><td><code>/api/v1/plans</code></td><td>Create a new plan</td></tr>
+        <tr><td><code>POST</code></td><td><code>/api/v1/plans</code></td><td>Create a new plan (read and write key)</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/plans/:id</code></td><td>One plan</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/v1/plans/:id</code></td><td>Change a plan's levels (read and write key)</td></tr>
+        <tr><td><code>DELETE</code></td><td><code>/api/v1/plans/:id</code></td><td>Delete a plan (read and write key)</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/plans/:id/reconciliation</code></td><td>Reconciliation for a plan</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/plans/:id/waveplate-summary</code></td><td>Waveplate optimizer data</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/optimizer</code></td><td>Runs, Waveplates and time for all plans or chosen ones</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/inventory</code></td><td>Full inventory</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/v1/inventory</code></td><td>Set quantities (read and write key)</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/materials</code></td><td>All materials with sources</td></tr>
-        <tr><td><code>PATCH</code></td><td><code>/api/v1/profile</code></td><td>Set SOL3 phase</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/subjects</code></td><td>Names you can make plans for</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/profile</code></td><td>Your SOL3 phase</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/v1/profile</code></td><td>Set SOL3 phase (read and write key)</td></tr>
       </tbody>
     </table>
 
@@ -341,6 +349,12 @@
       <button class="faq-q"
               data-action="click->user-manual#toggleFaq">My API request returns 401 Unauthorized.</button>
       <div class="faq-a">Check that your token is included in the Authorization header as <code>Bearer &lt;token&gt;</code>. If the token was recently revoked, generate a new one under Settings &gt; API Keys.</div>
+    </div>
+
+    <div class="faq-item">
+      <button class="faq-q"
+              data-action="click->user-manual#toggleFaq">My API request returns 403 "This API key is read only".</button>
+      <div class="faq-a">Changing anything needs a read and write key. Keys cannot be changed, so create a new one under Settings &gt; API Keys and choose <strong>Read and write</strong>.</div>
     </div>
 
     <div class="faq-item">
