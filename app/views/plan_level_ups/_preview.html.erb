@@ -1,0 +1,76 @@
+<%# locals: (level_up:, notice: nil) %>
+<h2 class="modal-title">Level up <%= level_up.plan.subject.name %>?</h2>
+
+<% if notice %>
+  <div class="error-container" role="alert"><%= notice %></div>
+<% end %>
+
+<ul class="level-up-changes">
+  <% level_up.levels.each do |field| %>
+    <% next if level_up.reached(field) == level_up.current(field) %>
+    <li><%= field.humanize.titleize %>: <%= level_up.current(field) %> to <strong><%= level_up.reached(field) %></strong></li>
+  <% end %>
+  <% level_up.nodes.select { |node| level_up.node_done?(node) }.each do |node| %>
+    <li><%= level_up_node_name(node) %>: unlocked</li>
+  <% end %>
+</ul>
+
+<table class="level-up-table">
+  <caption><%= level_up.tracks_inventory? ? "What changes in your inventory" : "Materials used" %></caption>
+  <thead>
+    <tr>
+      <th scope="col">Material</th>
+      <th scope="col">Needs</th>
+      <% if level_up.tracks_inventory? %>
+        <th scope="col">Have</th>
+        <th scope="col">Left</th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% level_up.lines.sort_by { |line| material_sort_key(line.material) }.each do |line| %>
+      <tr>
+        <th scope="row">
+          <%= line.material.name %>
+          <% if level_up.tracks_inventory? && line.short.positive? %>
+            <span class="level-up-short">short by <%= number_with_delimiter(line.short) %></span>
+          <% end %>
+        </th>
+        <td><%= line.needed.positive? ? number_with_delimiter(line.needed) : "-" %></td>
+        <% if level_up.tracks_inventory? %>
+          <td><%= number_with_delimiter(line.before) %></td>
+          <td><strong><%= number_with_delimiter(line.after) %></strong></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<% if level_up.tracks_inventory? %>
+  <p class="level-up-note">Lower tiers are crafted 3:1 when a higher one runs out, and small EXP items are used first.</p>
+  <% if level_up.uses_exp? %>
+    <p class="level-up-note">EXP items are counted whole. If the game left you with different amounts, correct them in your inventory.</p>
+  <% end %>
+  <% if level_up.short? %>
+    <p class="level-up-note">Your inventory shows less than this needs. You can still confirm; quantities stop at 0.</p>
+  <% end %>
+<% else %>
+  <p class="level-up-note">Only your plan changes. Sign in to keep an inventory that updates too.</p>
+<% end %>
+
+<% if level_up.finished? %>
+  <p class="level-up-finished"><strong>This finishes the plan, so it will be removed from your planner.</strong><% if level_up.plan.shared? %> Its shared link stops working too.<% end %> There is no undo.</p>
+<% else %>
+  <p class="level-up-note">The plan keeps its goal and starts from these levels. There is no undo.</p>
+<% end %>
+
+<%= form_with url: plan_level_up_path(level_up.plan), method: :post, scope: :level_up do |f| %>
+  <%= hidden_field_tag :token, level_up.token, id: nil %>
+  <% level_up.values.each do |field, value| %>
+    <%= f.hidden_field field, value: value, id: nil %>
+  <% end %>
+  <div class="level-up-actions">
+    <%= link_to "Back", plan_level_up_path(level_up.plan, level_up: level_up.values, edit: 1), data: { turbo_frame: "modal" }, class: "btn btn-secondary" %>
+    <%= f.submit level_up.finished? ? "Confirm and remove plan" : "Confirm", class: "btn level-up-primary" %>
+  </div>
+<% end %>

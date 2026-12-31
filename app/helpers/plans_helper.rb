@@ -13,6 +13,12 @@ module PlansHelper
     ]
   end
 
+  # "Forte Circuit: Inherent Skill Tier 1" for "forte_circuit_node_1".
+  def level_up_node_name(node)
+    skill = node.delete_suffix("_node_1").delete_suffix("_node_2")
+    "#{skill.titleize}: #{ResonatorAscensionPlanner::FORTE_NODES_MAP.fetch(node.to_sym)}"
+  end
+
   def format_node_name(key)
     key.to_s.humanize.titleize
   end

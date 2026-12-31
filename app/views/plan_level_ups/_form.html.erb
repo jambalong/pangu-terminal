@@ -1,0 +1,47 @@
+<%# locals: (level_up:, notice: nil) %>
+<h2 class="modal-title">Level up <%= level_up.plan.subject.name %></h2>
+<p class="level-up-intro">Enter what you reached in the game. You see what it uses before anything is saved.</p>
+
+<% if notice || level_up.errors.any? %>
+  <div class="error-container" role="alert">
+    <ul class="error-list">
+      <% [ notice, *level_up.errors ].compact.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= link_to "I finished the whole plan",
+      plan_level_up_path(level_up.plan, level_up: level_up.all_targets),
+      data: { turbo_frame: "modal" }, class: "level-up-all" %>
+
+<%= form_with url: plan_level_up_path(level_up.plan), method: :get, scope: :level_up, data: { turbo_frame: "modal" } do |f| %>
+  <div class="level-up-fields">
+    <% level_up.levels.each do |field| %>
+      <div class="level-up-field">
+        <%= f.label field, field.humanize.titleize %>
+        <%= f.number_field field, value: level_up.reached(field), min: level_up.current(field), max: level_up.target(field),
+              step: 1, required: true, class: "level-up-input", aria: { describedby: "level_up_#{field}_range" } %>
+        <span id="level_up_<%= field %>_range" class="level-up-range">now <%= level_up.current(field) %>, goal <%= level_up.target(field) %></span>
+      </div>
+    <% end %>
+  </div>
+
+  <% if level_up.nodes.any? %>
+    <fieldset class="level-up-nodes">
+      <legend>Forte nodes unlocked</legend>
+      <% level_up.nodes.each do |node| %>
+        <%= f.label node, class: "level-up-node" do %>
+          <%= f.check_box node, checked: level_up.node_done?(node) %>
+          <%= level_up_node_name(node) %>
+        <% end %>
+      <% end %>
+    </fieldset>
+  <% end %>
+
+  <div class="level-up-actions">
+    <button type="button" class="btn btn-secondary" data-action="click->modal#close">Cancel</button>
+    <%= f.submit "Preview", name: nil, class: "btn level-up-primary" %>
+  </div>
+<% end %>

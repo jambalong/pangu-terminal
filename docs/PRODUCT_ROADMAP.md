@@ -18,19 +18,20 @@ Shipped: OAuth-only sign-in (Google, Discord, GitHub; no email or password), gam
 
 ## 1. Next
 
-Order agreed with the owner on 2026-12-30:
+Goal agreed with the owner on 2026-12-30: a complete product that can stay public, as a portfolio piece and for anyone who wants to use it. It is finished when a new visitor can plan, enter materials, see what to farm, log it and level up, all without an account. After that: game data updates and fixes only.
 
-1. Inventory lists materials added after an account was created (shipped).
-2. Loud failures: the planner reports a cost with no matching material (shipped). Unique indexes on the mapping tables wait for a check of the live database (Part 2, Game data integrity).
-3. More accurate optimizer (item 23, shipped in 2.2.0) and the weekly claim limit in its time estimate.
-4. "I leveled this up" (Part 1, item 16).
-5. **API catches up** (item 26) with key permissions (item 27). After "I leveled this up" because no API keys existed on the live site on 2026-12-29.
-6. "Log a run" (item 7), with its API endpoint.
-7. This-week view with weekly limits (item 9), with its API endpoint.
+1. **"I leveled this up"** (item 16, v2.3.0).
+2. **Guest access** (item 28, v2.4.0).
+3. **"Log a run"** (item 7, v2.5.0).
+4. **A useful advisor** (item 29, v2.6.0): "Ways to finish sooner" and "Ask about your plan", which replace the current AI summary.
+5. **Complete API** (items 26 and 27, v2.7.0), including the optimizer and "Ways to finish sooner".
+6. **Public polish** (item 30, v2.8.0).
 
-From step 6 on, each feature ships with its API endpoint, so the API does not fall behind the site again.
+Not needed for the finished product, open for later: the this-week view (9), Echo plans (11), a Discord bot (12), localization (13), player drop data (24) and the other ideas in Part 1.
 
-The other feature ideas in Part 1 stay open for later.
+Costs: the AI features, API keys and syncing need sign-in, so guests never cause a paid call. Hosting stays on the free plans until real traffic needs more.
+
+**Open question before "Ask about your plan" ships:** the owner chose to stay on Gemini for now (free tier, 2026-12-30). [Google's terms](https://aistudio.google.com/docs/terms) allow only the paid tier for apps offered to users in the EEA, Switzerland and the UK, and do not allow apps likely to be used by people under 18; on the free tier prompts may be used to improve Google's products. `gemini-3.1-flash-lite` is deprecated, with May 7, 2027 as its earliest shutdown date. Decide then: paid tier, an 18+ confirmation, or another provider.
 
 ## 2. Maintenance and later
 
@@ -98,6 +99,9 @@ Size: S under a day, M a few days, L a week or more. "Data" means it needs game 
 | 26 | **API catches up.** (a) `GET /optimizer`: the site's result for all plans or chosen ones (places to farm with runs, totals, time needed, materials not counted yet), because `waveplate-summary` still estimates each material alone. (b) `GET /profile` and `GET /plans/:id`. (c) `GET /subjects`: the Resonator and weapon names `POST /plans` accepts. (d) Fix input handling: an unknown `subject_type` gives a 500 instead of a 422, and `sol3_phase` accepts "3abc" as 3. Only additions, so v1 clients keep working | The API gives a worse answer than the site. Item 12 (Discord bot) needs (a). | S | none |
 | 27 | **API writes**: `PATCH /inventory` for a partial update, `PATCH` and `DELETE /plans/:id`. Reuses the inventory changes from item 16. Each key is "Read only" (default) or "Read and write", chosen when it is created; a read-only key that tries to change something gets a 403. No finer scopes or expiry for now | Lets a script or bot keep an account up to date. | M | one new column on `api_keys` (migration; show it to the owner before running) |
 | 16 | **"I leveled this up"**: pick the levels reached; the app subtracts the materials from inventory and moves the plan's current levels forward | Closes step 4 of the loop; today both are edited by hand. | M | none |
+| 28 | **Guest access**: inventory, dashboard and optimizer without an account; signing in keeps what was entered | Today guests can only plan, so they never see the runs-and-days result. | M | guest inventory storage (migration; show it to the owner first) |
+| 29 | **A useful advisor**. (a) "Ways to finish sooner": the app recalculates plans with small changes (a skill at 8 instead of 10, one plan first) and shows the runs and days saved; no AI, open to guests. (b) "Ask about your plan": typed or suggested questions; the AI picks the calculation, the app does the maths, the AI explains it. No team or damage advice. Start at 10 questions a day per user, and count every model call in the overall cap | The summary only rewords numbers already on the page. | L | 20 test questions to choose the model; the open question in section 1; privacy page update |
+| 30 | **Public polish**: home page with a real example result, terms page, automatic guest data cleanup, error alerts, basic usage counts, license check | Safe to leave running, clear to a portfolio visitor. | M | error alerts may need a gem or outside service (ask first) |
 | 23 | **More accurate optimizer** (shipped, `FarmingRoute`): count crafting of the lower tiers farmed in the same runs, and the Shell Credit and EXP that boss, weekly and forgery runs also give, then add simulation runs only for what is left. Cards still target one material and show what else the runs give | A full Resonator at SOL3 phase 7 is estimated to drop from 17,240 to about 5,300 Waveplates. | M | side drops from the community spreadsheet (owner has it) |
 | 24 | **Player drop data**: share the drops from "Log a run" (item 7) anonymously to improve the rates. Ask for every run in a session, hold outliers for approval, weight by run count together with the spreadsheet, show the sample size | Rates improve with use. | L | new table and a privacy policy update, both shown to the owner first |
 | 25 | **Unopened choice chests**: enter how many material choice chests you hold and let the optimizer spend them on the costliest materials | Players cover rare tiers this way, so totals read high without it. | M | chest types and contents |
@@ -145,6 +149,12 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 - [ ] `SynthesisService` raises on a material id that no longer exists, and ignores owned EXP items when a need is above rarity 2. The planner produces neither today. Found 2026-12-29.
 - [ ] Unique indexes on the material map tables and `weapon_type_materials` (migration; show it to the owner before running).
 - [ ] Before the next big patch: game data in YAML, direct forgery links instead of `region`, and stored game ids.
+
+## Inventory saves
+
+- [ ] A Quick entry page opened before a level-up saves its old numbers over the new ones, because it posts every field. Save only the fields that were edited. Worth doing before "Log a run", which changes the inventory in the same way.
+- [ ] Level up locks inventory rows by id, while quick entry and import write in form or file order, so two saves at the same instant could make one fail (nothing is lost). Use one order everywhere.
+- [ ] Confirming a level-up for a plan that was already removed in another tab gives a 404 inside the dialog instead of a message.
 
 ## Verification workflow follow-ups
 

@@ -13,6 +13,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | Dashboard | `/app` | `dashboards_controller` | `test/controllers/dashboards_controller_test.rb` | `test/system/onboarding_test.rb` |
 | Planner (create, edit, delete, move) | `/app/planner/*` | `plans_controller` | `test/controllers/plans_controller_test.rb`, `test/forms/`, `test/services/` | `test/system/user_journey_test.rb` |
 | Plan priority breakdown | planner and optimizer views | `plans_controller` | `test/controllers/plan_priority_controller_test.rb` | - |
+| "I leveled this up" | `/app/planner/:id/level-up` | `plan_level_ups_controller` | `test/controllers/plan_level_ups_controller_test.rb`, `test/services/plan_level_up_test.rb`, `test/services/inventory_deduction_test.rb` | `test/system/level_up_test.rb` |
 | Plan sharing (owner) | `/app/planner/:id/share` | `plan_shares_controller` | `test/controllers/plan_shares_controller_test.rb` | - |
 | Shared plan (public link) | `/p/:token` | `shared_plans_controller` | `test/controllers/shared_plans_controller_test.rb` | - |
 | Inventory list and edit | `/app/inventory/*` | `inventory_items_controller` | `test/controllers/inventory_items_controller_test.rb` | `test/system/inventory_filter_test.rb` |

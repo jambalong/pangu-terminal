@@ -28,6 +28,7 @@ Rails.application.routes.draw do
 
     resources :plans, path: "planner" do
       resource :share, only: [ :show, :create, :destroy ], controller: "plan_shares"
+      resource :level_up, only: [ :show, :create ], path: "level-up", controller: "plan_level_ups"
       member do
         get :confirm_delete
         patch :move
