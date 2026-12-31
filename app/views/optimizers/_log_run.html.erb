@@ -1,0 +1,17 @@
+<%# locals: (results:) %>
+<% places = log_run_places(results) %>
+<% if places.any? %>
+  <section class="log-run" aria-labelledby="log-run-title">
+    <h2 class="optimizer-results-title" id="log-run-title">&gt; LOG_A_RUN</h2>
+    <p class="optimizer-order-note">Farmed something? Add what it dropped to your inventory.</p>
+    <%= form_with url: new_inventory_run_path, method: :get, data: { turbo_frame: "modal" } do %>
+      <div class="log-run-form">
+        <%= label_tag :log_run_place, "Place" %>
+        <%= select_tag :place, options_for_select(places), id: "log_run_place", required: true, class: "optimizer-bank-input" %>
+        <%= label_tag :log_run_runs, "Runs" %>
+        <%= number_field_tag :runs, 1, id: "log_run_runs", min: 1, max: RunLog::MAX_RUNS, step: 1, required: true, class: "optimizer-bank-input" %>
+        <%= submit_tag "See average drops", name: nil, class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

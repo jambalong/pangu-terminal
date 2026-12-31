@@ -5,7 +5,7 @@
 [![CI](https://github.com/jambalong/pangu-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/jambalong/pangu-terminal/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/github/jambalong/pangu-terminal/graph/badge.svg?token=TJPEEN49A6)](https://codecov.io/github/jambalong/pangu-terminal)
 
-**Status:** planning, inventory tracking, leveling up, synthesis detection, Waveplate optimizer, LLM farming advisor, and a REST API. Everything except the advisor and the API works without an account.
+**Status:** planning, inventory tracking, logging runs, leveling up, synthesis detection, Waveplate optimizer, LLM farming advisor, and a REST API. Everything except the advisor and the API works without an account.
 
 Live at [panguterminal.ambalong.dev](https://panguterminal.ambalong.dev)
 
@@ -198,6 +198,7 @@ The Waveplate Optimizer:
 - Falls back to the highest available phase data when no drop rate row exists for the user's current SOL3 phase
 - Ranks farming source types by how many deficit materials each covers (Farming Priority)
 - Includes a toggle to show or hide materials with no farmable Waveplate source
+- Logs a run: fills in the average drops of a farmed place, lets the player correct them, and adds them to the inventory
 
 **Technical Highlights:**
 ```ruby
@@ -375,5 +376,5 @@ The production version of this application is deployed via **Docker** to **Rende
 
 ---
 
-**Last Updated:** October 2026
-**Version:** 2.4.0
+**Last Updated:** December 2026
+**Version:** 2.5.0

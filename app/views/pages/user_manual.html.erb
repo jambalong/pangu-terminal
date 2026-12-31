@@ -41,6 +41,7 @@
       <li class="nav-sub"><a href="#import-export">Import and Export</a></li>
       <li><a href="#reconciliation">Reconciliation View</a></li>
       <li><a href="#optimizer">Waveplate Optimizer</a></li>
+      <li class="nav-sub"><a href="#log-a-run">Logging a Run</a></li>
       <li><a href="#farming-advisor">Farming Advisor</a></li>
 
       <li class="nav-section-head">Developer</li>
@@ -55,7 +56,7 @@
 <main class="manual-main">
 
   <header class="manual-doc-header">
-    <div class="manual-version-tag">v2.4.0</div>
+    <div class="manual-version-tag">v2.5.0</div>
     <h1><span>Pangu Terminal</span><br>User Manual</h1>
     <p class="manual-subtitle">A resource optimization tool for Wuthering Waves. Track material requirements, reconcile inventory against plans, and get farming recommendations.</p>
     <p class="manual-subtitle">All in one place!</p>
@@ -169,7 +170,7 @@
     <p>On the Planner, each plan shows its rank (#1 is farmed first) and has up and down arrows to move it. New plans go to the end. When you optimize two or more plans, the Optimizer lists them in this order with the extra farming each one adds and how long everything up to it takes, and the Farming Advisor favors materials the earlier plans need.</p>
 
     <h3 id="quick-entry">Quick entry</h3>
-    <p>Open <strong>Quick entry</strong> from the Inventory page (or from the checklist on your dashboard) to type your quantities in one go. It lists the materials your plans need and how many they need; press <kbd>Enter</kbd> or the down arrow to move to the next one, <kbd>Shift</kbd>+<kbd>Enter</kbd> or the up arrow to go back, and <strong>Save changes</strong> when done. Numbers like <code>1,200</code> and <code>25k</code> work. If an entry is not a number, nothing is saved and the entries to fix are listed. <strong>Show every material</strong> lists the full catalogue.</p>
+    <p>Open <strong>Quick entry</strong> from the Inventory page (or from the checklist on your dashboard) to type your quantities in one go. It lists the materials your plans need and how many they need; press <kbd>Enter</kbd> or the down arrow to move to the next one, <kbd>Shift</kbd>+<kbd>Enter</kbd> or the up arrow to go back, and <strong>Save changes</strong> when done. Numbers like <code>1,200</code> and <code>25k</code> work. If an entry is not a number, nothing is saved and the entries to fix are listed. <strong>Show every material</strong> lists the full catalogue. Only the fields you change are saved, and you are told if one of those numbers changed somewhere else since you opened the page.</p>
 
     <h3 id="import-export">Import and export</h3>
     <p>Use <strong>Export CSV</strong> or <strong>Export JSON</strong> at the top of the Inventory page to download everything you have recorded, one line per material. Edit the quantities in a spreadsheet or text editor, then use <strong>Import</strong> to upload the file (or paste its contents). Materials are matched by their key or name, only quantities change, and anything the file does not mention is left alone. Rows that cannot be used, such as an unknown material or a quantity that is not a whole number, are skipped and listed so you can fix them. The JSON uses the same shape as the API's inventory.</p>
@@ -226,6 +227,9 @@
 
     <h3>How Runs Are Counted</h3>
     <p>Boss, Weekly and Forgery runs are counted first. Forgery materials of one set drop together, so the set has one run count, and lower tiers you farm or already own are crafted 3:1 into higher ones. Those runs also give Shell Credit and EXP, so Simulation runs are added only for what is still missing. Material choice chests are not counted: add what you get from them to your inventory.</p>
+
+    <h3 id="log-a-run">Logging a run</h3>
+    <p>After you farm, find <strong>Log a run</strong> under the optimizer results. Choose the place and the number of runs (up to 50), then press <strong>See average drops</strong>. Change each number to what you actually got and press the button that adds them; it names the number of runs, for example <strong>Add 3 runs to inventory</strong>. A Simulation run gives one reward, so choose which one. The averages do not include events that double drops, your Waveplate number is not lowered, and there is no undo.</p>
 
     <h3>Material Breakdown</h3>
     <p>Each material card shows the deficit quantity in red, estimated runs, Waveplate cost, what the runs also give, and the specific location chips where the material drops. <strong>No extra runs</strong> means crafting or your other runs already cover it. Materials with no Waveplate source (open-world materials and quest rewards) and materials that don't drop at your SOL3 phase yet are left out of the totals and hidden unless you toggle <strong>Show materials with no farmable source</strong>.</p>

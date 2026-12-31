@@ -1,0 +1,11 @@
+<%= render layout: "shared/modal", locals: { content_class: "level-up" } do %>
+  <div class="level-up-body custom-scrollbar">
+    <h2 class="modal-title">This plan is not in your planner</h2>
+    <div class="error-container" role="alert">
+      It may have been finished or removed already, for example in another tab. Nothing was changed just now.
+    </div>
+    <div class="level-up-actions">
+      <%= link_to "Reload the planner", plans_path, data: { turbo_frame: "_top" }, class: "btn level-up-primary" %>
+    </div>
+  </div>
+<% end %>

@@ -19,8 +19,17 @@ class GuestDataPruner < ApplicationService
     plans, items = guests.map { |rows| active.reduce(rows) { |scope, tokens| scope.where.not(guest_token: tokens) } }
 
     ApplicationRecord.transaction(isolation: (:repeatable_read if ApplicationRecord.connection.open_transactions.zero?)) do
-      counts = @apply ? [ items, plans ].map(&:delete_all).reverse : [ plans.count, items.count ]
+      counts = @apply ? delete(plans, items) : [ plans.count, items.count ]
       { plans: counts[0], items: counts[1], deleted: @apply }
     end
+  end
+
+  private
+
+  # Locks the inventory rows in the order saves use (material, within one guest), so
+  # the two wait for each other instead of deadlocking. Returns [ plans, items ] deleted.
+  def delete(plans, items)
+    items.order(:guest_token, :material_id).lock.pluck(:id)
+    [ items, plans ].map(&:delete_all).reverse
   end
 end

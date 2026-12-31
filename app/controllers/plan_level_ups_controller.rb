@@ -1,7 +1,11 @@
 # "I leveled this up": choose the levels reached, preview what it spends, confirm.
 # Plans are looked up through the owner's own list, so someone else's plan is a 404.
+# A plan that is gone (or deleted while being confirmed) answers with the same 404
+# dialog, so the answer says nothing about other people's plans.
 class PlanLevelUpsController < ApplicationController
   include PlanLoading
+
+  rescue_from ActiveRecord::RecordNotFound, with: :render_gone
 
   before_action :set_guest_token
   before_action :set_plan
@@ -45,10 +49,14 @@ class PlanLevelUpsController < ApplicationController
     raw.is_a?(ActionController::Parameters) ? raw.permit(*PlanLevelUp::FIELDS).to_h : {}
   end
 
-  def render_dialog(status)
+  def render_dialog(status, template: :show)
     options = { formats: [ :html ], status: status }
     options[:layout] = false if turbo_frame_request?
-    render :show, **options
+    render template, **options
+  end
+
+  def render_gone
+    render_dialog(:not_found, template: :gone)
   end
 
   def finish(message)

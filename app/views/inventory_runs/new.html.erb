@@ -1,0 +1,26 @@
+<%= render layout: "shared/modal", locals: { content_class: "level-up" } do %>
+  <div class="level-up-body custom-scrollbar">
+    <h2 class="modal-title">Log a run<%= ": #{@log.name}" if @log.name %></h2>
+
+    <% case @log.problem %>
+    <% when :unknown_place %>
+      <div class="error-container" role="alert">That place is not available. Choose one from the optimizer results.</div>
+    <% when :no_phase %>
+      <p class="level-up-intro">
+        Set your SOL3 phase first. It decides what a run drops.
+        <%= link_to "Go to the Dashboard", authenticated_root_path, class: "optimizer-gate-link", data: { turbo_frame: "_top" } %>
+      </p>
+    <% when :no_drops %>
+      <p class="level-up-intro">
+        We have no drops for <%= @log.name %> at SOL3 phase <%= current_player.sol3_phase %>. You can still type what you got in
+        <%= link_to "Quick entry", inventory_quick_entry_path, class: "optimizer-gate-link", data: { turbo_frame: "_top" } %>.
+      </p>
+    <% when :bad_runs %>
+      <div class="error-container" role="alert"><%= @log.errors.to_sentence %></div>
+      <%= render "runs_form", log: @log %>
+    <% else %>
+      <%= render "runs_form", log: @log %>
+      <%= render "drops_form", log: @log, notice: @notice, token: @token || @log.token %>
+    <% end %>
+  </div>
+<% end %>

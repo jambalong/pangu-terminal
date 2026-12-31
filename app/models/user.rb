@@ -66,7 +66,7 @@ class User < ApplicationRecord
   # row until a quantity is saved; a missing row means 0. Existing rows are never changed.
   def add_missing_inventory_items
     now = Time.current
-    rows = Material.where.not(id: inventory_items.select(:material_id)).ids.map do |material_id|
+    rows = Material.where.not(id: inventory_items.select(:material_id)).order(:id).ids.map do |material_id|
       { user_id: id, material_id: material_id, quantity: 0, created_at: now, updated_at: now }
     end
 

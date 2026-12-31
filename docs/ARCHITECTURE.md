@@ -60,6 +60,7 @@ Complex calculations live in services, not controllers or models:
 - **FarmingRoute:** The optimizer's run counts: crafting within a forgery set, side drops of boss, weekly and forgery runs, then simulations for the rest
 - **DropRateService:** Waveplate cost and run estimation for one material on its own (the API's waveplate summary)
 - **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material
+- **RunLog:** The average drops of a number of runs, and adding the corrected numbers to the inventory
 - **FarmingPriorityService:** Ranks farming source types by material breadth and waveplate efficiency
 - **FarmingAdvisorService:** Injects optimizer context into a structured prompt and returns a plain-English farming recommendation
 - **LlmClient:** Thin wrapper around RubyLLM with a timeout and graceful fallback (`FALLBACK_MESSAGE`, `fallback?`) on any error
@@ -107,11 +108,11 @@ def must_have_owner
 end
 ```
 
-A visitor can use the whole loop (plan, inventory, optimizer, level up) before deciding to sign in.
+A visitor can use the whole loop (plan, inventory, optimizer, log a run, level up) before deciding to sign in.
 
 `Guest` refuses a blank or malformed token, because a blank one would match every account's rows. On sign-in `GuestDataClaim` moves plans (except subjects the account already plans), fills an unset SOL3 phase, and moves the inventory only into an account that has none: two inventories cannot be added up safely, so an account's own numbers always win and the user is told.
 
-Cleanup: `GuestDataPruner` deletes a guest's plans and inventory together once neither changed for 90 days. A visit counts, because `CurrentPlayer#note_visit` touches the rows at most once a day. The free host has no scheduler, so the first page view of each day enqueues `GuestDataCleanupJob` (production only, `config.x.guest_cleanup`; one process wins through a `Rails.cache` key). It runs after the action, and any page view with a guest cookie counts as a visit, so a returning guest is marked as seen first. It starts on 2027-04-15 (`STARTS_ON`), once visits have been counted for more than 90 days. If the move at sign-in fails, the person is still signed in and the guest cookie stays, so the next sign-in tries again. Rows that belong to an account are never touched.
+Cleanup: `GuestDataPruner` deletes a guest's plans and inventory together once neither changed for 90 days. A visit counts, because `CurrentPlayer#note_visit` touches the rows at most once a day. The free host has no scheduler, so the first page view of each day enqueues `GuestDataCleanupJob` (production only, `config.x.guest_cleanup`; one process wins through a `Rails.cache` key). It runs after the action, and any page view with a guest cookie counts as a visit, so a returning guest is marked as seen first. It starts on 2027-04-15 (`STARTS_ON`), once visits have been counted for more than 90 days. If the move at sign-in fails, the person is still signed in and the guest cookie stays, so the next sign-in tries again. Rows that belong to an account are never touched. Deleting runs in one repeatable read transaction, so a visit or save during the cleanup cancels it.
 
 One plan per subject is enforced by a validation scoped to `user_id` for signed-in users and to `guest_token` for guests. Scoping guests by `user_id` alone would not work: every guest has a nil `user_id`, so one guest's plan would block all other guests from planning the same subject. The unique database index only covers `user_id` rows (Postgres treats NULLs as distinct), so guest uniqueness relies on the validation.
 
@@ -189,7 +190,13 @@ If a plan exists but belongs to another user, the scoped query raises `RecordNot
 
 ## Leveling up a plan
 
-"I leveled this up" (`PlanLevelUpsController`, `PlanLevelUp`) runs the planner from the current levels to the reached ones, passes that cost to `InventoryDeduction`, and stores the plan again with the reached levels as its start. The preview carries a token over the plan and the quantities it showed. Confirming locks the plan and inventory rows, recomputes, and refuses a token that no longer matches, so a double submit, or a confirm after the plan or those quantities changed, is refused. It does not protect the other order: a Quick entry page opened before a level-up still saves its old numbers over the new ones. A finished plan is deleted, because a plan with nothing to do is not valid for the planner.
+"I leveled this up" (`PlanLevelUpsController`, `PlanLevelUp`) runs the planner from the current levels to the reached ones, passes that cost to `InventoryDeduction`, and stores the plan again with the reached levels as its start. The preview carries a token over the plan and the quantities it showed. Confirming locks the plan and every material in the inventory (so a row a save is still adding is seen), recomputes, and refuses a token that no longer matches, so a double submit, or a confirm after the plan or those quantities changed, is refused. A plan that is gone answers with a 404 dialog, the same as another person's plan. A finished plan is deleted, because a plan with nothing to do is not valid for the planner.
+
+## Logging a run
+
+"Log a run" (`InventoryRunsController`, `RunLog`) is under the optimizer results. A place is a source id, or `<id>-credit`, `<id>-resonator_exp` or `<id>-weapon_exp` for a simulation, because a run there gives only the reward chosen. The preview shows `DropRate.averages` at the player's SOL3 phase times the runs (1 to 50), rounded once per material, half up; every number can be corrected. An EXP simulation also lists Shell Credit at 0, since no rate for it is known. Confirming locks the listed rows and adds to what they hold then. The preview's token covers the place and the owned quantities shown, so a repeat, or a confirm after those changed, adds nothing. A bad entry sends the same token back, so correcting a typo on an old form cannot add the runs twice. Runs themselves are not stored, and the Waveplate bank is not changed.
+
+**Inventory row order.** Every writer locks and writes inventory rows in ascending `material_id` (`InventoryOwner`), so two saves at the same moment wait for each other instead of deadlocking. `lock_inventory` creates a missing row at 0, because a row that does not exist cannot be locked; a refused run or level-up rolls those rows back. `GuestDataClaim` (guest, then account) and `PlanLevelUp` lock every material before deciding anything. `Guest#touch` updates the existing rows under an ordered lock, and `GuestDataPruner` locks by guest and material before deleting.
 
 ## Plan priority
 
@@ -197,7 +204,7 @@ If a plan exists but belongs to another user, the scoped query raises `RecordNot
 
 ## Quick entry
 
-`InventoryQuickEntryList` builds the page (the materials the user's plans need, or all of them when there are no plans or `?all=1`, grouped by category in game order, with owned and needed totals); `InventoryBulkUpdater` saves the form all-or-nothing (blank means zero, `QuantityParser` accepts `1,200` and `25k`, the first bad entry set is returned with messages and nothing is written). `quick_entry_controller.js` moves focus with Enter, Shift+Enter and the arrow keys and saves with Ctrl/Cmd+Enter. Only known material ids are read from the params.
+`InventoryQuickEntryList` builds the page (the materials the user's plans need, or all of them when there are no plans or `?all=1`, grouped by category in game order, with owned and needed totals); `InventoryBulkUpdater` saves the form all-or-nothing (blank means zero, `QuantityParser` accepts `1,200` and `25k`, the first bad entry set is returned with messages and nothing is written). Each field also posts the value it was shown with: a field still equal to it is not saved, and if an edited field's number changed elsewhere meanwhile, nothing is saved and the current number is shown; saving again goes through. `quick_entry_controller.js` moves focus with Enter, Shift+Enter and the arrow keys and saves with Ctrl/Cmd+Enter. Only known material ids are read from the params.
 
 ## Turbo frames
 

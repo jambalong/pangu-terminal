@@ -52,6 +52,24 @@ module OptimizersHelper
     notes
   end
 
+  # [ label, place key ] for every place in the results, those with runs left first.
+  def log_run_places(results)
+    places = results.values.flat_map do |data|
+      data[:sources].map do |name, source|
+        type = data[:material].material_type
+        { key: RunLog.place_key(source_id: source[:id], source_type: source[:source_type], material_type: type),
+          name: RunLog.place_name(name, source[:source_type], type),
+          runs: source[:estimated_runs] }
+      end
+    end
+    places = places.group_by { |place| place[:key] }.values.map { |same| same.max_by { |place| place[:runs] } }
+
+    places.partition { |place| place[:runs].positive? }.flatten(1).map do |place|
+      left = " (about #{number_with_delimiter(place[:runs])} #{"run".pluralize(place[:runs])} left)" if place[:runs].positive?
+      [ "#{place[:name]}#{left}", place[:key] ]
+    end
+  end
+
   # Why a needed material has no farming source on its card.
   def no_source_label(material)
     return "Open-world only" if material.material_type.in?(%w[flower enemy_drop])

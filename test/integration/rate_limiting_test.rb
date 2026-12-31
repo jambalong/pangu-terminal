@@ -87,6 +87,17 @@ class RateLimitingTest < ActionDispatch::IntegrationTest
     assert_response :redirect
   end
 
+  test "a guest logging runs counts toward the 300 inventory saves an hour" do
+    save = -> { post inventory_runs_path, params: {} }
+    150.times { save.call }
+    travel 6.minutes # past the general limit's window, still in the same hour
+    150.times { save.call }
+    assert_response :not_found
+    travel 6.minutes
+    save.call
+    assert_response :too_many_requests
+  end
+
   test "returns 429 after exceeding the OAuth throttle" do
     21.times { get "/users/auth/unknown" }
 

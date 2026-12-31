@@ -145,12 +145,7 @@ class FarmingRoute < ApplicationService
   end
 
   def all_rates
-    @all_rates ||= DropRate.where(source_id: @deficits.keys.flat_map { |material| material.sources.map(&:id) }.uniq)
-      .where(sol3_phase: ..@sol3_phase).group_by { |rate| [ rate.source_id, rate.material_type ] }
-      .transform_values do |rows|
-        newest = rows.map(&:sol3_phase).max
-        rows.select { |rate| rate.sol3_phase == newest }.to_h { |rate| [ rate.rarity, rate.avg_quantity ] }
-      end
+    @all_rates ||= DropRate.averages(@deficits.keys.flat_map { |material| material.sources.map(&:id) }.uniq, @sol3_phase)
   end
 
   def forgery_sets

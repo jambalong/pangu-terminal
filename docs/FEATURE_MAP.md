@@ -20,6 +20,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | Plan sharing (owner) | `/app/planner/:id/share` | `plan_shares_controller` | `test/controllers/plan_shares_controller_test.rb` | - |
 | Shared plan (public link) | `/p/:token` | `shared_plans_controller` | `test/controllers/shared_plans_controller_test.rb` | - |
 | Inventory list and edit | `/app/inventory/*` | `inventory_items_controller` | `test/controllers/inventory_items_controller_test.rb` | `test/system/inventory_filter_test.rb` |
+| Log a run | `/app/inventory/runs`, `/app/inventory/runs/new` | `inventory_runs_controller` | `test/controllers/inventory_runs_controller_test.rb`, `test/services/run_log_test.rb` | `test/system/log_run_test.rb` |
 | Inventory quick entry | `/app/inventory/quick` | `inventory_quick_entries_controller` | `test/controllers/inventory_quick_entries_controller_test.rb` | `test/system/accessibility_test.rb` (quick entry test) |
 | Inventory export | `/app/inventory/export` | `inventory_exports_controller` | `test/controllers/inventory_exports_controller_test.rb` | - |
 | Inventory import | `/app/inventory/import` | `inventory_imports_controller` | `test/controllers/inventory_imports_controller_test.rb` | - |

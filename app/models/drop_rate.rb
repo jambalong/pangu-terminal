@@ -9,4 +9,15 @@ class DropRate < ApplicationRecord
   validates :rarity, presence: true, numericality: { only_integer: true, in: 1..5 }
   validates :avg_quantity, presence: true, numericality: { greater_than: 0 }
   validates :source_id, uniqueness: { scope: [ :sol3_phase, :rarity, :material_type ] }
+
+  # { [ source_id, material_type ] => { rarity => average per run } }, at the newest
+  # phase with data up to the player's.
+  def self.averages(source_ids, sol3_phase)
+    where(source_id: source_ids, sol3_phase: ..sol3_phase)
+      .group_by { |rate| [ rate.source_id, rate.material_type ] }
+      .transform_values do |rows|
+        newest = rows.map(&:sol3_phase).max
+        rows.select { |rate| rate.sol3_phase == newest }.to_h { |rate| [ rate.rarity, rate.avg_quantity ] }
+      end
+  end
 end

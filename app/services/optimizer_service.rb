@@ -45,7 +45,7 @@ class OptimizerService < ApplicationService
       extras: stop.extras,
       from_other_runs: (stop.bonus / [ material.exp_value, 1 ].max).floor,
       sources: sources.to_h do |source|
-        [ source.name, { estimated_runs: stop.runs, waveplate_cost: stop.waveplates,
+        [ source.name, { id: source.id, estimated_runs: stop.runs, waveplate_cost: stop.waveplates,
                          waveplate_cost_per_run: source.waveplate_cost, source_type: source.source_type } ]
       end
     }

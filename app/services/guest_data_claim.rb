@@ -12,7 +12,10 @@ class GuestDataClaim < ApplicationService
   end
 
   def call
-    @user.with_lock do
+    # A plain row lock also blocks the foreign key check of a save that adds a row for
+    # this account while that save holds rows the claim needs, so they would deadlock.
+    # Two claims still exclude each other.
+    @user.with_lock("FOR NO KEY UPDATE") do
       claim_plans
       @user.update!(sol3_phase: @guest.sol3_phase) if @user.sol3_phase.nil? && @guest.sol3_phase
       { inventory: claim_inventory }
@@ -33,10 +36,15 @@ class GuestDataClaim < ApplicationService
     end
   end
 
+  # Every material is locked, the guest's and then the account's, before anything is
+  # decided: a lock on the rows that exist would miss one that a save is adding.
   def claim_inventory
-    quantities = @guest.inventory_items.where("quantity > 0").pluck(:material_id, :quantity).to_h
+    ids = Material.ids
+    quantities = @guest.lock_inventory(ids).select { |_material_id, quantity| quantity.positive? }
+    account = @user.lock_inventory(ids)
+
     result = if quantities.empty? then :none
-    elsif @user.owns_anything? then :kept_account
+    elsif account.values.any?(&:positive?) then :kept_account
     else
       @user.save_inventory(quantities)
       :moved

@@ -106,11 +106,18 @@ class PlanLevelUp
 
   def apply!(preview_token)
     plan.with_lock do
-      fresh = self.class.new(plan: plan, user: @user, reached: @raw)
-      fresh.send(:lock_inventory)
-      next :stale unless fresh.valid? && ActiveSupport::SecurityUtils.secure_compare(fresh.token, preview_token.to_s)
+      result = :stale
+      # Its own savepoint, so a refusal also removes the rows that locking created.
+      InventoryItem.transaction(requires_new: true) do
+        fresh = self.class.new(plan: plan, user: @user, reached: @raw)
+        fresh.send(:lock_inventory)
+        unless fresh.valid? && ActiveSupport::SecurityUtils.secure_compare(fresh.token, preview_token.to_s)
+          raise ActiveRecord::Rollback
+        end
 
-      fresh.send(:save!)
+        result = fresh.send(:save!)
+      end
+      result
     end
   end
 
@@ -176,9 +183,10 @@ class PlanLevelUp
     @owned ||= @user.inventory_items.pluck(:material_id, :quantity).to_h
   end
 
-  # Holds the rows until the transaction ends, so an edit saved at the same moment waits.
+  # Holds every material until the transaction ends, so an edit saved at the same
+  # moment waits, including one that adds a row.
   def lock_inventory
-    @owned = @user.inventory_items.order(:id).lock.pluck(:material_id, :quantity).to_h
+    @owned = @user.lock_inventory(Material.ids)
   end
 
   def save!

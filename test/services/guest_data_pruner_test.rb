@@ -24,6 +24,21 @@ class GuestDataPrunerTest < ActiveSupport::TestCase
     assert InventoryItem.exists?(item.id)
   end
 
+  test "only applying locks the rows, by guest and material" do
+    item_for(120.days, guest_token: "old-guest")
+    statements = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |event| statements << event.payload[:sql] }
+
+    GuestDataPruner.call
+    assert_empty statements.grep(/FOR UPDATE/)
+
+    GuestDataPruner.call(apply: true)
+    assert_match(/ORDER BY "inventory_items"\."guest_token" ASC, "inventory_items"\."material_id" ASC FOR UPDATE/,
+      statements.grep(/FOR UPDATE/).sole)
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+  end
+
   test "applying deletes old guest data and never an account's" do
     old = [ plan_for(120.days, guest_token: "old-guest"), item_for(120.days, guest_token: "old-guest") ]
     kept = [ plan_for(400.days, user: @user), item_for(400.days, user: @user), plan_for(5.days, guest_token: "new-guest") ]

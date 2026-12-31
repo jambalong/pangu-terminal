@@ -29,6 +29,11 @@ class Guest
 
   # Marks the data as still in use, so the cleanup keeps it.
   def touch
-    [ plans, inventory_items ].each { |scope| scope.update_all(updated_at: Time.current) }
+    plans.update_all(updated_at: Time.current)
+
+    InventoryItem.transaction do
+      lock_whole_inventory # update_all alone locks in no fixed order
+      inventory_items.update_all(updated_at: Time.current)
+    end
   end
 end
