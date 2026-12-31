@@ -103,6 +103,102 @@ class InventoryQuickEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 4, other.inventory_items.find_by(material: @shell).quantity
   end
 
+  # What a browser would post: every quantity and hidden shown value on the page.
+  def form_values
+    %w[quantities shown].to_h do |name|
+      fields = css_select("input[name^='#{name}[']").to_h { |input| [ input["name"][/\d+/], input["value"].to_s ] }
+      [ name.to_sym, fields ]
+    end
+  end
+
+  test "saving one material does not undo a change made since the page was opened" do
+    @user.save_inventory(@shell.id => 100)
+    get inventory_quick_entry_path
+    values = form_values
+    @user.save_inventory(@shell.id => 40)
+    values[:quantities][@core.id.to_s] = "3"
+
+    patch inventory_quick_entry_path, params: values
+
+    assert_equal "Saved 1 material.", flash[:notice]
+    assert_equal [ 40, 3 ], [ quantity_of(@shell), quantity_of(@core) ]
+  end
+
+  test "a conflict asks first and saving again goes through" do
+    @user.save_inventory(@shell.id => 100)
+    get inventory_quick_entry_path
+    values = form_values
+    @user.save_inventory(@shell.id => 40)
+    values[:quantities][@shell.id.to_s] = "110"
+
+    patch inventory_quick_entry_path, params: values
+
+    assert_response :unprocessable_content
+    assert_select ".quick-errors[role=alert]", text: /You have 40 now, not 100/
+    assert_select "input#quantity_#{@shell.id}[value='110']"
+    assert_select "input[type=hidden][name='shown[#{@shell.id}]'][value='40']"
+    assert_equal 40, quantity_of(@shell)
+
+    patch inventory_quick_entry_path, params: form_values
+
+    assert_redirected_to inventory_quick_entry_path
+    assert_equal 110, quantity_of(@shell)
+  end
+
+  test "after a bad entry an unedited field shows what is owned now" do
+    @user.save_inventory(@shell.id => 100)
+    get inventory_quick_entry_path
+    values = form_values
+    @user.save_inventory(@shell.id => 40)
+    values[:quantities][@core.id.to_s] = "plenty"
+
+    patch inventory_quick_entry_path, params: values
+
+    assert_select "input#quantity_#{@shell.id}[value='40']"
+    assert_select "input[name='shown[#{@shell.id}]'][value='40']"
+    assert_select "input#quantity_#{@core.id}[value='plenty']"
+  end
+
+  test "a conflict on a material no plan needs any more still shows its field" do
+    plan = Plan.create!(user: @user, subject: Weapon.find_by!(name: "Kumokiri"),
+                        plan_data: { "input" => {}, "output" => { @shell.id.to_s => 500 } })
+    other = Plan.create!(user: @user, subject: Weapon.find_by!(name: "Emerald of Genesis"),
+                         plan_data: { "input" => {}, "output" => { @core.id.to_s => 5 } })
+    get inventory_quick_entry_path
+    values = form_values
+    plan.destroy!
+    @user.save_inventory(@shell.id => 40)
+    values[:quantities][@shell.id.to_s] = "110"
+
+    patch inventory_quick_entry_path, params: values
+
+    assert_response :unprocessable_content
+    assert_select "input#quantity_#{@shell.id}[value='110']"
+    assert_select "input[name='shown[#{@shell.id}]'][value='40']"
+    assert other.persisted?
+  end
+
+  test "a guest gets the same protection, and a malformed shown param does not crash" do
+    sign_out @user
+    cookies[:guest_token] = "guest-quick"
+    guest = Guest.new(token: "guest-quick")
+    guest.save_inventory(@shell.id => 100)
+    get inventory_quick_entry_path
+    values = form_values
+    guest.save_inventory(@shell.id => 40)
+    values[:quantities][@shell.id.to_s] = "110"
+
+    patch inventory_quick_entry_path, params: values
+
+    assert_response :unprocessable_content
+    assert_equal [ 40 ], guest.inventory_items.where(material: @shell).pluck(:quantity)
+
+    patch inventory_quick_entry_path, params: { quantities: { @shell.id => "8" }, shown: "nope" }
+
+    assert_response :redirect
+    assert_equal [ 8 ], guest.inventory_items.where(material: @shell).pluck(:quantity)
+  end
+
   test "the inventory page and the onboarding card link to quick entry" do
     get inventory_items_path
     assert_select "nav[aria-label='Inventory data'] a[href$='/inventory/quick']", text: "Quick entry"

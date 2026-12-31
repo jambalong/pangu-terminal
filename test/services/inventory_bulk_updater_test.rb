@@ -58,6 +58,72 @@ class InventoryBulkUpdaterTest < ActiveSupport::TestCase
     assert_equal({}, result[:errors])
   end
 
+  def update_shown(quantities, shown) = InventoryBulkUpdater.call(user: @user, quantities: quantities, shown: shown)
+  def have(material, quantity) = @user.save_inventory(material.id => quantity)
+
+  test "a field left as shown is not saved over a newer number" do
+    have(@shell, 40)
+
+    result = update_shown({ @shell.id.to_s => "100" }, { @shell.id.to_s => "100" })
+
+    assert_equal [ 0, {} ], [ result[:updated], result[:errors] ]
+    assert_equal 40, quantity_of(@shell)
+  end
+
+  test "what was shown is compared as a number, not as text" do
+    have(@shell, 40)
+
+    update_shown({ @shell.id.to_s => "1,200" }, { @shell.id.to_s => "1200" })
+
+    assert_equal 40, quantity_of(@shell)
+  end
+
+  test "an edited field is saved when nothing changed meanwhile" do
+    have(@shell, 100)
+
+    update_shown({ @shell.id.to_s => "110" }, { @shell.id.to_s => "100" })
+
+    assert_equal 110, quantity_of(@shell)
+  end
+
+  test "a field edited here and changed elsewhere stops the whole save" do
+    have(@shell, 40)
+
+    result = update_shown({ @shell.id.to_s => "110", @core.id.to_s => "3" }, { @shell.id.to_s => "100", @core.id.to_s => "0" })
+
+    assert_equal "You have 40 now, not 100 as when you opened this page. Check your number, then save again.",
+      result[:errors][@shell.id]
+    assert_equal({ @shell.id => 40 }, result[:conflicts])
+    assert_equal 0, result[:updated]
+    assert_equal 40, quantity_of(@shell)
+    assert_nil quantity_of(@core)
+  end
+
+  test "typing the number that is owned now is not a conflict" do
+    have(@shell, 40)
+
+    result = update_shown({ @shell.id.to_s => "40" }, { @shell.id.to_s => "100" })
+
+    assert_equal [ 0, {} ], [ result[:updated], result[:errors] ]
+  end
+
+  test "clearing a field saves zero" do
+    have(@shell, 5)
+
+    update_shown({ @shell.id.to_s => "" }, { @shell.id.to_s => "5" })
+
+    assert_equal 0, quantity_of(@shell)
+  end
+
+  test "an unreadable shown value counts the field as edited" do
+    have(@shell, 40)
+
+    result = update_shown({ @shell.id.to_s => "7" }, { @shell.id.to_s => "nope" })
+
+    assert_equal [ 1, {} ], [ result[:updated], result[:errors] ]
+    assert_equal 7, quantity_of(@shell)
+  end
+
   test "only the given user's inventory changes" do
     other = User.create!(email: "bulk_other@example.com", password: "password123")
     other.inventory_item_for(@shell).update!(quantity: 4)

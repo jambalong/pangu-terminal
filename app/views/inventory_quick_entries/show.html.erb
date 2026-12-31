@@ -41,7 +41,8 @@
           <% group[:items].each do |item| %>
             <% material = item[:material] %>
             <% error = @errors && @errors[material.id] %>
-            <% typed = @values ? @values[material.id.to_s] : (item[:owned].positive? ? item[:owned] : nil) %>
+            <% id = material.id.to_s %>
+            <% typed = @values&.key?(id) ? @values[id] : (item[:owned].positive? ? item[:owned] : nil) %>
             <div class="quick-row <%= "has-error" if error %>">
               <label class="quick-name" for="quantity_<%= material.id %>">
                 <% if material.image_url.present? %>
@@ -52,6 +53,7 @@
               <% if item[:needed] %>
                 <span class="quick-needed" id="needed_<%= material.id %>">plans need <%= number_with_delimiter(item[:needed]) %></span>
               <% end %>
+              <%= hidden_field_tag "shown[#{id}]", @shown&.fetch(id, nil) || item[:owned], id: nil %>
               <%= text_field_tag "quantities[#{material.id}]", typed,
                     id: "quantity_#{material.id}",
                     class: "quick-input",
