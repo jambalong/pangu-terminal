@@ -2,6 +2,8 @@ module Api
   module V1
     class PlansController < Api::V1::BaseController
       LEVEL_PARAMS = (PlanForm.permitted_params - %i[id subject_type subject_id]).freeze
+      # Form-encoded requests can only send on/off as text.
+      NODE_TEXT = { "true" => 1, "false" => 0 }.freeze
 
       def index
         plans = @current_user.plans.includes(:subject)
@@ -77,9 +79,13 @@ module Api
       def level_param?(name)
         value = params[name]
         return true if value.nil? || (value.is_a?(String) && value.blank?)
-        return true if name.to_s.include?("_node_") && value.in?([ true, false ])
+        return true if node_param?(name) && value.in?([ true, false, *NODE_TEXT.keys ])
 
         whole_number(value).present?
+      end
+
+      def node_param?(name)
+        name.to_s.include?("_node_")
       end
 
       # PostgreSQL cannot compare text that has a null byte, so no name matches it.
@@ -90,7 +96,10 @@ module Api
       end
 
       def plan_params
-        params.permit(:subject_type, :subject_name, *LEVEL_PARAMS)
+        params.permit(:subject_type, :subject_name, *LEVEL_PARAMS).tap do |permitted|
+          # PlanForm's integer cast reads "true" as 0.
+          permitted.each_key { |name| permitted[name] = NODE_TEXT.fetch(permitted[name], permitted[name]) if node_param?(name) }
+        end
       end
     end
   end

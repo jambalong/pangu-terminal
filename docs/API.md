@@ -122,7 +122,7 @@ curl -X POST https://panguterminal.ambalong.dev/api/v1/plans \
 }
 ```
 
-Levels, ranks and skill levels must be whole numbers (`20` or `"20"`); Forte nodes take `1`/`0` or `true`/`false`. Leave a field out to use the default. An unknown `subject_type` or a value such as `"3abc"`, `20.5` or a list returns 422; a `subject_name` that does not exist returns 404.
+Levels, ranks and skill levels must be whole numbers (`20`, `"20"` or `"20.0"`; `sol3_phase` follows the same rule); Forte nodes take `1`/`0` or `true`/`false`, as values or as text. Leave a field out to use the default. An unknown `subject_type` or a value such as `"3abc"`, `20.5` or a list returns 422; a `subject_name` that does not exist returns 404.
 
 ---
 
@@ -429,4 +429,5 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 ## Known doc/code caveats
 
 - Responses for `POST /plans` accept the same parameters as the web `PlanForm` (`PlanForm.permitted_params`), except `id` and `subject_id`: the subject is named with `subject_name`.
+- A multipart body over Rack's limits (boundary too long, too many parts) sent to `POST /plans` is not answered with the JSON 400: `Rack::MethodOverride` reads it before any controller runs. `PATCH /profile` does answer 400.
 - If you change a response shape, update this file, the `test/controllers/api/` tests, and the README summary.

@@ -23,13 +23,10 @@ module Api
         return handle_unreadable_params unless readable_param_names?
 
         super
-      rescue ActionController::BadRequest
+      rescue ActionController::BadRequest, Rack::BadRequest # Rack's own: multipart limits
         handle_unreadable_params
       rescue ActionDispatch::Http::MimeNegotiation::InvalidType
-        # Not `render`: it reads the same header and fails again.
-        self.status = :not_acceptable
-        self.content_type = "application/json"
-        self.response_body = { error: "Invalid Content-Type or Accept header" }.to_json
+        write_error(:not_acceptable, "Invalid Content-Type or Accept header")
       end
 
       def authenticate_api_key!
@@ -55,7 +52,14 @@ module Api
       end
 
       def handle_unreadable_params
-        render json: { error: "Invalid request parameters" }, status: :bad_request
+        write_error(:bad_request, "Invalid request parameters")
+      end
+
+      # Not `render`: it reads the same header or body again and fails again.
+      def write_error(status, message)
+        self.status = status
+        self.content_type = "application/json"
+        self.response_body = { error: message }.to_json
       end
 
       # Rails checks the encoding of values but not of names, and then fails on them.
@@ -73,12 +77,12 @@ module Api
         end
       end
 
-      # 3, 3.0 and "3" are 3; anything that is not a whole number ("3abc", 3.5, true, a list) is nil.
+      # 3, 3.0, "3" and "3.0" are 3; anything that is not a whole number ("3abc", 3.5, true, a list) is nil.
       def whole_number(value)
         case value
         when Integer then value
         when Float then value.to_i if value.finite? && value == value.floor
-        when String then value.to_i if value.match?(/\A\s*[+-]?\d+\s*\z/)
+        when String then value.to_i if value.match?(/\A\s*[+-]?\d+(\.0+)?\s*\z/)
         end
       end
 

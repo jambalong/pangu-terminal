@@ -91,6 +91,62 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Forte nodes sent as the text true or false count the node's cost or not" do
+    [ true, false ].each do |as_form|
+      costs = %w[1 0 true false].to_h do |value|
+        params = RESONATOR.merge(basic_attack_node_1: value)
+        as_form ? post(api_v1_plans_path, params: params, headers: @headers) : post_plan(params)
+
+        assert_response :created, value
+        node = response.parsed_body.dig("configuration", "forte_node_upgrades", "basic_attack", "stat_bonus_tier_1")
+        requirements = response.parsed_body["requirements"]
+        Plan.where(user: @user).destroy_all
+        [ value, [ node, requirements ] ]
+      end
+
+      assert_equal costs["1"], costs["true"]
+      assert_equal costs["0"], costs["false"]
+      assert_not_equal costs["true"], costs["false"]
+    end
+  end
+
+  test "a level sent as true or false is a 422" do
+    %w[true false].each do |value|
+      post_plan RESONATOR.merge(target_level: value, basic_attack_target: value)
+
+      assert_equal [ 422, { "errors" => [ "target_level must be a whole number.", "basic_attack_target must be a whole number." ] } ], answer, value
+    end
+  end
+
+  test "a whole number written with a zero decimal still works" do
+    [ "20.0", " +20.00 " ].each do |value|
+      post_plan WEAPON.merge(target_level: value)
+
+      assert_response :created, value
+      assert_equal 20, response.parsed_body["configuration"]["target_level"]
+      Plan.where(user: @user).destroy_all
+    end
+    patch api_v1_profile_path, params: { sol3_phase: "3.0" }, headers: @headers
+    assert_equal [ 200, { "sol3_phase" => 3 } ], answer
+
+    [ "20.7", "20.01", "20abc", "20.", ".0", "20.0.0", "20.0abc" ].each do |value|
+      post_plan WEAPON.merge(target_level: value)
+
+      assert_equal [ 422, { "errors" => [ "target_level must be a whole number." ] } ], answer, value
+    end
+  end
+
+  # Only PATCH: on POST, Rack::MethodOverride reads the body before any controller does.
+  test "multipart bodies over Rack's limits are a 400 with a JSON body" do
+    long = "x" * 300
+    parts = 200.times.map { |i| "--x\r\nContent-Disposition: form-data; name=\"f#{i}\"; filename=\"f\"\r\n\r\na\r\n" }.join + "--x--\r\n"
+    { long => "--#{long}--\r\n", "x" => parts }.each do |boundary, body|
+      patch api_v1_profile_path, params: body, headers: @headers.merge("Content-Type" => "multipart/form-data; boundary=#{boundary}")
+
+      assert_unreadable
+    end
+  end
+
   test "form-encoded requests still work" do
     post api_v1_plans_path, params: WEAPON, headers: @headers
     assert_response :created
