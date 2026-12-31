@@ -8,7 +8,7 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | --- | --- |
 | **Resonator** | Playable character (`resonators`): `element`, `weapon_type`, `rarity` (4 or 5). Rover variants are named `Rover-<Element>` and use `RoverAscensionCost` instead of `ResonatorAscensionCost`. |
 | **Weapon** | `weapons`: `weapon_type` (Sword, Broadblade, Pistols, Gauntlets, Rectifier), `rarity`. |
-| **Ascension rank** | 0..6. Caps level: rank 0 -> 20, 1 -> 40, 2 -> 50, 3 -> 60, 4 -> 70, 5 -> 80, 6 -> 90 (`ASCENSION_LEVEL_CAPS` in `ResonatorAscensionPlanner`). |
+| **Ascension rank** | 0..6. Caps level: rank 0 -> 20, 1 -> 40, 2 -> 50, 3 -> 60, 4 -> 70, 5 -> 80, 6 -> 90 (`ASCENSION_LEVEL_CAPS` in `AscensionPlanner`). |
 | **Skills** | basic_attack, resonance_skill, forte_circuit, resonance_liberation, intro_skill (levels 1..10). |
 | **Forte nodes** | Two stat-bonus / inherent-skill nodes per skill (`<skill>_node_1/2`), costs in `forte_node_costs` keyed by `node_identifier`. |
 | **Material type** | Abstract kind (`credit`, `resonator_exp`, `weapon_exp`, `boss_drop`, `flower`, `enemy_drop`, `forgery_drop`, `weekly_boss_drop`). Cost tables speak in `(material_type, rarity)`; map tables resolve to a concrete material per Resonator/weapon. |

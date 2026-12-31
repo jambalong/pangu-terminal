@@ -56,6 +56,7 @@ The sections below were originally in the README.
 
 ## Service Objects for Business Logic
 Complex calculations live in services, not controllers or models:
+- **AscensionPlanner:** The steps both planners share: validation, EXP, ascension costs and material lookup
 - **ResonatorAscensionPlanner:** Character upgrade cost calculation
 - **WeaponAscensionPlanner:** Weapon upgrade cost calculation
 - **SynthesisService:** Inventory reconciliation, synthesis detection, and full chain coverage calculation
