@@ -73,6 +73,43 @@ class InventoryLockingTest < ActiveSupport::TestCase
     assert_equal({ material.id => 5 }, finish([ first, second ]).last)
   end
 
+  def run_log(owner) = RunLog.new(user: owner, place: Source.find_by!(name: "Garden of Salvation").id)
+
+  test "the same run confirmed twice at once is added once" do
+    owner = guest("twice")
+    token = run_log(owner).token
+    start = Queue.new
+
+    threads = Array.new(2) do
+      in_thread do
+        log = run_log(owner)
+        start.pop
+        log.apply!(token)
+      end
+    end
+    2.times { start << true }
+
+    assert_equal [ :added, :stale ], finish(threads).sort
+    assert_equal 6, owner.inventory_items.find_by!(material: Material.find_by!(name: "Inert Metallic Drip")).quantity
+  end
+
+  test "a run and another save at the same moment are both kept" do
+    owner = guest("both")
+    core = Material.find_by!(name: "Basic Energy Core")
+    token = run_log(owner).token
+    start = Queue.new
+
+    threads = [
+      in_thread { start.pop && run_log(owner).apply!(token) },
+      in_thread { start.pop && owner.save_inventory(core.id => 9) }
+    ]
+    2.times { start << true }
+
+    assert_equal :added, finish(threads).first
+    assert_equal 9, owner.inventory_items.find_by!(material: core).quantity
+    assert_equal 6, owner.inventory_items.find_by!(material: Material.find_by!(name: "Inert Metallic Drip")).quantity
+  end
+
   test "locking the whole inventory takes the rows in material order" do
     owner = guest("whole")
     owner.save_inventory(Material.ids.first(3).index_with(1))
