@@ -5,6 +5,19 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-31
+
+### Added
+- Optimizer: "Log a run". Choose the place you farmed and the number of runs (up to 50), see the average drops for your SOL3 phase, change them to what you got, and add them to your inventory. Works without an account. The averages do not include events that double drops, your Waveplate number is not lowered, and there is no undo.
+
+### Changed
+- Quick entry saves only the fields you edited. If one of them changed somewhere else since you opened the page, it shows the newer number and asks before saving.
+
+### Fixed
+- A Quick entry page left open could save its old numbers over a level-up made in the meantime.
+- Two inventory changes at the same moment could make one of them fail, or miss a material that was being added. This covers saving, leveling up, signing in with guest data and the guest cleanup.
+- Confirming a level-up for a plan that was already removed now shows a message in the dialog.
+
 ## [2.4.0] - 2026-12-30
 
 ### Added

@@ -22,7 +22,7 @@ Goal agreed with the owner on 2026-12-30: a complete product that can stay publi
 
 1. **"I leveled this up"** (item 16, shipped in 2.3.0).
 2. **Guest access** (item 28, shipped in 2.4.0).
-3. **"Log a run"** (item 7, v2.5.0).
+3. **"Log a run"** (item 7, shipped in 2.5.0).
 4. **A useful advisor** (item 29, v2.6.0): "Ways to finish sooner" and "Ask about your plan", which replace the current AI summary.
 5. **Complete API** (items 26 and 27, v2.7.0), including the optimizer and "Ways to finish sooner".
 6. **Redesign and CSS cleanup** (item 31, v2.8.0). After the features, so each screen is redesigned once.
@@ -94,7 +94,7 @@ Size: S under a day, M a few days, L a week or more. "Data" means it needs game 
 
 | # | Feature | Why it fits | Size | Needs |
 | --- | --- | --- | --- | --- |
-| 7 | **"Log a run"**: after farming a source, add the expected average drops to inventory in one click | Closes step 4 of the loop without retyping counts. | M | none |
+| 7 | **"Log a run"** (shipped, `RunLog`): after farming a source, see the average drops, correct them and add them to inventory | Closes step 4 of the loop without retyping counts. | M | none |
 | 8 | **Event multipliers**: manual toggle such as "2x forgery drops this week" that scales source drop rates | Events change the right answer; a manual toggle is cheap and honest. | S | none |
 | 9 | **This-week view**: weekly boss and challenge runs left, reset timers, what to run today. The time estimate already includes the weekly claim limit (it assumes none of this week's claims are used) | The advisor already prioritizes weekly content; make it a checklist. | M | reset times from the owner |
 | 10 | **Patch-day tooling** (shipped as the `game-update` skill, `game_data:check` and `game_data:download_images`; a single data file per patch is still open, see Part 2) | Keeps content updates minutes long, which protects the "stays current" promise. | M | none |
@@ -156,9 +156,10 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 
 ## Inventory saves
 
-- [ ] A Quick entry page opened before a level-up saves its old numbers over the new ones, because it posts every field. Save only the fields that were edited. Worth doing before "Log a run", which changes the inventory in the same way.
-- [ ] Level up locks inventory rows by id, while quick entry and import write in form or file order, so two saves at the same instant could make one fail (nothing is lost). Use one order everywhere.
-- [ ] Confirming a level-up for a plan that was already removed in another tab gives a 404 inside the dialog instead of a message.
+- [x] A Quick entry page opened before a level-up saves its old numbers over the new ones, because it posts every field. Save only the fields that were edited. Worth doing before "Log a run", which changes the inventory in the same way.
+- [x] Level up locks inventory rows by id, while quick entry and import write in form or file order, so two saves at the same instant could make one fail (nothing is lost). Use one order everywhere.
+- [x] Confirming a level-up for a plan that was already removed in another tab gives a 404 inside the dialog instead of a message.
+- [ ] The single-material edit dialog saves when it loses focus, so one left open during another change can write its old number. Quick entry already guards against this; use the same check. Found 2026-12-31.
 
 ## Verification workflow follow-ups
 
