@@ -62,6 +62,7 @@ Rails.application.routes.draw do
       end
 
       resources :inventory, only: [ :index ]
+      patch "inventory", to: "inventory#update"
       resources :materials, only: [ :index ]
       resources :subjects, only: [ :index ]
 
