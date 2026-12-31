@@ -11,7 +11,6 @@ class User < ApplicationRecord
   has_many :api_keys, dependent: :destroy
   has_many :plans, dependent: :destroy
   has_many :inventory_items, dependent: :destroy
-  has_many :materials, through: :inventory_items
 
   # The username shown in the navbar: lowercase, short enough to never need an
   # ellipsis. Only checked when it changes so older, longer names stay valid.

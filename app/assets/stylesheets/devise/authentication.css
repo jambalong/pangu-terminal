@@ -80,50 +80,6 @@
   color:  var(--ctp-text);
 }
 
-.checkbox-group {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.auth-checkbox {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  background-color: var(--ctp-crust);
-  border: 1px solid var(--ctp-surface1);
-  border-radius: 4px;
-  cursor: pointer;
-  position: relative;
-  transition: all 0.2s ease;
-}
-
-.auth-checkbox:checked {
-  background-color: var(--ctp-mauve);
-  border-color: var(--ctp-mauve);
-}
-
-/* The checkmark icon */
-.auth-checkbox:checked::after {
-  content: "✓";
-  position: absolute;
-  color: var(--ctp-base);
-  font-size: 0.9rem;
-  font-weight: bold;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.auth-label-inline {
-  font-size: 0.85rem;
-  color: var(--ctp-subtext0);
-  cursor: pointer;
-  user-select: none;
-}
-
 /* Shared Links Styling */
 .auth-links a {
   color: var(--ctp-mauve);
@@ -157,11 +113,6 @@
   font-size: 0.85rem;
   color: var(--ctp-blue);
   margin-bottom: 1rem;
-}
-
-/* Emphasize the current password field */
-.highlight-input {
-  border-color: var(--ctp-surface2);
 }
 
 /* Danger Zone Styling */
