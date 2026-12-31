@@ -5,7 +5,7 @@
 [![CI](https://github.com/jambalong/pangu-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/jambalong/pangu-terminal/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/github/jambalong/pangu-terminal/graph/badge.svg?token=TJPEEN49A6)](https://codecov.io/github/jambalong/pangu-terminal)
 
-**Status:** MVP complete with planning, inventory tracking, synthesis detection, Waveplate optimizer, LLM farming advisor, and a REST API.
+**Status:** planning, inventory tracking, leveling up, synthesis detection, Waveplate optimizer, LLM farming advisor, and a REST API. Everything except the advisor and the API works without an account.
 
 Live at [panguterminal.ambalong.dev](https://panguterminal.ambalong.dev)
 
@@ -376,4 +376,4 @@ The production version of this application is deployed via **Docker** to **Rende
 ---
 
 **Last Updated:** October 2026
-**Version:** 2.3.0
+**Version:** 2.4.0
