@@ -1,8 +1,10 @@
 class SynthesisService
-  def initialize(owned, required)
+  # materials: { id => Material } when the caller already has them loaded.
+  def initialize(owned, required, materials: nil)
     @owned = owned
     @required = required
-    @materials = Material.where(id: @owned.keys | @required.keys).index_by(&:id)
+    ids = @owned.keys | @required.keys
+    @materials = materials ? materials.slice(*ids) : Material.where(id: ids).index_by(&:id)
   end
 
   def reconcile
@@ -91,9 +93,8 @@ class SynthesisService
   end
 
   def find_lower_tier(material)
-    @materials.values.find do |m|
-      m.item_group_id == material.item_group_id && m.rarity == material.rarity - 1
-    end
+    @by_tier ||= @materials.values.index_by { |m| [ m.item_group_id, m.rarity ] }
+    @by_tier[[ material.item_group_id, material.rarity - 1 ]]
   end
 
   def find_chain_craftable_count(material, deficit)

@@ -6,8 +6,9 @@
 class PlanPriorityBreakdown < ApplicationService
   MAX_PLANS = 12
 
-  def initialize(user:, plans:, banked: 0)
+  def initialize(user:, plans:, banked: 0, data: nil)
     @user = user
+    @data = data || FarmingData.new(sol3_phase: user.sol3_phase, inventory: user.inventory_items)
     @plans = plans.to_a
     @banked = banked
   end
@@ -15,7 +16,7 @@ class PlanPriorityBreakdown < ApplicationService
   def call
     return [] if @plans.size < 2 || @plans.size > MAX_PLANS
 
-    results = @plans.each_index.map { |index| OptimizerService.call(user: @user, plans: @plans.first(index + 1)) }
+    results = @plans.each_index.map { |index| OptimizerService.call(user: @user, plans: @plans.first(index + 1), data: @data) }
     totals = running_totals(results)
     previous = 0
     @plans.each_with_index.map do |plan, index|

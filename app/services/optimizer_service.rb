@@ -3,18 +3,20 @@
 # account, or a chosen set) are summed first, so a material wanted by two plans
 # is farmed once. Returns the data the optimizer views render.
 class OptimizerService < ApplicationService
-  def initialize(user:, plans: nil, plan: nil)
+  # data: a FarmingData to share between several calls for the same player.
+  def initialize(user:, plans: nil, plan: nil, data: nil)
     @user = user
     @plans = Array(plans || plan)
+    @data = data || FarmingData.new(sol3_phase: user.sol3_phase, inventory: user.inventory_items)
   end
 
   def call
     needed = needed_materials
-    owned = @user.inventory_items.index_by(&:material_id).transform_values(&:quantity)
-    synthesis = SynthesisService.new(owned, needed)
+    owned = @data.owned
+    synthesis = SynthesisService.new(owned, needed, materials: @data.materials)
     missing = synthesis.reconcile.select { |_material_id, data| data[:deficit] > 0 }
-    deficits = Material.includes(:sources).where(id: missing.keys).index_with { |material| missing[material.id][:deficit] }
-    route = FarmingRoute.call(needed: needed, owned: owned, deficits: deficits, sol3_phase: @user.sol3_phase)
+    deficits = @data.materials.slice(*missing.keys).values.index_with { |material| missing[material.id][:deficit] }
+    route = FarmingRoute.call(needed: needed, owned: owned, deficits: deficits, sol3_phase: @user.sol3_phase, data: @data)
 
     {
       results: deficits.to_h { |material, deficit| [ material.id, result_for(material, deficit, route) ] },
