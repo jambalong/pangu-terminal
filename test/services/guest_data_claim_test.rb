@@ -41,4 +41,14 @@ class GuestDataClaimTest < ActiveSupport::TestCase
     assert Plan.exists?(own.id)
     assert_empty @guest.plans
   end
+
+  test "two guest plans for one subject (saved at the same instant) leave one plan" do
+    2.times do
+      Plan.new(guest_token: @guest.token, subject: Weapon.first, plan_data: { "input" => {}, "output" => {} }).save!(validate: false)
+    end
+
+    claim
+    assert_equal 1, @user.plans.count
+    assert_empty @guest.plans
+  end
 end

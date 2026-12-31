@@ -25,10 +25,10 @@ class GuestDataClaim < ApplicationService
     planned = @user.plans.pluck(:subject_type, :subject_id).to_set
 
     @guest.plans.each do |plan|
-      if planned.include?([ plan.subject_type, plan.subject_id ])
-        plan.destroy!
-      else
+      if planned.add?([ plan.subject_type, plan.subject_id ])
         plan.update!(user_id: @user.id, guest_token: nil)
+      else
+        plan.destroy!
       end
     end
   end

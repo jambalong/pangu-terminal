@@ -158,6 +158,7 @@ The earlier plan (username accounts, optional email, recovery codes, `/recover`)
 
 - [ ] A Quick entry page opened before a level-up saves its old numbers over the new ones, because it posts every field. Save only the fields that were edited. Worth doing before "Log a run", which changes the inventory in the same way.
 - [ ] Level up locks inventory rows by id, while quick entry and import write in form or file order, so two saves at the same instant could make one fail (nothing is lost). Use one order everywhere.
+- [ ] Saving one material at a time has no guest limit of its own, only the general 300 requests per 5 minutes, so one client could add about 3,600 small guest rows an hour. A new limit needs the owner's yes.
 - [ ] Confirming a level-up for a plan that was already removed in another tab gives a 404 inside the dialog instead of a message.
 
 ## Verification workflow follow-ups

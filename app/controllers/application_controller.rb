@@ -43,5 +43,10 @@ class ApplicationController < ActionController::Base
 
     cookies.delete(:guest_token)
     cookies.delete(:guest_sol3_phase)
+  rescue => e
+    # Signing in must not depend on this. The cookie stays, so the next sign-in tries again.
+    logger.error("Guest data claim failed: #{e.class} #{e.message.to_s.truncate(200)}")
+    user.reload
+    flash[:alert] = "You are signed in, but what you entered as a guest could not be moved. Sign out and in again to retry."
   end
 end

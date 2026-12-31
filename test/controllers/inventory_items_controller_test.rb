@@ -180,6 +180,28 @@ class InventoryItemsControllerUpdateTest < ActionDispatch::IntegrationTest
     assert_equal 99, @other_user.inventory_items.find_by!(material: @material).quantity
   end
 
+  test "two first saves at the same instant both succeed" do
+    sign_out @user
+    cookies[:guest_token] = "guest-inventory"
+    guest = Guest.new(token: "guest-inventory")
+    material = @material
+    original = Guest.instance_method(:inventory_item_or_new)
+    raced = false
+    Guest.define_method(:inventory_item_or_new) do |wanted|
+      item = original.bind_call(self, wanted)
+      guest.save_inventory(material.id => 3) unless raced # the other request wins here
+      raced = true
+      item
+    end
+
+    patch inventory_item_path(@inventory_item), params: { inventory_item: { quantity: 8 } }
+    assert_redirected_to inventory_items_path
+    assert_nil flash[:alert]
+    assert_equal [ 8 ], guest.inventory_items.pluck(:quantity)
+  ensure
+    Guest.remove_method(:inventory_item_or_new)
+  end
+
   test "a guest's save creates only their row and replaces the card" do
     sign_out @user
     cookies[:guest_token] = "guest-inventory"

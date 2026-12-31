@@ -61,6 +61,22 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_match(/already has an inventory/, flash[:notice])
   end
 
+  test "a failed move still signs in, says so and keeps the guest data for the next try" do
+    cookies[:guest_token] = "guest-sign-in"
+    Guest.new(token: "guest-sign-in").save_inventory(Material.first.id => 250)
+    original = GuestDataClaim.method(:call)
+    GuestDataClaim.define_singleton_method(:call) { |**| raise "claim failed" }
+
+    sign_in_via_oauth(:discord)
+
+    assert_redirected_to authenticated_root_path
+    assert_match(/could not be moved/, flash[:alert])
+    assert_equal "guest-sign-in", cookies[:guest_token]
+    assert Guest.new(token: "guest-sign-in").owns_anything?
+  ensure
+    GuestDataClaim.define_singleton_method(:call, original)
+  end
+
   test "a broken guest cookie never claims anything" do
     @user.save_inventory(Material.first.id => 9)
     cookies[:guest_token] = "bad token"

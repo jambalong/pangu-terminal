@@ -5,11 +5,13 @@ class GuestDataCleanupJobTest < ActionDispatch::IntegrationTest
   include MemoryCacheTestHelper
 
   setup do
+    travel_to GuestDataCleanupJob::STARTS_ON.noon
     GuestDataCleanupJob.checked_on = nil
     Rails.configuration.x.guest_cleanup = true
   end
 
   teardown do
+    travel_back
     Rails.configuration.x.guest_cleanup = nil
     GuestDataCleanupJob.checked_on = nil
   end
@@ -25,9 +27,13 @@ class GuestDataCleanupJobTest < ActionDispatch::IntegrationTest
     GuestDataCleanupJob.checked_on = nil # what another process would see
     assert_no_enqueued_jobs(only: GuestDataCleanupJob) { get root_path }
 
-    travel 1.day do
-      assert_enqueued_jobs(1, only: GuestDataCleanupJob) { get root_path }
-    end
+    travel_to 1.day.from_now
+    assert_enqueued_jobs(1, only: GuestDataCleanupJob) { get root_path }
+  end
+
+  test "waits until visits have been counted for 90 days" do
+    travel_to GuestDataCleanupJob::STARTS_ON.yesterday.noon
+    assert_no_enqueued_jobs(only: GuestDataCleanupJob) { get root_path }
   end
 
   test "deletes old guest data" do
@@ -37,12 +43,22 @@ class GuestDataCleanupJobTest < ActionDispatch::IntegrationTest
   end
 
   test "a guest who comes back that day keeps their data" do
-    plan = old_guest_plan("back-guest")
-    cookies[:guest_token] = "back-guest"
-    perform_enqueued_jobs { get plans_path }
+    [ plans_path, root_path, new_user_session_path ].each_with_index do |path, index|
+      reset!
+      Rails.cache.clear
+      GuestDataCleanupJob.checked_on = nil
+      plan = old_guest_plan("back-guest-#{index}")
+      cookies[:guest_token] = "back-guest-#{index}"
+      perform_enqueued_jobs { get path }
 
-    assert Plan.exists?(plan.id)
-    assert_operator plan.reload.updated_at, :>, 1.minute.ago
+      assert Plan.exists?(plan.id), "deleted on a visit to #{path}"
+      assert_operator plan.reload.updated_at, :>, 1.minute.ago
+    end
+  end
+
+  test "a page view does not hand out a guest cookie by itself" do
+    get root_path
+    assert cookies[:guest_token].blank?
   end
 
   test "a cache failure does not break the page" do

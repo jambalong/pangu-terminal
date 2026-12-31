@@ -62,8 +62,8 @@ class User < ApplicationRecord
     end
   end
 
-  # Game updates add materials after an account exists, so rows are topped up
-  # when the inventory is opened. Existing rows are never changed.
+  # Gives a new account a row per material. Materials added to the game later have no
+  # row until a quantity is saved; a missing row means 0. Existing rows are never changed.
   def add_missing_inventory_items
     now = Time.current
     rows = Material.where.not(id: inventory_items.select(:material_id)).ids.map do |material_id|

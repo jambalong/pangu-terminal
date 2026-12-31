@@ -18,7 +18,7 @@ class InventoryItemsController < ApplicationController
   end
 
   def update
-    if @inventory_item.update(inventory_item_params)
+    if save_quantity
       load_inventory_and_plans
 
       @selected_plan = @plans.find_by(id: params[:plan_id]) if params[:plan_id].present?
@@ -47,6 +47,16 @@ class InventoryItemsController < ApplicationController
   end
 
   private
+
+  # Written as an upsert, so two first saves of one material cannot collide.
+  def save_quantity
+    @inventory_item.assign_attributes(inventory_item_params)
+    @inventory_item.validate
+    return false if @inventory_item.errors[:quantity].any?
+
+    current_player.save_inventory(@inventory_item.material_id => @inventory_item.quantity)
+    @inventory_item = current_player.inventory_item_or_new(@inventory_item.material)
+  end
 
   def load_inventory_and_plans
     @all_inventory_items = current_player.full_inventory

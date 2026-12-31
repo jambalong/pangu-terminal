@@ -4,7 +4,10 @@
 module CurrentPlayer
   extend ActiveSupport::Concern
 
-  included { helper_method :current_player }
+  included do
+    helper_method :current_player
+    before_action :note_returning_guest
+  end
 
   private
 
@@ -22,6 +25,11 @@ module CurrentPlayer
 
   def set_guest_token
     @guest_token = current_guest.token
+  end
+
+  # Any page counts as a visit, but only pages that need a guest create one.
+  def note_returning_guest
+    current_guest if !user_signed_in? && Guest.valid_token?(cookies[:guest_token])
   end
 
   # At most one write a day per browser session; see GuestDataPruner.
