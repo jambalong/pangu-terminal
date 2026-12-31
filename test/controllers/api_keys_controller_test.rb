@@ -109,4 +109,14 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=name][aria-label=?]", "Key name"
     assert_equal [ "Read only", "Read and write" ], css_select(".api-key-row .api-key-access").map { |node| node.text.strip }
   end
+
+  test "settings lists keys oldest first" do
+    sign_in @user
+    # Added newest first, so the table's own order is the wrong one.
+    { "Third" => 1, "Second" => 2, "First" => 3 }.each { |name, days| @user.api_keys.create!(name: name, created_at: days.days.ago) }
+
+    get edit_user_registration_path
+
+    assert_equal %w[First Second Third], css_select(".api-key-row .api-key-name").map { |node| node.text.strip }
+  end
 end
