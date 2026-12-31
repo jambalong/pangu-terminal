@@ -299,8 +299,34 @@
 
 .api-key-form form {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   width: 100%;
+}
+
+.api-key-access-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  color: var(--ctp-text);
+}
+
+.api-key-access-choice legend,
+.api-key-access-choice p {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--ctp-subtext0);
+}
+
+.api-key-access {
+  font-size: 0.75rem;
+  color: var(--ctp-subtext1);
 }
 
 .api-key-form input[type="text"] {

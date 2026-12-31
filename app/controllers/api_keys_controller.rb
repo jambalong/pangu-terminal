@@ -8,7 +8,8 @@ class ApiKeysController < ApplicationController
       return redirect_to "#{edit_user_registration_path}#api-keys"
     end
 
-    @api_key = current_user.api_keys.build(name: name)
+    # Only the exact "Read and write" choice can write; a key cannot be changed later.
+    @api_key = current_user.api_keys.build(name: name, can_write: params[:access] == "write")
     if @api_key.save
       flash[:api_token] = @api_key.raw_token
       flash[:notice] = "API Key \"#{@api_key.name}\" generated successfully."
