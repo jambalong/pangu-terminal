@@ -9,12 +9,28 @@ module Api
       rescue_from StandardError, with: :handle_server_error
       rescue_from ActiveRecord::RecordNotFound, with: :handle_not_found
       rescue_from ActionController::ParameterMissing, with: :handle_bad_request
+      rescue_from ActionDispatch::Http::Parameters::ParseError, with: :handle_malformed_json
 
       def handle_not_found
         render json: { error: "Record not found" }, status: :not_found
       end
 
       private
+
+      # Rails reads the parameters before rescue_from applies, so a request it cannot
+      # read (bad encoding, conflicting names, bad Content-Type) is answered here.
+      def process_action(*)
+        return handle_unreadable_params unless readable_param_names?
+
+        super
+      rescue ActionController::BadRequest
+        handle_unreadable_params
+      rescue ActionDispatch::Http::MimeNegotiation::InvalidType
+        # Not `render`: it reads the same header and fails again.
+        self.status = :not_acceptable
+        self.content_type = "application/json"
+        self.response_body = { error: "Invalid Content-Type or Accept header" }.to_json
+      end
 
       def authenticate_api_key!
         authenticate_with_http_token do |token, _options|
@@ -32,6 +48,38 @@ module Api
 
       def handle_bad_request(e)
         render json: { error: e.message }, status: :bad_request
+      end
+
+      def handle_malformed_json
+        render json: { error: "Request body is not valid JSON" }, status: :bad_request
+      end
+
+      def handle_unreadable_params
+        render json: { error: "Invalid request parameters" }, status: :bad_request
+      end
+
+      # Rails checks the encoding of values but not of names, and then fails on them.
+      def readable_param_names?
+        valid_names?(request.query_parameters) && valid_names?(request.request_parameters)
+      rescue ActionDispatch::Http::Parameters::ParseError
+        true # reported once an action needs the body
+      end
+
+      def valid_names?(value)
+        case value
+        when Hash then value.all? { |name, nested| name.to_s.valid_encoding? && valid_names?(nested) }
+        when Array then value.all? { |nested| valid_names?(nested) }
+        else true
+        end
+      end
+
+      # 3, 3.0 and "3" are 3; anything that is not a whole number ("3abc", 3.5, true, a list) is nil.
+      def whole_number(value)
+        case value
+        when Integer then value
+        when Float then value.to_i if value.finite? && value == value.floor
+        when String then value.to_i if value.match?(/\A\s*[+-]?\d+\s*\z/)
+        end
       end
 
       def handle_server_error(e)

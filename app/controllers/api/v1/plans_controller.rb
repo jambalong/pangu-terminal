@@ -1,6 +1,8 @@
 module Api
   module V1
     class PlansController < Api::V1::BaseController
+      LEVEL_PARAMS = (PlanForm.permitted_params - %i[id subject_type subject_id]).freeze
+
       def index
         plans = @current_user.plans.includes(:subject)
         materials_summary = Plan.fetch_materials_summary(plans)
@@ -10,8 +12,11 @@ module Api
       end
 
       def create
+        errors = param_errors
+        return render json: { errors: errors }, status: :unprocessable_entity if errors.any?
+
         form = PlanForm.new(plan_params)
-        subject = form.subject_type&.safe_constantize&.find_by(name: form.subject_name)
+        subject = find_subject(form)
 
         return render json: { error: "Subject not found" }, status: :not_found if subject.nil?
 
@@ -55,22 +60,30 @@ module Api
 
       private
 
+      def param_errors
+        errors = LEVEL_PARAMS.reject { |name| level_param?(name) }.map { |name| "#{name} must be a whole number." }
+        errors.unshift("subject_type must be #{Plan::VALID_SUBJECT_TYPES.join(" or ")}.") unless params[:subject_type].in?(Plan::VALID_SUBJECT_TYPES)
+        errors
+      end
+
+      # Blank means the default. Forte nodes are on/off, so they may also be true or false.
+      def level_param?(name)
+        value = params[name]
+        return true if value.nil? || (value.is_a?(String) && value.blank?)
+        return true if name.to_s.include?("_node_") && value.in?([ true, false ])
+
+        whole_number(value).present?
+      end
+
+      # PostgreSQL cannot compare text that has a null byte, so no name matches it.
+      def find_subject(form)
+        return if form.subject_name.to_s.include?("\0")
+
+        form.subject_type.constantize.find_by(name: form.subject_name)
+      end
+
       def plan_params
-        params.permit(
-          :subject_type, :subject_name,
-          :current_level, :target_level,
-          :current_ascension_rank, :target_ascension_rank,
-          :basic_attack_current, :basic_attack_target,
-          :resonance_skill_current, :resonance_skill_target,
-          :forte_circuit_current, :forte_circuit_target,
-          :resonance_liberation_current, :resonance_liberation_target,
-          :intro_skill_current, :intro_skill_target,
-          :basic_attack_node_1, :basic_attack_node_2,
-          :resonance_skill_node_1, :resonance_skill_node_2,
-          :forte_circuit_node_1, :forte_circuit_node_2,
-          :resonance_liberation_node_1, :resonance_liberation_node_2,
-          :intro_skill_node_1, :intro_skill_node_2
-        )
+        params.permit(:subject_type, :subject_name, *LEVEL_PARAMS)
       end
     end
   end

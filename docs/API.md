@@ -109,6 +109,8 @@ curl -X POST https://panguterminal.ambalong.dev/api/v1/plans \
 }
 ```
 
+Levels, ranks and skill levels must be whole numbers (`20` or `"20"`); Forte nodes take `1`/`0` or `true`/`false`. Leave a field out to use the default. An unknown `subject_type` or a value such as `"3abc"`, `20.5` or a list returns 422; a `subject_name` that does not exist returns 404.
+
 ---
 
 ### GET /api/v1/inventory
@@ -263,10 +265,11 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
 
 | Status | Meaning | Response |
 | --- | --- | --- |
-| 400 | Malformed request | `{ "error": "<param message>" }` |
+| 400 | Malformed JSON, bad encoding or parameters that cannot be read | `{ "error": "<param message>" }` |
 | 401 | Missing, invalid, or revoked token | `{ "error": "Unauthorized" }` |
 | 404 | Record not found | `{ "error": "Record not found" }` |
-| 422 | Unprocessable entity | `{ "error": "<validation error message>" }` |
+| 406 | `Content-Type` or `Accept` is not a valid media type | `{ "error": "Invalid Content-Type or Accept header" }` |
+| 422 | Unprocessable entity | `{ "error": "<validation error message>" }`, or `{ "errors": ["<message>", "..."] }` from `POST /plans` |
 | 429 | Rate limit exceeded | `{ "error": "Rate limit exceeded. Try again later." }` |
 | 500 | Internal server error | `{ "error": "Internal Server Error" }` |
 
@@ -282,7 +285,7 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
 | Endpoint | Controller#action | Notes |
 | --- | --- | --- |
 | `GET /plans` | `Api::V1::PlansController#index` | `PlanSerializer` |
-| `POST /plans` | `Api::V1::PlansController#create` | Builds a `PlanForm`; subject looked up by `subject_name`; planner `ValidationError`s become 422 (`errors` array, split on `\|`) |
+| `POST /plans` | `Api::V1::PlansController#create` | Builds a `PlanForm`; `subject_type` and number fields checked first (422); subject looked up by `subject_name`; planner `ValidationError`s become 422 (`errors` array, split on `\|`) |
 | `GET /plans/:id/reconciliation` | `#reconciliation` | `SynthesisService#reconcile` via `ReconciliationSerializer` |
 | `GET /plans/:id/waveplate-summary` | `#waveplate_summary` | `WaveplateSummaryService`; 422 if user has no `sol3_phase` |
 | `GET /inventory` | `Api::V1::InventoryController#index` | |
@@ -298,5 +301,5 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
 
 ## Known doc/code caveats
 
-- Responses for `POST /plans` accept the same parameters as the web `PlanForm` (see `plan_params` in `Api::V1::PlansController`).
+- Responses for `POST /plans` accept the same parameters as the web `PlanForm` (`PlanForm.permitted_params`), except `id` and `subject_id`: the subject is named with `subject_name`.
 - If you change a response shape, update this file, the `test/controllers/api/` tests, and the README summary.
