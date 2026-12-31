@@ -846,3 +846,29 @@ class OptimizersControllerFinishSoonerCacheTest < ActionDispatch::IntegrationTes
     FinishSooner.singleton_class.remove_method(:call)
   end
 end
+
+class OptimizersControllerSelectionResultsTest < ActionDispatch::IntegrationTest
+  STREAM = { "Accept" => "text/vnd.turbo-stream.html" }.freeze
+
+  setup do
+    @user = User.create!(email: "optimizer_selection_results@example.com", password: "password123")
+    @weapon = Weapon.find_by!(name: "Kumokiri")
+    sign_in @user
+  end
+
+  test "choosing plans shows no results until the optimizer is run" do
+    @user.update!(sol3_phase: 7)
+    PlanForm.new(levels).save(@user, nil)
+    post optimizer_select_plan_path, params: { all: 1 }, headers: STREAM
+
+    assert_select "turbo-stream[target=main_content] .optimizer-plan-name", text: "All plans (1)"
+    assert_select "turbo-stream[target=main_content] .optimizer-metrics", count: 0
+    assert_select "#optimizer-empty-inventory"
+  end
+
+  private
+
+  def levels(**changes)
+    { subject_type: "Weapon", subject_id: @weapon.id, current_level: 1, target_level: 20, current_ascension_rank: 0, target_ascension_rank: 1 }.merge(changes)
+  end
+end

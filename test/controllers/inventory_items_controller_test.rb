@@ -231,3 +231,48 @@ class InventoryItemsControllerUpdateTest < ActionDispatch::IntegrationTest
     assert_equal 42, @inventory_item.reload.quantity
   end
 end
+
+class InventoryItemsControllerPlanFilterTest < ActionDispatch::IntegrationTest
+  STREAM = { "Accept" => "text/vnd.turbo-stream.html" }.freeze
+
+  setup do
+    @user = User.create!(email: "inventory_plan_filter@example.com", password: "password123")
+    @weapon = Weapon.find_by!(name: "Kumokiri")
+    sign_in @user
+  end
+
+  test "a chosen plan keeps its materials and every EXP item it can use, in game order" do
+    plan = PlanForm.new(levels).save(@user, nil)
+    get inventory_items_path(plan_id: plan.id)
+
+    shown = Material.where(id: plan.plan_data["output"].keys).or(Material.where(material_type: "weapon_exp"))
+    in_order = shown.sort_by { |material| [ Material::MATERIAL_TYPE_ORDER.index(material.material_type), material.id ] }
+    assert_equal in_order.map(&:name), css_select(".item-name").map { |name| name.text.strip }
+    assert_select ".qty-display", text: %r{0 / }, minimum: plan.plan_data["output"].size
+  end
+
+  test "saving one tier updates the cards of its whole set against the chosen plan" do
+    seed = Material.find_by!(name: "Cadence Seed")
+    bud = Material.find_by!(name: "Cadence Bud")
+    chosen = Plan.create!(user: @user, subject: @weapon, plan_data: { "input" => {}, "output" => { bud.id => 7 } })
+    Plan.create!(user: @user, subject: Weapon.first, plan_data: { "input" => {}, "output" => { bud.id => 100 } })
+    patch inventory_item_path(seed.snake_case_name, plan_id: chosen.id), params: { inventory_item: { quantity: 9 } }, headers: STREAM
+
+    targets = css_select("turbo-stream[action=replace]").map { |stream| stream["target"] }.uniq
+    assert_equal Material.where(item_group_id: seed.item_group_id).ids.map { |id| "inventory_item_material_#{id}" }.sort, targets.sort
+    assert_select "turbo-stream[target=inventory_item_material_#{bud.id}] .qty-display", text: "0 / 7"
+    assert_select "turbo-stream[target=inventory_item_material_#{bud.id}] .synthesis-badge .badge-count", text: "3"
+  end
+
+  test "a quantity that cannot be saved comes back in the dialog" do
+    patch inventory_item_path("cadence_seed"), params: { inventory_item: { quantity: -1 } }, headers: STREAM
+
+    assert_select "turbo-stream[action=replace][target=modal] input[name='inventory_item[quantity]'][value='-1']"
+  end
+
+  private
+
+  def levels(**changes)
+    { subject_type: "Weapon", subject_id: @weapon.id, current_level: 1, target_level: 20, current_ascension_rank: 0, target_ascension_rank: 1 }.merge(changes)
+  end
+end

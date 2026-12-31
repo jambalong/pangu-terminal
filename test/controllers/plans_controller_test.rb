@@ -347,3 +347,68 @@ class PlansControllerDestroyTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 end
+
+class PlansControllerResponseTest < ActionDispatch::IntegrationTest
+  STREAM = { "Accept" => "text/vnd.turbo-stream.html" }.freeze
+
+  setup do
+    @user = User.create!(email: "plans_response@example.com", password: "password123")
+    @weapon = Weapon.find_by!(name: "Kumokiri")
+    sign_in @user
+  end
+
+  test "create, update and delete refresh the message, totals and list and close the dialog" do
+    post plans_path, params: { plan: levels }, headers: STREAM
+    assert_refreshed "Plan created successfully.", cards: 1
+
+    patch plan_path(@user.plans.first), params: { plan: levels(target_level: 40) }, headers: STREAM
+    assert_refreshed "Plan updated successfully.", cards: 1
+
+    delete plan_path(@user.plans.first), headers: STREAM
+    assert_refreshed "Plan deleted successfully.", cards: 0
+  end
+
+  test "a form that cannot be saved comes back in the dialog with its errors and what was typed" do
+    plan = PlanForm.new(levels).save(@user, nil)
+    [ [ :post, plans_path, levels(subject_id: Weapon.where.not(id: @weapon.id).first.id) ], [ :patch, plan_path(plan), levels ] ].each do |verb, path, form|
+      send(verb, path, params: { plan: form.merge(current_level: 30, target_level: 20) }, headers: STREAM)
+
+      assert_response :ok
+      assert_select "turbo-stream", count: 1
+      assert_select "turbo-stream[action=update][target=plan-form-frame]" do
+        assert_select ".error-list li", minimum: 1
+        assert_select "input[name='plan[current_level]'][value='30']"
+      end
+    end
+  end
+
+  test "an unknown subject type or subject is refused in words" do
+    { { subject_type: "User" } => "Invalid subject class", { subject_id: 0 } => "The selected Weapon could not be found." }.each do |bad, message|
+      post plans_path, params: { plan: levels(**bad) }, headers: STREAM
+      assert_select ".error-list li", text: message
+
+      post plans_path, params: { plan: levels(**bad) }
+      assert_equal message, flash[:alert]
+    end
+
+    [ 2, 3 ].each do |step|
+      get new_plan_path(step: step, subject_type: "User")
+      assert_redirected_to plans_path
+      assert_equal "Invalid subject class", flash[:alert]
+    end
+  end
+
+  private
+
+  def assert_refreshed(message, cards:)
+    assert_response :ok
+    assert_select "turbo-stream[target=flash-container] .flash-message.notice", text: /#{message}/
+    assert_select "turbo-stream[target=materials-summary-content]", count: 1
+    assert_select "turbo-stream[target=plans-list] .plan-card", count: cards
+    assert_select "turbo-stream[action=replace][target=modal] turbo-frame#modal:empty"
+  end
+
+  def levels(**changes)
+    { subject_type: "Weapon", subject_id: @weapon.id, current_level: 1, target_level: 20, current_ascension_rank: 0, target_ascension_rank: 1 }.merge(changes)
+  end
+end
