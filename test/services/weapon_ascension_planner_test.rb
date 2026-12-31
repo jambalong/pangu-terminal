@@ -80,7 +80,15 @@ class WeaponAscensionPlannerTest < ActiveSupport::TestCase
     basic_core_id = Material.find_by!(name: "Basic Energy Core").id
 
     assert_equal 15480, result[shell_credit_id]
-    assert_equal 38, result[basic_core_id]
+    assert_equal 39, result[basic_core_id]
+  end
+
+  test "EXP is rounded up to whole energy cores" do
+    core = Material.find_by!(name: "Basic Energy Core")
+    exp = WeaponLevelCost.where(weapon_rarity: @kumokiri.rarity, level: 2).sum(:exp_required)
+
+    assert_operator exp, :<, core.exp_value
+    assert_equal 1, call_planner({ target_level: 2 })[core.id]
   end
 
   test "returns no energy core when level does not change" do
@@ -141,7 +149,7 @@ class WeaponAscensionPlannerTest < ActiveSupport::TestCase
     waveworn_residue_239_id = Material.find_by!(name: "Waveworn Residue 239").id
 
     assert_equal 1406960, result[shell_credit_id]
-    assert_equal 2692, result[basic_core_id]
+    assert_equal 2693, result[basic_core_id]
     assert_equal 6, result[lf_whisperin_core_id]
     assert_equal 6, result[mf_whisperin_core_id]
     assert_equal 10, result[hf_whisperin_core_id]

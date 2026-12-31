@@ -147,7 +147,18 @@ class ResonatorAscensionPlannerTest < ActiveSupport::TestCase
     basic_potion_id = Material.find_by!(name: "Basic Resonance Potion").id
 
     assert_equal 11652, result[shell_credit_id]
-    assert_equal 33, result[basic_potion_id]
+    assert_equal 34, result[basic_potion_id]
+  end
+
+  test "EXP is rounded up to whole potions so a plan never comes up short" do
+    potion = Material.find_by!(name: "Basic Resonance Potion")
+
+    # level range => [ EXP in the seeded cost rows, potions worth 1,000 each ]
+    { [ 1, 2 ] => [ 400, 1 ], [ 1, 20 ] => [ 33_300, 34 ] }.each do |(from, to), (exp, potions)|
+      assert_equal exp, ResonatorLevelCost.where(level: (from + 1)..to).sum(:exp_required)
+      result = call_planner({ current_level: from, target_level: to })
+      assert_equal potions, result[potion.id], "level #{from} to #{to}"
+    end
   end
 
   test "returns no exp potion when level does not change" do

@@ -90,7 +90,8 @@ class AscensionPlanner < ApplicationService
     add_costs(ascension_costs.where(ascension_rank: (@current_ascension_rank + 1)..@target_ascension_rank))
   end
 
-  # EXP is counted in the rarity 2 item (Basic Resonance Potion or Basic Energy Core).
+  # EXP is counted in the rarity 2 item (Basic Resonance Potion or Basic Energy Core),
+  # rounded up so a plan never comes up short.
   def add_leveling_costs
     exp_required = 0
 
@@ -99,7 +100,7 @@ class AscensionPlanner < ApplicationService
       @materials_totals[shell_credit_id] += cost.credit_cost
     end
 
-    @materials_totals[exp_item.id] += exp_required / exp_item.exp_value if exp_required.positive?
+    @materials_totals[exp_item.id] += exp_required.ceildiv(exp_item.exp_value) if exp_required.positive?
   end
 
   def add_costs(costs)

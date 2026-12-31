@@ -13,7 +13,7 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | **Forte nodes** | Two stat-bonus / inherent-skill nodes per skill (`<skill>_node_1/2`), costs in `forte_node_costs` keyed by `node_identifier`. |
 | **Material type** | Abstract kind (`credit`, `resonator_exp`, `weapon_exp`, `boss_drop`, `flower`, `enemy_drop`, `forgery_drop`, `weekly_boss_drop`). Cost tables speak in `(material_type, rarity)`; map tables resolve to a concrete material per Resonator/weapon. |
 | **Rarity tier** | Materials rarity 1..5. Lower tiers synthesize 3:1 into the next tier within the same `item_group_id` (not for EXP potions or credits). |
-| **EXP potions/cores** | Plans express EXP needs in rarity-2 terms; higher-rarity EXP items count via `exp_value` (`SynthesisService#owned_exp_in_units_of`). |
+| **EXP potions/cores** | Plans express EXP needs in rarity-2 terms, rounded up to whole items (33,300 EXP is 34), so a plan never comes up short; levelling in parts can need one item more than doing it in one go. Higher-rarity EXP items count via `exp_value` (`SynthesisService#owned_exp_in_units_of`). |
 | **Waveplate** | Stamina resource. `sources.waveplate_cost` is per run. It regenerates 1 per 6 minutes and the bar caps at 240 (`WaveplateTimeline`, confirmed by the owner 2026-10-24). |
 | **Synthesis** | 3 of one rarity craft into 1 of the next in the same set (enemy drops and forgery materials). It costs no Shell Credit (owner checked in game up to a 5-star forgery material, 2026-12-29). |
 | **Weekly claims** | Weekly boss rewards can be claimed 3 times a week in total, not per boss, 60 Waveplates each; resets Monday 4 AM server time (player guides, 2026-12-29). Bosses in the overworld have no such limit. |
