@@ -58,6 +58,8 @@ Complex calculations live in services, not controllers or models:
 - **WeaponAscensionPlanner:** Weapon upgrade cost calculation
 - **SynthesisService:** Inventory reconciliation, synthesis detection, and full chain coverage calculation
 - **FarmingData:** Materials, drop rates and inventory for one player, read once and shared by repeated optimizer runs
+- **PlanWhatIf:** What the optimizer would show if one selected plan changed, run on a copy that is never saved
+- **FinishSooner:** Lists the small target changes that save the most time
 - **FarmingRoute:** The optimizer's run counts: crafting within a forgery set, side drops of boss, weekly and forgery runs, then simulations for the rest
 - **DropRateService:** Waveplate cost and run estimation for one material on its own (the API's waveplate summary)
 - **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material
