@@ -41,7 +41,7 @@ Cost tables (no FKs, keyed by level/rank/material_type):
 }
 ```
 
-`output` keys are material ids as strings (JSON). `input` is built by `PlanForm#build_input_data` and read back by `PlanForm.from_plan`. Weapon plans only store `subject_name` plus level/ascension keys. Forte node values are `0/1` integers (the API serializer exposes them as booleans, see `PlanSerializer`). Aggregate across plans with `Plan.fetch_materials_summary(plans)`.
+`output` keys are material ids as strings (JSON). `input` is built by `PlanForm#plan_data` and read back by `PlanForm.from_plan`. Weapon plans only store `subject_name` plus level/ascension keys. Forte node values are `0/1` integers (the API serializer exposes them as booleans, see `PlanSerializer`). Aggregate across plans with `Plan.fetch_materials_summary(plans)`.
 
 ## Game data tables (seeded; see [GAME_DATA.md](GAME_DATA.md))
 
