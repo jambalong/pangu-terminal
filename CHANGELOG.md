@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-30
+
 ### Added
 - Planner: "Level up" on each plan. Enter the levels, rank, skills and Forte nodes you reached, see what it takes from your inventory, then confirm. The plan moves forward and the materials are subtracted, crafting 3:1 from spare lower tiers and using small EXP items first. If your inventory shows too little it stops at 0 and still lets you confirm. A finished plan is removed, which the preview says first. Guests can move their plan too; only the inventory part needs an account.
 
