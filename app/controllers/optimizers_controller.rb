@@ -5,7 +5,7 @@ class OptimizersController < ApplicationController
   before_action :load_plans
   before_action :apply_selection_params, only: [ :index, :select_plan ]
   before_action :load_selection
-  before_action :load_waveplate_bank, only: [ :index, :select_plan ]
+  before_action :load_waveplate_bank, only: [ :index, :select_plan, :finish_sooner ]
 
   def index
     @inventory_empty = inventory_empty?
@@ -24,6 +24,14 @@ class OptimizersController < ApplicationController
 
   def select_plan
     @inventory_empty = inventory_empty?
+  end
+
+  # Its own frame, because it runs the optimizer many times.
+  def finish_sooner
+    return head :no_content unless @selected_plans.any? && sol3_phase_set?
+
+    result = FinishSooner.call(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
+    render partial: "finish_sooner", locals: result.merge(plan_count: @selected_plans.size)
   end
 
   def advise

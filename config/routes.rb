@@ -50,6 +50,7 @@ Rails.application.routes.draw do
     get "optimizer", to: "optimizers#index"
     get "optimizer/plans_modal", to: "optimizers#plans_modal"
     post "optimizer/select_plan", to: "optimizers#select_plan"
+    get "optimizer/finish-sooner", to: "optimizers#finish_sooner"
     get "optimizer/advise", to: "optimizers#advise"
   end
 
