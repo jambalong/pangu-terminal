@@ -19,75 +19,35 @@ class PlanSerializer
   private
 
   def configuration
-    input = @plan.plan_data.dig("input")
+    levels = PlanForm::LEVELS.index_with { |field| input[field] }
+    return levels unless @plan.subject_type == "Resonator"
 
-    base = {
-      current_level: input["current_level"],
-      target_level: input["target_level"],
-      current_ascension_rank: input["current_ascension_rank"],
-      target_ascension_rank: input["target_ascension_rank"]
-    }
-
-    if @plan.subject_type == "Resonator"
-      base.merge(resonator_configuration(input))
-    else
-      base
-    end
+    levels.merge(
+      current_skill_levels: skill_levels("current_skill_levels"),
+      target_skill_levels: skill_levels("target_skill_levels"),
+      forte_node_upgrades: PlanForm::SKILLS.index_with { |skill| forte_nodes(skill) }
+    )
   end
 
-  def resonator_configuration(input)
-    current_skills = input["current_skill_levels"]
-    target_skills = input["target_skill_levels"]
-    forte_nodes = input["forte_node_upgrades"]
+  # Named one by one: jsonb does not keep the order of the keys.
+  def skill_levels(state)
+    PlanForm::SKILLS.index_with { |skill| input[state][skill] }
+  end
 
-    {
-      current_skill_levels: {
-        basic_attack: current_skills["basic_attack"],
-        resonance_skill: current_skills["resonance_skill"],
-        forte_circuit: current_skills["forte_circuit"],
-        resonance_liberation: current_skills["resonance_liberation"],
-        intro_skill: current_skills["intro_skill"]
-      },
-      target_skill_levels: {
-        basic_attack: target_skills["basic_attack"],
-        resonance_skill: target_skills["resonance_skill"],
-        forte_circuit: target_skills["forte_circuit"],
-        resonance_liberation: target_skills["resonance_liberation"],
-        intro_skill: target_skills["intro_skill"]
-      },
-      forte_node_upgrades: {
-        basic_attack: {
-          stat_bonus_tier_1: forte_nodes["basic_attack_node_1"] == 1,
-          stat_bonus_tier_2: forte_nodes["basic_attack_node_2"] == 1
-        },
-        resonance_skill: {
-          stat_bonus_tier_1: forte_nodes["resonance_skill_node_1"] == 1,
-          stat_bonus_tier_2: forte_nodes["resonance_skill_node_2"] == 1
-        },
-        forte_circuit: {
-          inherent_skill_tier_1: forte_nodes["forte_circuit_node_1"] == 1,
-          inherent_skill_tier_2: forte_nodes["forte_circuit_node_2"] == 1
-        },
-        resonance_liberation: {
-          stat_bonus_tier_1: forte_nodes["resonance_liberation_node_1"] == 1,
-          stat_bonus_tier_2: forte_nodes["resonance_liberation_node_2"] == 1
-        },
-        intro_skill: {
-          stat_bonus_tier_1: forte_nodes["intro_skill_node_1"] == 1,
-          stat_bonus_tier_2: forte_nodes["intro_skill_node_2"] == 1
-        }
-      }
-    }
+  def forte_nodes(skill)
+    kind = skill == "forte_circuit" ? "inherent_skill" : "stat_bonus"
+
+    [ 1, 2 ].to_h { |tier| [ "#{kind}_tier_#{tier}", input["forte_node_upgrades"]["#{skill}_node_#{tier}"] == 1 ] }
+  end
+
+  def input
+    @plan.plan_data["input"]
   end
 
   def requirements
-    output = @plan.plan_data.dig("output")
-
-    output.each_with_object({}) do |(material_id, quantity), result|
+    @plan.plan_data["output"].each_with_object({}) do |(material_id, quantity), result|
       material = @materials_lookup[material_id.to_i]
-      next unless material
-
-      result[material.snake_case_name] = quantity
+      result[material.snake_case_name] = quantity if material
     end
   end
 end
