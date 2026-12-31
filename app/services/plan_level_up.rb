@@ -8,7 +8,7 @@
 #
 # `token` comes from the preview and covers the plan and the quantities it showed,
 # so a double submit, or a confirm after either changed, is refused.
-# Guests have no inventory: only their plan moves. A finished plan has nothing left
+# `user` is a User or a Guest. A finished plan has nothing left
 # to plan, so it is removed; the preview says so before it is confirmed.
 class PlanLevelUp
   Line = Data.define(:material, :needed, :before, :after, :short)
@@ -19,7 +19,7 @@ class PlanLevelUp
 
   attr_reader :plan, :errors
 
-  def initialize(plan:, user: nil, reached: {})
+  def initialize(plan:, user:, reached: {})
     @plan = plan
     @user = user
     @planned = PlanForm.from_plan(plan)
@@ -77,10 +77,6 @@ class PlanLevelUp
 
   def finished?
     levels.all? { |field| reached(field) == target(field) } && nodes.all? { |node| node_done?(node) }
-  end
-
-  def tracks_inventory?
-    @user.present?
   end
 
   def lines
@@ -177,16 +173,16 @@ class PlanLevelUp
   end
 
   def owned
-    @owned ||= @user ? @user.inventory_items.pluck(:material_id, :quantity).to_h : {}
+    @owned ||= @user.inventory_items.pluck(:material_id, :quantity).to_h
   end
 
   # Holds the rows until the transaction ends, so an edit saved at the same moment waits.
   def lock_inventory
-    @owned = @user.inventory_items.order(:id).lock.pluck(:material_id, :quantity).to_h if @user
+    @owned = @user.inventory_items.order(:id).lock.pluck(:material_id, :quantity).to_h
   end
 
   def save!
-    save_inventory if tracks_inventory?
+    @user.save_inventory(lines.select { |line| line.after != line.before }.to_h { |line| [ line.material.id, line.after ] })
 
     if finished?
       plan.destroy!
@@ -195,15 +191,5 @@ class PlanLevelUp
       plan.update!(plan_data: remaining_plan_data)
       :leveled_up
     end
-  end
-
-  def save_inventory
-    changed = lines.select { |line| line.after != line.before }
-    return if changed.empty?
-
-    InventoryItem.upsert_all(
-      changed.map { |line| { user_id: @user.id, material_id: line.material.id, quantity: line.after } },
-      unique_by: [ :user_id, :material_id ]
-    )
   end
 end

@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include InventoryOwner
+
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
   devise :database_authenticatable, :registerable,
@@ -51,6 +53,8 @@ class User < ApplicationRecord
   def can_unlink?(identity)
     identities.reject { |other| other == identity }.any?
   end
+
+  def inventory_key = { user_id: id }
 
   def inventory_item_for(material)
     inventory_items.find_or_create_by!(material: material) do |item|

@@ -92,4 +92,7 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # The first page view of each day deletes guest data unused for 90 days (GuestDataCleanupJob).
+  config.x.guest_cleanup = true
 end

@@ -145,11 +145,6 @@ class PlansController < ApplicationController
 
   private
 
-  def set_guest_token
-    cookies.permanent[:guest_token] ||= SecureRandom.uuid
-    @guest_token = cookies.permanent[:guest_token]
-  end
-
   def set_plan
     @plan = load_current_plans.find(params[:id])
   end

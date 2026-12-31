@@ -16,15 +16,13 @@
 </ul>
 
 <table class="level-up-table">
-  <caption><%= level_up.tracks_inventory? ? "What changes in your inventory" : "Materials used" %></caption>
+  <caption>What changes in your inventory</caption>
   <thead>
     <tr>
       <th scope="col">Material</th>
       <th scope="col">Needs</th>
-      <% if level_up.tracks_inventory? %>
-        <th scope="col">Have</th>
-        <th scope="col">Left</th>
-      <% end %>
+      <th scope="col">Have</th>
+      <th scope="col">Left</th>
     </tr>
   </thead>
   <tbody>
@@ -32,30 +30,24 @@
       <tr>
         <th scope="row">
           <%= line.material.name %>
-          <% if level_up.tracks_inventory? && line.short.positive? %>
+          <% if line.short.positive? %>
             <span class="level-up-short">short by <%= number_with_delimiter(line.short) %></span>
           <% end %>
         </th>
         <td><%= line.needed.positive? ? number_with_delimiter(line.needed) : "-" %></td>
-        <% if level_up.tracks_inventory? %>
-          <td><%= number_with_delimiter(line.before) %></td>
-          <td><strong><%= number_with_delimiter(line.after) %></strong></td>
-        <% end %>
+        <td><%= number_with_delimiter(line.before) %></td>
+        <td><strong><%= number_with_delimiter(line.after) %></strong></td>
       </tr>
     <% end %>
   </tbody>
 </table>
 
-<% if level_up.tracks_inventory? %>
-  <p class="level-up-note">Lower tiers are crafted 3:1 when a higher one runs out, and small EXP items are used first.</p>
-  <% if level_up.uses_exp? %>
-    <p class="level-up-note">EXP items are counted whole. If the game left you with different amounts, correct them in your inventory.</p>
-  <% end %>
-  <% if level_up.short? %>
-    <p class="level-up-note">Your inventory shows less than this needs. You can still confirm; quantities stop at 0.</p>
-  <% end %>
-<% else %>
-  <p class="level-up-note">Only your plan changes. Sign in to keep an inventory that updates too.</p>
+<p class="level-up-note">Lower tiers are crafted 3:1 when a higher one runs out, and small EXP items are used first.</p>
+<% if level_up.uses_exp? %>
+  <p class="level-up-note">EXP items are counted whole. If the game left you with different amounts, correct them in your inventory.</p>
+<% end %>
+<% if level_up.short? %>
+  <p class="level-up-note">Your inventory shows less than this needs. You can still confirm; quantities stop at 0.</p>
 <% end %>
 
 <% if level_up.finished? %>

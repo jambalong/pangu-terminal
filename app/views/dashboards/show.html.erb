@@ -3,6 +3,8 @@
     <h1 class="dashboard-title">Dashboard</h1>
   </div>
 
+  <%= render "plans/sync_banner" %>
+
   <% unless @onboarding[:complete] %>
     <%= render "dashboards/onboarding", steps: @onboarding[:steps] %>
   <% end %>
@@ -59,8 +61,10 @@
             <span class="icon">⚡</span> Optimizer
         <% end %>
 
-        <%= link_to edit_user_registration_path, data: { turbo: false }, class: "action-link" do %>
+        <% if user_signed_in? %>
+          <%= link_to edit_user_registration_path, data: { turbo: false }, class: "action-link" do %>
             <span class="icon">⚙️</span> Settings
+          <% end %>
         <% end %>
         </div>
       </div>
@@ -70,11 +74,11 @@
           <h2 class="dashboard-card-title">SOL3 Phase</h2>
         </div>
 
-        <%= form_for(current_user, url: update_user_registration_path, html: { method: :patch, data: { turbo: false } }) do |f| %>
+        <%= form_with url: sol3_phase_form_path, method: :patch, scope: :user, data: { turbo: false } do |f| %>
           <div class="auth-form-group">
             <%= f.select :sol3_phase,
-                options_for_select(DropRate::SOL3_PHASES.map { |i| ["Phase #{i}", i] }, current_user.sol3_phase),
-                { include_blank: current_user.sol3_phase.nil? ? "Select Phase" : false },
+                options_for_select(DropRate::SOL3_PHASES.map { |i| ["Phase #{i}", i] }, current_player.sol3_phase),
+                { include_blank: current_player.sol3_phase.nil? ? "Select Phase" : false },
                 { class: "game-profile-select", "aria-label": "SOL3 phase" } %>
           </div>
 

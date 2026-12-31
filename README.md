@@ -73,7 +73,7 @@ bin/rails test:system # system tests
 - Service objects extracting complex business logic (planners, synthesis, drop rate, optimizer, farming priority, LLM advisor)
 - Polymorphic associations so character and weapon plans share identical CRUD operations
 - JSONB caching for plan output: computed once, stored as a hash, read without joins
-- Guest authentication via secure UUID tokens stored in cookies (no Devise required for trials)
+- Guest access to the planner, inventory and optimizer via a random token in a cookie; signing in moves the data into the account
 - Turbo Streams for real-time inventory updates without full page reloads
 
 ### REST API
@@ -113,7 +113,7 @@ Plan
   ├── plan_data (JSONB)
   │   ├── input: { current_level, target_level, ... }
   │   └── output: { material_id => quantity }
-  └── guest_token # (for unauthenticated users)
+  └── guest_token # (for guests)
 
 # Service layer handles complexity
 ResonatorAscensionPlanner.new(
@@ -325,7 +325,7 @@ app/
 │   ├── drop_rate_service.rb             # Waveplate run estimation
 │   ├── optimizer_service.rb             # Plan vs inventory deficits and farming runs
 │   ├── plan_recomputer.rb               # Rebuilds stored plan totals after a bug fix
-│   ├── guest_plan_pruner.rb             # Cleans up abandoned guest plans
+│   ├── guest_data_pruner.rb             # Cleans up abandoned guest data
 │   ├── farming_priority_service.rb      # Farming source ranking
 │   ├── farming_advisor_service.rb       # LLM farming recommendation
 │   ├── fandom_image_url.rb              # Image URL derivation (rake tooling)

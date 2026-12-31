@@ -1,7 +1,7 @@
 class OptimizersController < ApplicationController
   include PlanLoading
 
-  before_action :authenticate_user!
+  before_action :authenticate_user!, only: :advise # the advisor calls a paid model
   before_action :load_plans
   before_action :apply_selection_params, only: [ :index, :select_plan ]
   before_action :load_selection
@@ -14,7 +14,7 @@ class OptimizersController < ApplicationController
       @results, @totals, @locked_count, weekly_runs = compute_optimizer_results
       @farming_priority = FarmingPriorityService.call(@results)
       @timeline = WaveplateTimeline.call(total: @totals[:total_wp], banked: @waveplate_bank, weekly_runs: weekly_runs)
-      @breakdown = PlanPriorityBreakdown.call(user: current_user, plans: @selected_plans, banked: @waveplate_bank)
+      @breakdown = PlanPriorityBreakdown.call(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
     end
   end
 
@@ -29,7 +29,7 @@ class OptimizersController < ApplicationController
   def advise
     return head :no_content unless @selected_plans.any? && sol3_phase_set?
 
-    status, advice = FarmingAdviceRequest.new(user: current_user, plans: @selected_plans).fetch
+    status, advice = FarmingAdviceRequest.new(user: current_player, plans: @selected_plans).fetch
 
     render partial: "farming_advice", locals: { pending: status == :pending, advice: advice }
   end
@@ -39,11 +39,11 @@ class OptimizersController < ApplicationController
   # The view shows a "set your SOL3 phase" gate while it is nil; the optimizer
   # cannot estimate runs without it (DropRateService requires an integer).
   def sol3_phase_set?
-    current_user.sol3_phase.present?
+    current_player.sol3_phase.present?
   end
 
   def inventory_empty?
-    !current_user.inventory_items.where("quantity > 0").exists?
+    !current_player.owns_anything?
   end
 
   def load_plans
@@ -86,7 +86,7 @@ class OptimizersController < ApplicationController
   end
 
   def compute_optimizer_results
-    optimizer = OptimizerService.call(user: current_user, plans: @selected_plans)
+    optimizer = OptimizerService.call(user: current_player, plans: @selected_plans)
     optimizer.values_at(:results, :totals, :locked_count, :weekly_runs)
   end
 end

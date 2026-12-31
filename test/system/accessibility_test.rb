@@ -32,6 +32,14 @@ class AccessibilityTest < ApplicationSystemTestCase
     end
   end
 
+  test "guest pages have no axe violations" do
+    [ authenticated_root_path, inventory_items_path, inventory_quick_entry_path, new_inventory_import_path, optimizer_path ].each do |path|
+      visit path
+      assert_selector "h1"
+      assert_no_axe_violations(skip: SKIPPED)
+    end
+  end
+
   test "signed-in pages have no axe violations" do
     sign_in_through_form
     assert_no_axe_violations(skip: SKIPPED)

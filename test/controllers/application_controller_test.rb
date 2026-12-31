@@ -35,6 +35,38 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_nil guest_plan.guest_token
   end
 
+  test "a guest's inventory and SOL3 phase move into an empty account on sign in" do
+    shell = Material.find_by!(name: "Shell Credit")
+    cookies[:guest_token] = "guest-sign-in"
+    cookies[:guest_sol3_phase] = "5"
+    Guest.new(token: "guest-sign-in").save_inventory(shell.id => 250)
+
+    sign_in_via_oauth(:discord)
+
+    assert_equal 250, @user.inventory_items.find_by!(material: shell).quantity
+    assert_equal 5, @user.reload.sol3_phase
+    assert cookies[:guest_sol3_phase].blank?
+    assert_no_match(/was not used/, flash[:notice].to_s)
+  end
+
+  test "an account that has an inventory keeps it on sign in, and says so" do
+    shell = Material.find_by!(name: "Shell Credit")
+    @user.save_inventory(shell.id => 9)
+    cookies[:guest_token] = "guest-sign-in"
+    Guest.new(token: "guest-sign-in").save_inventory(shell.id => 250)
+
+    sign_in_via_oauth(:discord)
+
+    assert_equal 9, @user.inventory_items.find_by!(material: shell).quantity
+    assert_match(/already has an inventory/, flash[:notice])
+  end
+
+  test "a broken guest cookie never claims anything" do
+    @user.save_inventory(Material.first.id => 9)
+    cookies[:guest_token] = "bad token"
+    assert_no_difference([ "InventoryItem.count", "Plan.count" ]) { sign_in_via_oauth(:discord) }
+  end
+
   test "duplicate guest plan are destroyed on sign in" do
     existing_plan = Plan.create!(
       user: @user,

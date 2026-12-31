@@ -1,8 +1,6 @@
 class DashboardsController < ApplicationController
-  before_action :authenticate_user!
-
   def show
-    @plans = current_user.plans
+    @plans = current_player.plans
     @active_plans_count = @plans.count
 
     # 1. Essential Lookups for the Partial Views
@@ -15,8 +13,7 @@ class DashboardsController < ApplicationController
     @farming_progress = 0 # Future logic
     @estimated_days = 0   # Future logic
 
-    @onboarding = OnboardingChecklist.call(user: current_user)
-    @onboarding = OnboardingChecklist.call(user: current_user)
+    @onboarding = OnboardingChecklist.call(user: current_player)
     @recent_plans = @plans.order(created_at: :desc).limit(2)
 
     response.set_header("Turbo-Location", authenticated_root_path) if turbo_frame_request?

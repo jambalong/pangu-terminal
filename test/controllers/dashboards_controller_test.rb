@@ -3,9 +3,13 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     @user = User.create!(email: "dashboard@example.com", password: "password123")
   end
 
-  test "redirects unauthenticated user to sign in" do
+  test "a guest gets the dashboard, without account links" do
     get authenticated_root_path
-    assert_redirected_to new_user_session_path
+
+    assert_response :ok
+    assert_select ".onboarding-card"
+    assert_select "form[action='#{guest_sol3_phase_path}'] select#user_sol3_phase"
+    assert_select "a[href='#{edit_user_registration_path}']", count: 0
   end
 
   test "returns 200 for authenticated user" do

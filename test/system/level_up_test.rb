@@ -34,7 +34,7 @@ class LevelUpTest < ApplicationSystemTestCase
     wait_for_animations
     click_button "Confirm"
 
-    assert_text "Updated Aalto. Inventory updated."
+    assert_text "Updated Aalto and your inventory."
     assert_no_selector "[role=dialog]"
     assert_operator @user.inventory_item_for(@credit).reload.quantity, :<, 1_000_000
     assert_equal 40, @user.plans.reload.first.plan_data["input"]["current_level"]

@@ -1,15 +1,13 @@
 class InventoryItemsController < ApplicationController
   include PlanLoading
 
-  before_action :authenticate_user!
-  before_action :add_missing_inventory_items, only: [ :index ]
   before_action :load_inventory_and_plans, only: [ :index ]
   before_action :set_inventory_item, only: [ :edit, :update ]
 
   def index
     @selected_plan = @plans.find_by(id: params[:plan_id]) if params[:plan_id].present?
     @categories = Material.ordered_categories
-    @nothing_owned = !current_user.inventory_items.where("quantity > 0").exists?
+    @nothing_owned = !current_player.owns_anything?
     apply_filters
     apply_plan_filter
     compute_synthesis_data
@@ -26,8 +24,8 @@ class InventoryItemsController < ApplicationController
       @selected_plan = @plans.find_by(id: params[:plan_id]) if params[:plan_id].present?
       compute_synthesis_data
 
-      @related_items = current_user.inventory_items.joins(:material)
-        .where(materials: { item_group_id: @inventory_item.material.item_group_id })
+      group_id = @inventory_item.material.item_group_id
+      @related_items = @all_inventory_items.select { |item| item.material.item_group_id == group_id }
 
       respond_to do |format|
         format.turbo_stream
@@ -50,24 +48,20 @@ class InventoryItemsController < ApplicationController
 
   private
 
-  def add_missing_inventory_items
-    current_user.add_missing_inventory_items
-  end
-
   def load_inventory_and_plans
-    @all_inventory_items = current_user.inventory_items.includes(:material)
+    @all_inventory_items = current_player.full_inventory
     @inventory_items = @all_inventory_items
     @plans = load_current_plans
-    @material_lookup = Material.index_by_ids(@all_inventory_items.pluck(:material_id))
   end
 
   def apply_filters
     if params[:query].present?
-      @inventory_items = @inventory_items.search_by_name(params[:query])
+      query = params[:query].to_s.downcase
+      @inventory_items = @inventory_items.select { |item| item.name.downcase.include?(query) }
     end
 
     if params[:category].present?
-      @inventory_items = @inventory_items.by_category(params[:category])
+      @inventory_items = @inventory_items.select { |item| item.category == params[:category] }
     end
 
     @inventory_items = @inventory_items.sort_by { |item| material_sort_key(item.material) }
@@ -97,7 +91,10 @@ class InventoryItemsController < ApplicationController
   end
 
   def set_inventory_item
-    @inventory_item = current_user.inventory_items.find(params[:id])
+    material = Material.all.find { |candidate| candidate.snake_case_name == params[:id] }
+    raise ActiveRecord::RecordNotFound unless material
+
+    @inventory_item = current_player.inventory_item_or_new(material)
   end
 
   def material_sort_key(material)

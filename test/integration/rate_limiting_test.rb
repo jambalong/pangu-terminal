@@ -56,6 +56,21 @@ class RateLimitingTest < ActionDispatch::IntegrationTest
     assert keys.none? { |key| key.include?("api/token") }
   end
 
+  test "guests can save Quick entry 30 times an hour, accounts are not limited by it" do
+    31.times { patch inventory_quick_entry_path, params: { quantities: {} } }
+    assert_response :too_many_requests
+
+    patch "#{inventory_quick_entry_path}.html", params: { quantities: {} }
+    assert_response :too_many_requests
+    get inventory_quick_entry_path
+    assert_response :ok
+
+    sign_in @user
+    get inventory_quick_entry_path # the session now holds the account
+    patch inventory_quick_entry_path, params: { quantities: {} }
+    assert_not_equal 429, response.status
+  end
+
   test "returns 429 after exceeding the OAuth throttle" do
     21.times { get "/users/auth/unknown" }
 

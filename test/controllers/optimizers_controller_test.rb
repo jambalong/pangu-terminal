@@ -25,9 +25,22 @@ class OptimizersControllerIndexTest < ActionDispatch::IntegrationTest
     )
   end
 
-  test "unauthenticated user is redirected to sign in" do
-    get optimizer_path
-    assert_redirected_to new_user_session_path
+  test "a guest gets runs for their own plan, and a sign-in note instead of the advisor" do
+    cookies[:guest_token] = "guest-optimizer"
+    cookies[:guest_sol3_phase] = "3"
+    @plan.update!(user: nil, guest_token: "guest-optimizer")
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+
+    assert_response :ok
+    assert_select ".optimizer-results-title"
+    assert_select "turbo-frame#farming-advisor", count: 0
+    assert_select ".optimizer-hint a[href='#{new_user_session_path}']", text: "Sign in"
+  end
+
+  test "a guest cannot open an account's plan" do
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+
+    assert_select ".optimizer-results-title", count: 0
   end
 
   test "authenticated user can access optimizer" do
@@ -136,9 +149,9 @@ class OptimizersControllerPlansModalTest < ActionDispatch::IntegrationTest
     @user = User.create!(email: "optimizer_modal@example.com", password: "password123")
   end
 
-  test "unauthenticated user is redirected to sign in" do
+  test "a guest can open the plans modal" do
     get optimizer_plans_modal_path
-    assert_redirected_to new_user_session_path
+    assert_response :ok
   end
 
   test "authenticated user can access plans modal" do
@@ -160,9 +173,11 @@ class OptimizersControllerSelectPlanTest < ActionDispatch::IntegrationTest
     )
   end
 
-  test "unauthenticated user is redirected to sign in" do
-    post optimizer_select_plan_path, params: { plan_id: @plan.id }
-    assert_redirected_to new_user_session_path
+  test "a guest cannot select an account's plan" do
+    post optimizer_select_plan_path, params: { plan_id: @plan.id }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :ok
+    assert_no_match "Kumokiri", response.body
   end
 
   test "sets session and assigns selected plan" do

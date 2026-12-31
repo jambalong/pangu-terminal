@@ -1,0 +1,35 @@
+# Whoever is using the app: the signed-in User, or a Guest known by a cookie.
+# Use `current_player` for plans, inventory and SOL3 phase; use `current_user`
+# only for what needs an account (settings, API keys, the Farming Advisor).
+module CurrentPlayer
+  extend ActiveSupport::Concern
+
+  included { helper_method :current_player }
+
+  private
+
+  def current_player
+    current_user || current_guest
+  end
+
+  # Gives the visitor a token when they have none (or an unusable one).
+  def current_guest
+    @current_guest ||= begin
+      cookies.permanent[:guest_token] = SecureRandom.uuid unless Guest.valid_token?(cookies[:guest_token])
+      Guest.new(token: cookies[:guest_token], sol3_phase: cookies[:guest_sol3_phase]).tap { |guest| note_visit(guest) }
+    end
+  end
+
+  def set_guest_token
+    @guest_token = current_guest.token
+  end
+
+  # At most one write a day per browser session; see GuestDataPruner.
+  def note_visit(guest)
+    today = Date.current.iso8601
+    return if user_signed_in? || session[:guest_seen_on] == today
+
+    guest.touch
+    session[:guest_seen_on] = today
+  end
+end

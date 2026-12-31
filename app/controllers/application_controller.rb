@@ -1,15 +1,19 @@
 class ApplicationController < ActionController::Base
+  include CurrentPlayer
+
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  # After the action, so a returning guest is marked as seen before the cleanup looks.
+  after_action :start_guest_cleanup, if: -> { Rails.configuration.x.guest_cleanup }
   before_action :configure_permitted_parameters, if: :devise_controller?
 
   # A Devise helper that runs after successful login/signup
   def after_sign_in_path_for(resource)
-    sync_guest_plans(resource)
+    claim_guest_data(resource)
     authenticated_root_path
   end
 
@@ -25,24 +29,19 @@ class ApplicationController < ActionController::Base
 
   private
 
-  def sync_guest_plans(user)
-    token = cookies.permanent[:guest_token]
+  def start_guest_cleanup = GuestDataCleanupJob.enqueue_daily
 
-    if token.present?
-      Plan.where(guest_token: token, user_id: nil).each do |guest_plan|
-        subject_id = guest_plan.subject_id
+  def claim_guest_data(user)
+    token = cookies[:guest_token]
 
-        next if subject_id.blank?
-
-        existing_plan = user.plans.exists?(subject_type: guest_plan.subject_type, subject_id: guest_plan.subject_id)
-
-        if existing_plan
-          guest_plan.destroy
-        else
-          guest_plan.update(user_id: user.id, guest_token: nil)
-        end
+    if Guest.valid_token?(token)
+      result = GuestDataClaim.call(user: user, guest: Guest.new(token: token, sol3_phase: cookies[:guest_sol3_phase]))
+      if result[:inventory] == :kept_account
+        flash[:notice] = [ flash[:notice], "Your account already has an inventory, so the one you entered as a guest was not used." ].compact.join(" ")
       end
-      cookies.delete(:guest_token)
     end
+
+    cookies.delete(:guest_token)
+    cookies.delete(:guest_sol3_phase)
   end
 end

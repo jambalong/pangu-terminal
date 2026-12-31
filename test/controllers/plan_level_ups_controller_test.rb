@@ -71,7 +71,7 @@ class PlanLevelUpsControllerTest < ActionDispatch::IntegrationTest
     post plan_level_up_path(@plan), params: { level_up: { level: 20 }, token: token }, as: :turbo_stream
 
     assert_response :ok
-    assert_match "Updated Kumokiri. Inventory updated.", response.body
+    assert_match "Updated Kumokiri and your inventory.", response.body
     assert_equal 20, @plan.reload.plan_data["input"]["current_level"]
     assert_operator @user.inventory_item_for(@credit).quantity, :<, 9_000_000
   end
@@ -97,16 +97,18 @@ class PlanLevelUpsControllerTest < ActionDispatch::IntegrationTest
     assert_not Plan.exists?(@plan.id)
   end
 
-  test "guests move their plan and are told the inventory needs an account" do
+  test "guests move their plan and spend their own inventory" do
     sign_out @user
     get plans_path
     guest = PlanForm.new(subject_type: "Weapon", subject_id: @weapon.id).save(nil, cookies[:guest_token])
+    owner = Guest.new(token: cookies[:guest_token])
+    owner.save_inventory(@credit.id => 9_000_000)
     token = preview_token(guest, { level: 20 })
-    assert_select "th", text: "Have", count: 0
-    assert_select ".level-up-note", text: /Sign in to keep an inventory/
+    assert_select "th", text: "Have", count: 1
 
     post plan_level_up_path(guest), params: { level_up: { level: 20 }, token: token }
     assert_redirected_to plans_path
     assert_equal 20, guest.reload.plan_data["input"]["current_level"]
+    assert_operator owner.inventory_items.find_by!(material: @credit).quantity, :<, 9_000_000
   end
 end

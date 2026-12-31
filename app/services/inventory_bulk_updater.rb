@@ -37,12 +37,7 @@ class InventoryBulkUpdater < ApplicationService
     existing = @user.inventory_items.where(material_id: parsed.keys).index_by(&:material_id)
     changed = parsed.select { |material_id, quantity| (existing[material_id]&.quantity || 0) != quantity }
 
-    if changed.any?
-      InventoryItem.upsert_all(
-        changed.map { |material_id, quantity| { user_id: @user.id, material_id: material_id, quantity: quantity } },
-        unique_by: [ :user_id, :material_id ]
-      )
-    end
+    @user.save_inventory(changed)
 
     changed.size
   end
