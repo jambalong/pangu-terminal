@@ -54,7 +54,7 @@ Rails.application.routes.draw do
   # API routes
   namespace :api do
     namespace :v1 do
-      resources :plans, only: [ :index, :create ] do
+      resources :plans, only: [ :index, :show, :create ] do
         member do
           get :reconciliation
           get :waveplate_summary, path: "waveplate-summary"
@@ -64,6 +64,7 @@ Rails.application.routes.draw do
       resources :inventory, only: [ :index ]
       resources :materials, only: [ :index ]
 
+      get "profile", to: "profile#show"
       patch "profile", to: "profile#update"
       get "optimizer", to: "optimizer#show"
 

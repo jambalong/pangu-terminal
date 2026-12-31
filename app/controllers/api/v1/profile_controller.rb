@@ -1,6 +1,10 @@
 module Api
   module V1
     class ProfileController < Api::V1::BaseController
+      def show
+        render json: { sol3_phase: @current_user.sol3_phase }
+      end
+
       def update
         sol3_phase = whole_number(params[:sol3_phase])
 

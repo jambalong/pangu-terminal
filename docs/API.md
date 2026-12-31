@@ -69,6 +69,19 @@ curl https://panguterminal.ambalong.dev/api/v1/plans \
 
 ---
 
+### GET /api/v1/plans/:id
+
+One of your plans, in the same shape as an item of `GET /api/v1/plans` (see the `POST /api/v1/plans` response below).
+
+```bash
+curl https://panguterminal.ambalong.dev/api/v1/plans/29 \
+  -H "Authorization: Bearer <token>"
+```
+
+**Response 200 OK**: one plan object. A plan id that is not yours is a 404 `{ "error": "Record not found" }`.
+
+---
+
 ### POST /api/v1/plans
 
 Creates a new plan for the authenticated user.
@@ -220,8 +233,24 @@ curl https://panguterminal.ambalong.dev/api/v1/materials \
 ```
 
 ---
+### GET /api/v1/profile
+
+The authenticated user's SOL3 phase, `null` when not set.
+
+```bash
+curl https://panguterminal.ambalong.dev/api/v1/profile \
+  -H "Authorization: Bearer <token>"
+```
+
+**Response 200 OK**
+```json
+{ "sol3_phase": 3 }
+```
+
+---
+
 ### PATCH /api/v1/profile
-Sets the authenticated user's SOL3 phase. Required before using the `waveplate-summary` endpoint.
+Sets the authenticated user's SOL3 phase. Required before using the `waveplate-summary` and `optimizer` endpoints.
 
 ```bash
 curl -X PATCH https://panguterminal.ambalong.dev/api/v1/profile \
@@ -360,11 +389,13 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 | --- | --- | --- |
 | `GET /plans` | `Api::V1::PlansController#index` | `PlanSerializer` |
 | `POST /plans` | `Api::V1::PlansController#create` | Builds a `PlanForm`; `subject_type` and number fields checked first (422); subject looked up by `subject_name`; planner `ValidationError`s become 422 (`errors` array, split on `\|`) |
+| `GET /plans/:id` | `#show` | `PlanSerializer` |
 | `GET /plans/:id/reconciliation` | `#reconciliation` | `SynthesisService#reconcile` via `ReconciliationSerializer` |
 | `GET /plans/:id/waveplate-summary` | `#waveplate_summary` | `WaveplateSummaryService`; 422 if user has no `sol3_phase` |
 | `GET /optimizer` | `Api::V1::OptimizerController#show` | `OptimizerService` and `WaveplateTimeline` via `OptimizerSerializer`; 422 if user has no `sol3_phase` |
 | `GET /inventory` | `Api::V1::InventoryController#index` | |
 | `GET /materials` | `Api::V1::MaterialsController#index` | `MaterialSerializer` |
+| `GET /profile` | `Api::V1::ProfileController#show` | |
 | `PATCH /profile` | `Api::V1::ProfileController#update` | `sol3_phase` must be 1..8, else 422 |
 | anything else under `/api/v1/*` | `BaseController#handle_not_found` | 404 JSON, no auth required |
 

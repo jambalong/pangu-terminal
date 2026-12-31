@@ -11,6 +11,13 @@ module Api
         render json: plans.map { |plan| PlanSerializer.new(plan, materials_lookup).to_h }
       end
 
+      def show
+        plan = @current_user.plans.find(params[:id])
+        materials_lookup = Material.index_by_ids(plan.plan_data["output"].keys.map(&:to_i))
+
+        render json: PlanSerializer.new(plan, materials_lookup).to_h
+      end
+
       def create
         errors = param_errors
         return render json: { errors: errors }, status: :unprocessable_entity if errors.any?
