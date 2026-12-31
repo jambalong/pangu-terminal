@@ -56,6 +56,23 @@ class WeaponAscensionPlannerTest < ActiveSupport::TestCase
     )
   end
 
+  test "every error has its exact text, joined in a fixed order" do
+    {
+      {} => "At least one target value must be different from the corresponding current value to generate a plan.",
+      { current_level: 0, target_level: 91, target_ascension_rank: 6 } =>
+        "Current level (0) must be between (1) and (90).|Target level (91) must be between (1) and (90).|" \
+        "Target level (91) exceeds max level (90) for ascension rank (6).",
+      { current_level: 20, target_level: 19, current_ascension_rank: 1 } =>
+        "Target level (19) cannot be less than current level (20).|" \
+        "Target ascension rank value must be greater than or equal to current ascension rank value.",
+      { target_level: 20, target_ascension_rank: 7 } => "Target ascension rank (7) is invalid.",
+      { target_level: 20, target_ascension_rank: 2 } => "Target ascension rank (2) requires a minimum level of (40)."
+    }.each do |overrides, message|
+      error = assert_raises(WeaponAscensionPlanner::ValidationError) { call_planner(overrides) }
+      assert_equal message, error.message
+    end
+  end
+
   test "calculates correct credit and energy core cost for leveling 1 to 20" do
     result = call_planner({ target_level: 20 })
 

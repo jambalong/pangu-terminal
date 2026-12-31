@@ -103,28 +103,15 @@ class PlanFormSkillMappingTest < ActiveSupport::TestCase
     @form = PlanForm.new(attrs)
   end
 
-  test "current and target skill level hashes are keyed by skill symbol in a fixed order" do
-    current = @form.send(:map_current_skill_levels)
-    target = @form.send(:map_target_skill_levels)
+  test "plan_data stores the levels, skills and nodes in a fixed order" do
+    input = @form.plan_data[:input]
 
-    assert_equal SKILLS, current.keys
-    assert_equal SKILLS, target.keys
-    assert_equal [ 1, 2, 3, 4, 5 ], current.values
-    assert_equal [ 6, 7, 8, 9, 10 ], target.values
-  end
-
-  test "forte node hash has both nodes per skill as integers in a fixed order" do
-    nodes = @form.send(:map_forte_nodes_upgrades)
-
-    expected_keys = SKILLS.flat_map { |s| [ :"#{s}_node_1", :"#{s}_node_2" ] }
-    assert_equal expected_keys, nodes.keys
-    assert_equal [ 1, 1, 1, 0, 1, 1, 1, 0, 1, 1 ], nodes.values
-  end
-
-  test "resonator input data combines the three hashes" do
-    data = @form.send(:resonator_input_data)
-
-    assert_equal %i[current_skill_levels target_skill_levels forte_node_upgrades], data.keys
+    assert_equal %i[subject_name current_level target_level current_ascension_rank target_ascension_rank
+                    current_skill_levels target_skill_levels forte_node_upgrades], input.keys
+    assert_equal SKILLS.zip([ 1, 2, 3, 4, 5 ]), input[:current_skill_levels].to_a
+    assert_equal SKILLS.zip([ 6, 7, 8, 9, 10 ]), input[:target_skill_levels].to_a
+    assert_equal SKILLS.flat_map { |s| [ :"#{s}_node_1", :"#{s}_node_2" ] }.zip([ 1, 1, 1, 0, 1, 1, 1, 0, 1, 1 ]),
+      input[:forte_node_upgrades].to_a
   end
 
   test "permitted_params is exactly the core fields plus four fields per skill" do

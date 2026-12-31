@@ -109,6 +109,25 @@ class ResonatorAscensionPlannerTest < ActiveSupport::TestCase
     )
   end
 
+  test "every error has its exact text, joined in a fixed order" do
+    {
+      {} => "Nothing changed. Update at least one target.",
+      { current_level: 0, target_level: 91, target_ascension_rank: 6 } =>
+        "Current level invalid: 0. Must be 1-90.|Target level invalid: 91. Must be 1-90.|Target level 91 exceeds max for rank 6 (90).",
+      { current_level: 20, target_level: 19, current_ascension_rank: 1 } =>
+        "Target level (19) can't be less than current (20).|Target rank (0) can't be less than current (1).",
+      { target_level: 20, target_ascension_rank: 7 } => "Target level 20 exceeds max for rank 7 ().",
+      { target_level: 20, target_ascension_rank: 2 } => "Rank 2 needs at least level 40, got 20.",
+      { current_skill_levels: { basic_attack: 11 }, target_skill_levels: { basic_attack: 0 } } =>
+        "Current Basic Attack: 11 invalid. Must be 1-10.|Target Basic Attack: 0 invalid. Must be 1-10.|Basic Attack: target (0) < current (11).",
+      { target_level: 2, forte_node_upgrades: { invalid_node: 7 } } =>
+        "Invalid forte node: invalid_node.|invalid_node: state must be 0 or 1, got 7."
+    }.each do |overrides, message|
+      error = assert_raises(ResonatorAscensionPlanner::ValidationError) { call_planner(overrides) }
+      assert_equal message, error.message
+    end
+  end
+
   test "calculates correct credit and potion for leveling 1 to 20" do
     result = call_planner({ target_level: 20 })
 
