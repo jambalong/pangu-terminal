@@ -178,7 +178,7 @@ class PlanLevelUp
 
   # Holds the rows until the transaction ends, so an edit saved at the same moment waits.
   def lock_inventory
-    @owned = @user.inventory_items.order(:id).lock.pluck(:material_id, :quantity).to_h
+    @owned = @user.lock_whole_inventory
   end
 
   def save!
