@@ -10,6 +10,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap; /* the actions move to their own row when the name needs the space */
+  gap: 0.25rem 1rem;
   padding: 0.25rem 1rem;
   border-bottom: 1px solid var(--ctp-surface0);
 }
