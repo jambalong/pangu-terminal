@@ -14,7 +14,7 @@ class FinishSooner < ApplicationService
   SKILL_STOPS = [ 8, 6 ].freeze
   LEVELS = (1..90)
   NESTED_INPUTS = %w[current_skill_levels target_skill_levels forte_node_upgrades].freeze
-  LEVEL_CAPS = ResonatorAscensionPlanner::ASCENSION_LEVEL_CAPS
+  LEVEL_CAPS = AscensionPlanner::ASCENSION_LEVEL_CAPS
   # Part of the cache key: raise it when the panel's numbers, words or markup change.
   CACHE_VERSION = 1
 
