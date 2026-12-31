@@ -18,17 +18,20 @@ Shipped: OAuth-only sign-in (Google, Discord, GitHub; no email or password), gam
 
 ## 1. Next
 
-Goal agreed with the owner on 2026-12-30: a complete product that can stay public, as a portfolio piece and for anyone who wants to use it. It is finished when a new visitor can plan, enter materials, see what to farm, log it and level up, all without an account. After that: game data updates and fixes only.
+Goal agreed with the owner on 2026-12-30: a complete product that can stay public, as a portfolio piece and for anyone who wants to use it. It is finished when a new visitor can plan, enter materials, see what to farm, log it and level up, all without an account. After that: game data updates and fixes only. On 2026-12-31 the owner added the measure for the end result: simple, lovable and complete. Prefer removing or merging over adding.
 
 1. **"I leveled this up"** (item 16, shipped in 2.3.0).
 2. **Guest access** (item 28, shipped in 2.4.0).
 3. **"Log a run"** (item 7, shipped in 2.5.0).
 4. **A useful advisor** (item 29, v2.6.0): "Ways to finish sooner" and "Ask about your plan", which replace the current AI summary.
 5. **Complete API** (items 26 and 27, v2.7.0), including the optimizer and "Ways to finish sooner".
-6. **Redesign and CSS cleanup** (item 31, v2.8.0). After the features, so each screen is redesigned once.
-7. **Public polish** (item 30, v2.9.0), with the README rewrite last so its screenshots stay current.
+6. **Older code cleanup** (item 32). In small steps before the redesign, with no change in what the app does.
+7. **Redesign and CSS cleanup** (item 31, v2.8.0). After the features, so each screen is redesigned once.
+8. **Public polish** (item 30, v2.9.0), with the README rewrite last so its screenshots stay current.
 
-Until step 6, new screens reuse existing styles. Every release also updates the README facts it changes.
+A security review runs alongside: fixes ship as soon as they are ready, and one last pass covers everything before the app is called finished.
+
+Until step 7, new screens reuse existing styles. Every release also updates the README facts it changes.
 
 Not needed for the finished product, open for later: the this-week view (9), Echo plans (11), a Discord bot (12), localization (13), player drop data (24) and the other ideas in Part 1.
 
@@ -106,6 +109,7 @@ Size: S under a day, M a few days, L a week or more. "Data" means it needs game 
 | 29 | **A useful advisor**. (a) "Ways to finish sooner": the app recalculates plans with small changes (a skill at 8 instead of 10, one plan first) and shows the runs and days saved; no AI, open to guests. (b) "Ask about your plan": typed or suggested questions; the AI picks the calculation, the app does the maths, the AI explains it. No team or damage advice. Start at 10 questions a day per user, and count every model call in the overall cap | The summary only rewords numbers already on the page. | L | 20 test questions to choose the model; the open question in section 1; privacy page update |
 | 30 | **Public polish**: home page with a real example result; README rewritten for a portfolio reader (the problem, a screenshot and the live link first, then the engineering decisions and what was learned; setup detail and the file listing move to `docs/`; fresh screenshots); terms page, error alerts, basic usage counts, license check | Safe to leave running, clear to a portfolio visitor. | M | error alerts may need a gem or outside service (ask first) |
 | 31 | **Redesign and CSS cleanup**: one scale for text, spacing, corners and shadows in `tokens.css`, shared button, card and dialog styles, one set of breakpoints, then a UX pass over home, dashboard, planner, inventory and optimizer | Only colors are shared today. On 2026-12-30 the 43 stylesheets used 49 font sizes, 23 corner radii, 17 shadows, at least 10 button styles and 5 phone or tablet widths, and some classes were defined in several files. | L | owner's choice of look (keep the dark terminal style or change it) |
+| 32 | **Older code cleanup**: the two ascension planners (about 420 lines, much of it alike), `PlansController`, `InventoryItemsController`, `SynthesisService` and `PlanForm`; one way to estimate runs instead of `DropRateService` beside `FarmingRoute`; remove what nothing uses, such as unused dashboard numbers and the password parts of sign-in | Simple to read and change; it is the code a portfolio visitor opens first. | M | tests that pin today's results first; removing sign-in columns needs a migration (ask first) |
 | 23 | **More accurate optimizer** (shipped, `FarmingRoute`): count crafting of the lower tiers farmed in the same runs, and the Shell Credit and EXP that boss, weekly and forgery runs also give, then add simulation runs only for what is left. Cards still target one material and show what else the runs give | A full Resonator at SOL3 phase 7 is estimated to drop from 17,240 to about 5,300 Waveplates. | M | side drops from the community spreadsheet (owner has it) |
 | 24 | **Player drop data**: share the drops from "Log a run" (item 7) anonymously to improve the rates. Ask for every run in a session, hold outliers for approval, weight by run count together with the spreadsheet, show the sample size | Rates improve with use. | L | new table and a privacy policy update, both shown to the owner first |
 | 25 | **Unopened choice chests**: enter how many material choice chests you hold and let the optimizer spend them on the costliest materials | Players cover rare tiers this way, so totals read high without it. | M | chest types and contents |
