@@ -33,7 +33,8 @@ class PlanForm
     ActiveModel::Name.new(self, nil, "Plan")
   end
 
-  # The form for a stored plan. A field missing from its input is left blank.
+  # The form for a stored plan. Missing levels are left blank; missing skills and
+  # nodes get the defaults.
   def self.from_plan(plan)
     input = plan.plan_data&.dig("input") || {}
     attributes = { id: plan.id, subject_type: plan.subject_type, subject_id: plan.subject_id }

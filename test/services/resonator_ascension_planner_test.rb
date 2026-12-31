@@ -25,6 +25,18 @@ class ResonatorAscensionPlannerTest < ActiveSupport::TestCase
     }
   end
 
+  # The API answers create and update with the requirements in this order.
+  test "materials come in the order of the cost steps: levels, ascension, skills" do
+    result = ResonatorAscensionPlanner.call(**@base_params, target_level: 40, target_ascension_rank: 2,
+      target_skill_levels: @base_params[:target_skill_levels].merge(basic_attack: 2))
+
+    names = Material.find(result.keys).map(&:name)
+
+    assert_equal [ "Shell Credit", "Basic Resonance Potion" ], names.first(2)
+    assert_equal [ "Abyssal Husk", "LF Polygon Core", "MF Polygon Core", "Summer Flower" ], names[2..-2].sort
+    assert_equal "Waveworn Residue 210", names.last
+  end
+
   test "raises ValidationError when nothing has changed" do
     assert_validation_error({}, "Nothing changed")
   end

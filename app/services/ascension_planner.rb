@@ -1,6 +1,6 @@
 # What it costs to raise a Resonator or weapon from its current level and rank to
-# the target ones: { material_id => quantity }. Each subclass names its cost
-# tables and words its own errors.
+# the target ones: { material_id => quantity }. Each subclass
+# defines ERRORS, material_maps, level_costs, ascension_costs and exp_item.
 class AscensionPlanner < ApplicationService
   include MissingMaterialReporting
 

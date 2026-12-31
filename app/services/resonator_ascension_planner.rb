@@ -12,6 +12,7 @@ class ResonatorAscensionPlanner < AscensionPlanner
     intro_skill_node_2:          "Stat Bonus Tier 2"
   }.freeze
 
+  # unknown_rank has no maximum to show, so its brackets are empty.
   ERRORS = {
     no_change: "Nothing changed. Update at least one target.",
     level_range: "%{label} level invalid: %{level}. Must be 1-90.",

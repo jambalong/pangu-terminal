@@ -114,17 +114,16 @@ class PlanFormSkillMappingTest < ActiveSupport::TestCase
       input[:forte_node_upgrades].to_a
   end
 
-  test "permitted_params is exactly the core fields plus four fields per skill" do
+  test "permitted_params is exactly the core fields, then four fields per skill, in order" do
     expected = %i[
       id subject_type subject_id current_level target_level current_ascension_rank target_ascension_rank
-      basic_attack_current basic_attack_target resonance_skill_current resonance_skill_target
-      forte_circuit_current forte_circuit_target resonance_liberation_current resonance_liberation_target
-      intro_skill_current intro_skill_target
-      basic_attack_node_1 basic_attack_node_2 resonance_skill_node_1 resonance_skill_node_2
-      forte_circuit_node_1 forte_circuit_node_2 resonance_liberation_node_1 resonance_liberation_node_2
-      intro_skill_node_1 intro_skill_node_2
+      basic_attack_current basic_attack_target basic_attack_node_1 basic_attack_node_2
+      resonance_skill_current resonance_skill_target resonance_skill_node_1 resonance_skill_node_2
+      forte_circuit_current forte_circuit_target forte_circuit_node_1 forte_circuit_node_2
+      resonance_liberation_current resonance_liberation_target resonance_liberation_node_1 resonance_liberation_node_2
+      intro_skill_current intro_skill_target intro_skill_node_1 intro_skill_node_2
     ]
 
-    assert_equal expected.sort, PlanForm.permitted_params.sort
+    assert_equal expected, PlanForm.permitted_params
   end
 end

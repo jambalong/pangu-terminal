@@ -71,7 +71,8 @@ class SynthesisService
     [ (@owned[material.id] || 0) - (@required[material.id] || 0), 0 ].max
   end
 
-  # nil at the lowest tier and for materials that cannot be crafted.
+  # nil at the lowest tier, for materials that cannot be crafted, and when the
+  # tier below is not in @materials (neither owned nor required).
   def lower_tier(material)
     return if material.item_group_id.blank?
 
