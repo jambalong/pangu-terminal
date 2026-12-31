@@ -37,7 +37,7 @@ module FinishSoonerHelper
       return "You give up that rank for now. The level stays as planned." if option.from == option.to
 
       "You give up that rank and stop at level #{option.to} instead of #{option.from} for now."
-    when :plan_first then "Your other plans wait longer, and everything together takes as long as before."
+    when :plan_first then "Plans above it may wait longer; everything together takes as long as before."
     end
   end
 

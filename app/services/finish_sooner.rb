@@ -12,7 +12,11 @@ class FinishSooner < ApplicationService
   MAX_PLANS = PlanPriorityBreakdown::MAX_PLANS
   MAX_OPTIONS = 4
   SKILL_STOPS = [ 8, 6 ].freeze
+  LEVELS = (1..90)
+  NESTED_INPUTS = %w[current_skill_levels target_skill_levels forte_node_upgrades].freeze
   LEVEL_CAPS = ResonatorAscensionPlanner::ASCENSION_LEVEL_CAPS
+  # Part of the cache key: raise it when the panel's numbers, words or markup change.
+  CACHE_VERSION = 1
 
   # kind: :skill, :level, :rank or :plan_first. from and to: the target before and after
   # (levels for :rank too, nil for :plan_first). skills: the skills it works for, one at a time.
@@ -29,6 +33,16 @@ class FinishSooner < ApplicationService
 
   # A change to one plan: the PlanForm attributes to overwrite.
   Change = Data.define(:kind, :plan, :from, :to, :skills, :attributes)
+
+  # A digest of everything the panel is worked out from, to cache it by. It holds
+  # the plan ids, which no two players share.
+  def self.cache_key(user:, plans:, banked: 0)
+    inputs = [ CACHE_VERSION,
+               plans.map { |plan| [ plan.id, plan.subject_type, plan.subject_id, plan.plan_data ] },
+               user.inventory_items.where("quantity > 0").order(:material_id).pluck(:material_id, :quantity),
+               user.sol3_phase, banked ]
+    "finish_sooner/#{Digest::SHA256.hexdigest(inputs.to_json)}"
+  end
 
   def initialize(user:, plans:, banked: 0)
     @what_if = PlanWhatIf.new(user: user, plans: plans, banked: banked)
@@ -50,13 +64,40 @@ class FinishSooner < ApplicationService
 
   private
 
-  # None for a plan stored without its levels and ranks.
+  # None for a plan that cannot be read: see #stored_form.
   def changes(plan)
-    form = PlanForm.from_plan(plan)
-    return [] if [ form.current_level, form.target_level, form.current_ascension_rank, form.target_ascension_rank ].include?(nil)
+    form = stored_form(plan)
+    return [] unless form
 
-    skills = plan.subject_type == "Resonator" ? skill_changes(plan, form) : []
-    [ *skills, level_change(plan, form), rank_change(plan, form) ].compact
+    return [ level_change(plan, form), rank_change(plan, form) ].compact unless plan.subject_type == "Resonator"
+
+    # In the game a Resonator's ascension rank limits how far their skills and
+    # Forte nodes can be raised. The limits are not in our data, so the rank is
+    # only offered once none of those are left to raise.
+    rank = rank_change(plan, form) unless skills_or_nodes_left?(form)
+    [ *skill_changes(plan, form), level_change(plan, form), rank ].compact
+  end
+
+  # The plan's form, or nil when its subject is gone or its stored input is not
+  # something the planner could have saved.
+  def stored_form(plan)
+    input = plan.plan_data["input"]
+    return unless plan.subject && input.is_a?(Hash)
+    return unless input.values_at(*NESTED_INPUTS).all? { |value| value.nil? || value.is_a?(Hash) }
+
+    form = PlanForm.from_plan(plan)
+    levels = [ form.current_level, form.target_level ]
+    ranks = [ form.current_ascension_rank, form.target_ascension_rank ]
+    form if levels.all? { |level| LEVELS.cover?(level) } && ranks.all? { |rank| LEVEL_CAPS.key?(rank) }
+  rescue ActiveModel::UnknownAttributeError
+    nil
+  end
+
+  def skills_or_nodes_left?(form)
+    PlanForm::SKILLS.any? do |skill|
+      form.public_send("#{skill}_target").to_i > form.public_send("#{skill}_current").to_i ||
+        [ 1, 2 ].any? { |node| form.public_send("#{skill}_node_#{node}") == 1 }
+    end
   end
 
   # Every skill costs the same, so skills with the same levels are tried once.
@@ -101,7 +142,8 @@ class FinishSooner < ApplicationService
 
   # The one plan that gains most from going to the top of the list.
   def plan_first
-    best = @what_if.order.drop(1).max_by { |step| step[:timeline][:minutes] - @what_if.only(step[:plan]).timeline[:minutes] }
+    candidates = @what_if.order.drop(1).select { |step| step[:plan].subject }
+    best = candidates.max_by { |step| step[:timeline][:minutes] - @what_if.only(step[:plan]).timeline[:minutes] }
     return unless best
 
     # Not the plan's time alone: the breakdown can lower a running total.

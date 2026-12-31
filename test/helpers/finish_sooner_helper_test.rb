@@ -54,7 +54,7 @@ class FinishSoonerHelperTest < ActionView::TestCase
     assert_equal [
       "Finish Aalto first",
       "Aalto done 3 days 16 h sooner",
-      "Your other plans wait longer, and everything together takes as long as before. It is done in 10 days 8 h instead of 14 days."
+      "Plans above it may wait longer; everything together takes as long as before. It is done in 10 days 8 h instead of 14 days."
     ], text(first)
     assert_match "It is ready now instead of in 14 days.",
                  finish_sooner_note(option(:plan_first, before: timeline(3360), after: timeline(0)))

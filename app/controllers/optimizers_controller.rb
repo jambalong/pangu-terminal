@@ -28,10 +28,14 @@ class OptimizersController < ApplicationController
 
   # Its own frame, because it runs the optimizer many times.
   def finish_sooner
+    # It can answer long after it was asked. Sending the session cookie as it was
+    # then could undo a newer plan selection or a sign-out.
+    request.session_options[:skip] = true
     return head :no_content unless @selected_plans.any? && sol3_phase_set?
 
-    result = FinishSooner.call(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
-    render partial: "finish_sooner", locals: result.merge(plan_count: @selected_plans.size)
+    key = FinishSooner.cache_key(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
+    html = Rails.cache.fetch(key, expires_in: 10.minutes) { render_finish_sooner }
+    render body: html, content_type: "text/html"
   end
 
   def advise
@@ -43,6 +47,11 @@ class OptimizersController < ApplicationController
   end
 
   private
+
+  def render_finish_sooner
+    result = FinishSooner.call(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
+    render_to_string(partial: "finish_sooner", locals: result.merge(plan_count: @selected_plans.size))
+  end
 
   # The view shows a "set your SOL3 phase" gate while it is nil; the optimizer
   # cannot estimate runs without it (DropRateService requires an integer).

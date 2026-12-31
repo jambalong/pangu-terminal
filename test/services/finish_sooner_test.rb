@@ -5,17 +5,79 @@ class FinishSoonerTest < ActiveSupport::TestCase
     @user = User.create!(email: "finish_sooner@example.com", password: "password123", sol3_phase: 7)
   end
 
-  test "a default Resonator plan: leave out the last rank, stop the level, stop a skill" do
+  test "a default Resonator plan: stop the level, stop a skill, but no rank while skills are left" do
     create_plan("Aalto")
     result = finish
 
     assert_equal 31_920, result[:before][:minutes]
     assert_equal 1, result[:checked]
-    assert_equal [ [ :rank, 80, 27_960, 660, 15 ], [ :level, 80, 29_040, 480, 12 ], [ :skill, 8, 30_120, 300, 7 ] ], rows(result)
-    rank, level, skill = result[:options]
-    assert_equal [ 90, 6 ], [ rank.from, rank.rank ]
+    assert_equal [ [ :level, 80, 29_040, 480, 12 ], [ :skill, 8, 30_120, 300, 7 ] ], rows(result)
+    level, skill = result[:options]
     assert_equal 90, level.from
     assert_equal [ 10, PlanForm::SKILLS ], [ skill.from, skill.skills ]
+  end
+
+  test "a Resonator with skills and nodes finished gets the rank option" do
+    create_plan("Aalto", **skills_only(current: 10).except(:current_level, :current_ascension_rank))
+    result = finish
+    rank = result[:options].find { |option| option.kind == :rank }
+
+    assert_equal [ 90, 80, 6 ], [ rank.from, rank.to, rank.rank ]
+  end
+
+  test "one skill level or one Forte node left is enough to hold the rank option back" do
+    done = skills_only(current: 10).except(:current_level, :current_ascension_rank)
+
+    [ { intro_skill_current: 9 }, { intro_skill_node_2: 1 } ].each do |left|
+      @user.plans.destroy_all
+      create_plan("Aalto", **done, **left)
+
+      kinds = finish[:options].map(&:kind)
+      assert_includes kinds, :level, left.to_s
+      assert_not_includes kinds, :rank, left.to_s
+    end
+  end
+
+  test "no change is tried for a stored plan it cannot read, and the totals still cover it" do
+    plan = create_plan("Aalto")
+    input = plan.plan_data["input"]
+    output = plan.plan_data["output"]
+    odd = {
+      "target rank 8" => input.merge("target_ascension_rank" => 8),
+      "current rank -1" => input.merge("current_ascension_rank" => -1),
+      "target level 91" => input.merge("target_level" => 91),
+      "current level 0" => input.merge("current_level" => 0),
+      "unknown skill" => input.merge("current_skill_levels" => { "zzz" => 1 }),
+      "unknown node" => input.merge("forte_node_upgrades" => { "zzz_node_1" => 1 }),
+      "skills not a hash" => input.merge("target_skill_levels" => "all"),
+      "input an array" => [ 1 ],
+      "input a string" => "all",
+      "input missing" => nil
+    }
+
+    odd.each do |name, value|
+      plan.update!(plan_data: { "input" => value, "output" => output })
+      result = finish
+
+      assert_empty result[:options], name
+      assert_equal 31_920, result[:before][:minutes], name
+    end
+  end
+
+  test "a plan whose subject is gone is skipped, but still counted" do
+    gone = create_plan("Aalto")
+    kept = create_plan("Kumokiri", type: Weapon)
+    total = OptimizerService.call(user: @user, plans: plans)[:totals][:total_wp]
+    gone.update_columns(subject_id: 0)
+    result = finish
+
+    assert_equal total, result[:before][:total]
+    assert_not_empty result[:options]
+    assert result[:options].all? { |option| option.plan == kept }
+
+    # Also when it is the only one that would gain by going first.
+    PlanReorderer.call(plans: plans, plan: kept, direction: "up")
+    assert finish[:options].none? { |option| option.plan == gone }
   end
 
   test "a Weapon plan has no skill options" do
@@ -141,7 +203,7 @@ class FinishSoonerTest < ActiveSupport::TestCase
     result = FinishSooner.call(user: guest, plans: guest.plans.preload(:subject).by_priority)
 
     assert_equal 31_920, result[:before][:minutes]
-    assert_equal [ :rank, :level, :skill ], result[:options].map(&:kind)
+    assert_equal [ :level, :skill ], result[:options].map(&:kind)
   end
 
   private
