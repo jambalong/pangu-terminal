@@ -12,7 +12,7 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
 
   setup do
     @user = User.create!(email: "input@example.com", password: "password123", sol3_phase: 5)
-    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key").raw_token}" }
+    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key", can_write: true).raw_token}" }
   end
 
   test "an unknown subject_type is a 422" do

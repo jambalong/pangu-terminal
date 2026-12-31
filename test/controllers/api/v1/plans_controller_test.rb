@@ -122,7 +122,7 @@ end
 class Api::V1::PlansControllerCreateTest < ActionDispatch::IntegrationTest
   setup do
     @user = User.create!(email: "create@example.com", password: "password123")
-    @api_key = @user.api_keys.create!(name: "Test Key")
+    @api_key = @user.api_keys.create!(name: "Test Key", can_write: true)
     @raw_token = @api_key.raw_token
 
     @weapon = Weapon.find_by!(name: "Kumokiri")

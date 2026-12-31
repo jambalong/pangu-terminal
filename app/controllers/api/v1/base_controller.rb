@@ -30,13 +30,21 @@ module Api
       end
 
       def authenticate_api_key!
+        api_key = nil
         authenticate_with_http_token do |token, _options|
           api_key = ApiKey.find_by(token: Digest::SHA256.hexdigest(token))
           api_key&.touch(:last_used_at)
           @current_user = api_key&.user
         end
 
-        handle_unauthorized unless @current_user
+        return handle_unauthorized unless @current_user
+
+        # Checked here, so a new endpoint is protected without extra code.
+        handle_read_only_key unless api_key.can_write? || request.get? || request.head?
+      end
+
+      def handle_read_only_key
+        render json: { error: "This API key is read only" }, status: :forbidden
       end
 
       def handle_unauthorized

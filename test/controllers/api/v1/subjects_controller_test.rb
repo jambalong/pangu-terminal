@@ -3,7 +3,7 @@ require "test_helper"
 class Api::V1::SubjectsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = User.create!(email: "subjects@example.com", password: "password123")
-    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key").raw_token}" }
+    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key", can_write: true).raw_token}" }
   end
 
   test "lists every Resonator then every weapon, each by name" do

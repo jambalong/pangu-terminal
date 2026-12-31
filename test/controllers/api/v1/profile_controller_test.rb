@@ -3,7 +3,7 @@ require "test_helper"
 class Api::V1::ProfileControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = User.create!(email: "profile@example.com", password: "password123")
-    @api_key = @user.api_keys.create!(name: "Test Key")
+    @api_key = @user.api_keys.create!(name: "Test Key", can_write: true)
     @raw_token = @api_key.raw_token
   end
 

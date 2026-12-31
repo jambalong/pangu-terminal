@@ -12,7 +12,7 @@ class Api::V1::ContractTest < ActionDispatch::IntegrationTest
 
   setup do
     @user = User.create!(email: "contract@example.com", password: "password123", sol3_phase: 3)
-    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key").raw_token}" }
+    @headers = { "Authorization" => "Bearer #{@user.api_keys.create!(name: "Test Key", can_write: true).raw_token}" }
     @shell_credit = Material.find_by!(name: "Shell Credit")
     @lf_whisperin_core = Material.find_by!(name: "LF Whisperin Core")
     @plan = Plan.create!(
