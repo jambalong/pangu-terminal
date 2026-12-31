@@ -126,6 +126,23 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_equal single_runs.sum * 40, combined[:total_wp]
   end
 
+  # Farming Priority breaks ties by this order, so it must not follow the plans' order.
+  test "results are in material id order, however the plans list them" do
+    @user.update!(sol3_phase: 7)
+    first, second = [ "Rage Tacet Core", "Dreamless Feather" ].map { |name| Material.find_by!(name: name) }.sort_by(&:id)
+    plans = [ second, first ].zip(Weapon.where.not(id: @plan.subject_id).limit(2)).map do |material, weapon|
+      Plan.create!(user: @user, subject: weapon, plan_data: { "input" => {}, "output" => { material.id.to_s => 3 } })
+    end
+
+    results = OptimizerService.call(user: @user, plans: plans)[:results]
+    priority = FarmingPriorityService.call(results)
+
+    assert_equal [ first.id, second.id ], results.keys
+    assert_equal 1, priority.map { |entry| entry.values_at(:material_count, :waveplate_cost) }.uniq.size, "a tie"
+    assert_equal [ first, second ].map { |material| results[material.id][:sources].values.first[:source_type] },
+                 priority.map { |entry| entry[:source_type] }
+  end
+
   test "only weekly bosses count towards the weekly claim limit" do
     @user.update!(sol3_phase: 7)
     needs = { "Rage Tacet Core" => 46, "Dreamless Feather" => 26, "Storm-Etched Stone" => 1 }   # 11, 9 and 1 runs

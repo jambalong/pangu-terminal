@@ -15,7 +15,7 @@ class OptimizerService < ApplicationService
     owned = @data.owned
     synthesis = SynthesisService.new(owned, needed, materials: @data.materials)
     missing = synthesis.reconcile.select { |_material_id, data| data[:deficit] > 0 }
-    deficits = @data.materials.slice(*missing.keys).values.index_with { |material| missing[material.id][:deficit] }
+    deficits = @data.materials.slice(*missing.keys.sort).values.index_with { |material| missing[material.id][:deficit] }
     route = FarmingRoute.call(needed: needed, owned: owned, deficits: deficits, sol3_phase: @user.sol3_phase, data: @data)
 
     {
