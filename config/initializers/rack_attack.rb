@@ -45,6 +45,11 @@ class Rack::Attack
     req.ip if req.path.start_with?("/app/inventory/quick") && !req.get? && req.session["warden.user.user.key"].blank?
   end
 
+  # One material at a time: enough to type in every material by hand, and then some.
+  throttle("guest-inventory/ip", limit: 300, period: 1.hour) do |req|
+    req.ip if req.path.start_with?("/app/inventory/") && !req.get? && req.session["warden.user.user.key"].blank?
+  end
+
   ### OAuth Throttle ###
   # Covers the request and callback phases under /users/auth/. A normal sign-in
   # is two hits (POST to start, GET callback), so 20 a minute is generous.

@@ -71,6 +71,22 @@ class RateLimitingTest < ActionDispatch::IntegrationTest
     assert_not_equal 429, response.status
   end
 
+  test "guests can save single materials 300 times an hour, accounts are not limited by it" do
+    save = -> { patch inventory_item_path("shell_credit"), params: { inventory_item: { quantity: 1 } } }
+    150.times { save.call }
+    travel 6.minutes # past the general limit's window, still in the same hour
+    150.times { save.call }
+    assert_response :redirect
+    travel 6.minutes
+    save.call
+    assert_response :too_many_requests
+
+    sign_in @user
+    get inventory_items_path # the session now holds the account
+    save.call
+    assert_response :redirect
+  end
+
   test "returns 429 after exceeding the OAuth throttle" do
     21.times { get "/users/auth/unknown" }
 

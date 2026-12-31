@@ -11,7 +11,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 - Guest data is deleted automatically after 90 days without a visit, starting 2027-04-15. The inventory page says it is kept for this browser only and suggests exporting a copy.
-- Guests can save Quick entry at most 30 times an hour.
+- Guests can save Quick entry at most 30 times an hour, and single materials 300 times.
 - Inventory item addresses use the material's name instead of a number.
 
 ## [2.3.0] - 2026-12-30
