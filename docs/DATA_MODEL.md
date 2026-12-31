@@ -23,7 +23,7 @@ Cost tables (no FKs, keyed by level/rank/material_type):
 | `identities` | `user_id`, `provider` (`google_oauth2`, `discord` or `github`), `uid` | Unique `(provider, uid)` and unique `(user_id, provider)`. A user with no password and at least one identity is "OAuth-only": email and password are not required (`User#email_required?`, `#password_required?`). No provider email is stored. |
 | `plans` | `user_id` (nullable), `guest_token` (nullable), `subject_type`, `subject_id`, `plan_data` jsonb, `share_token` (nullable, unique; a random 22 character url-safe token, set while the plan is shared at `/p/<token>`), `position` (nullable integer, 1 is farmed first; NULL for plans from before priorities, which sort first in creation order until the owner reorders) | Validations: subject type in `Resonator`/`Weapon`, subject must exist, one plan per `(user, subject_type, subject_id)` (unique index), must have `user_id` or `guest_token`. |
 | `inventory_items` | `user_id` (nullable), `guest_token` (nullable), `material_id`, `quantity` >= 0 | Exactly one owner (check `inventory_items_one_owner`). Unique `(user_id, material_id)` and `(guest_token, material_id)`. An account gets a row per material at sign-up; guests, and materials added later, get one when a quantity is saved. A missing row means 0 (`InventoryOwner#full_inventory`). |
-| `api_keys` | `user_id`, `name`, `token` (SHA-256 digest), `last_used_at` | Max 3 per user. Raw token is never stored. |
+| `api_keys` | `user_id`, `name`, `token` (SHA-256 digest), `can_write` (boolean, default false), `last_used_at` | Max 3 per user. Raw token is never stored. A key without `can_write` is read only; it is set when the key is created and never changed. |
 
 ### `plans.plan_data`
 

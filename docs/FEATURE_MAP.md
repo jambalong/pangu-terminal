@@ -24,9 +24,9 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | Inventory export | `/app/inventory/export` | `inventory_exports_controller` | `test/controllers/inventory_exports_controller_test.rb` | - |
 | Inventory import | `/app/inventory/import` | `inventory_imports_controller` | `test/controllers/inventory_imports_controller_test.rb` | - |
 | Optimizer and Farming Advisor | `/app/optimizer/*` | `optimizers_controller` | `test/controllers/optimizers_controller_test.rb`, `test/services/optimizer_service_test.rb`, `test/services/farming_route_test.rb`, `test/jobs/` | `test/system/user_journey_test.rb` |
-| API keys | `/app/api_keys` | `api_keys_controller` | `test/controllers/api_keys_controller_test.rb` | - |
-| API: list, one plan, create, reconciliation, waveplate summary | `/api/v1/plans*` | `api/v1/plans_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/waveplate_summary_test.rb` | same (request tests) |
-| API: inventory | `/api/v1/inventory` | `api/v1/inventory_controller` | `test/controllers/api/v1/inventory_controller_test.rb` | same (request tests) |
+| API keys (read only, or read and write) | `/app/api_keys` | `api_keys_controller` | `test/controllers/api_keys_controller_test.rb`, `test/controllers/api/v1/write_access_test.rb` | `test/system/api_keys_test.rb` |
+| API: list, one plan, create, update, delete, reconciliation, waveplate summary | `/api/v1/plans*` | `api/v1/plans_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/plan_update_test.rb`, `test/controllers/api/v1/waveplate_summary_test.rb` | same (request tests) |
+| API: inventory | `/api/v1/inventory` | `api/v1/inventory_controller` | `test/controllers/api/v1/inventory_controller_test.rb`, `test/controllers/api/v1/inventory_update_test.rb` | same (request tests) |
 | API: materials | `/api/v1/materials` | `api/v1/materials_controller` | `test/controllers/api/v1/materials_controller_test.rb` | same (request tests) |
 | API: optimizer | `/api/v1/optimizer` | `api/v1/optimizer_controller` | `test/controllers/api/v1/optimizer_controller_test.rb`, `test/services/optimizer_service_test.rb` | same (request tests) |
 | API: names for plans | `/api/v1/subjects` | `api/v1/subjects_controller` | `test/controllers/api/v1/subjects_controller_test.rb` | same (request tests) |

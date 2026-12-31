@@ -16,6 +16,19 @@ Authorization: Bearer <your_api_token>
 
 Tokens are issued per user via API keys tied to a user account. Each user can hold up to 3 active keys. Keys can be revoked at any time.
 
+### Read only, or read and write
+
+A key is **read only** unless **Read and write** is chosen when it is created. This cannot be changed later; make a new key.
+
+A read-only key may send `GET` and `HEAD`. Anything else (`POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`, `PATCH /inventory`, `PATCH /profile`) is refused before anything is looked up:
+
+**Response 403 Forbidden**
+```json
+{ "error": "This API key is read only" }
+```
+
+Writes have no undo or history. A leaked read-and-write key can overwrite the inventory and delete plans, so revoke it in Settings, and use **Export JSON** on the inventory page as a backup.
+
 ## Rate Limiting
 
 Requests are rate limited to 60 requests per minute per API key. Exceeding this returns:
@@ -84,7 +97,7 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/29 \
 
 ### POST /api/v1/plans
 
-Creates a new plan for the authenticated user. [`GET /api/v1/subjects`](#get-apiv1subjects) lists the names it accepts.
+Creates a new plan for the authenticated user. Needs a read-and-write key. [`GET /api/v1/subjects`](#get-apiv1subjects) lists the names it accepts.
 ```bash
 curl -X POST https://panguterminal.ambalong.dev/api/v1/plans \
   -H "Authorization: Bearer <token>" \
@@ -126,6 +139,59 @@ Levels, ranks and skill levels must be whole numbers (`20`, `"20"` or `"20.0"`; 
 
 ---
 
+### PATCH /api/v1/plans/:id
+
+Changes the targets or current levels of one of your plans and recalculates its materials. Needs a read-and-write key. Inventory is not touched (**Level up** on the site does that).
+
+It takes the level, rank, skill and node fields of `POST /api/v1/plans`, with the same rules for values. A field left out keeps its value, and so does a blank one (`null` or `""`). The Resonator or weapon cannot change; sending the plan's own `subject_type` and `subject_name` is allowed. Unknown fields are ignored, as on `POST`. Priority and the share link stay.
+
+```bash
+curl -X PATCH https://panguterminal.ambalong.dev/api/v1/plans/29 \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "target_level": 50, "target_ascension_rank": 3 }'
+```
+
+**Response 200 OK**
+```json
+{
+  "id": 29,
+  "subject_name": "Kumokiri",
+  "subject_type": "Weapon",
+  "configuration": {
+    "current_level": 1,
+    "target_level": 50,
+    "current_ascension_rank": 0,
+    "target_ascension_rank": 3
+  },
+  "requirements": {
+    "shell_credit": 240400,
+    "basic_energy_core": 426,
+    "lf_whisperin_core": 6,
+    "...": "..."
+  },
+  "created_at": "2026-12-31T20:54:02.605Z",
+  "updated_at": "2026-12-31T20:54:02.652Z"
+}
+```
+
+A change that is not allowed is a 422 and leaves the plan as it was, for example `{ "errors": ["Target level (90) exceeds max level (60) for ascension rank (3)."] }` or `{ "errors": ["The Resonator or weapon of a plan cannot change."] }`. A plan id that is not yours is a 404.
+
+---
+
+### DELETE /api/v1/plans/:id
+
+Deletes one of your plans and ends its share link. Needs a read-and-write key.
+
+```bash
+curl -X DELETE https://panguterminal.ambalong.dev/api/v1/plans/29 \
+  -H "Authorization: Bearer <token>"
+```
+
+**Response 204 No Content**, with no body. A plan id that is not yours is a 404.
+
+---
+
 ### GET /api/v1/inventory
 
 Returns the authenticated user's full inventory as a flat hash of material keys to quantities. The website's **Export JSON** download and **Import** form use this same shape. Materials with no recorded quantity return `0`.
@@ -144,6 +210,38 @@ curl https://panguterminal.ambalong.dev/api/v1/inventory \
   "...": "..."
 }
 ```
+
+---
+
+### PATCH /api/v1/inventory
+
+Sets quantities (it does not add) for the materials named; the rest stay. Needs a read-and-write key. The body is a JSON object in the shape `GET /api/v1/inventory` returns, sent with `Content-Type: application/json`. Quantities are whole numbers from 0 to 2000000000. Sending the same request again is safe.
+
+```bash
+curl -X PATCH https://panguterminal.ambalong.dev/api/v1/inventory \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "shell_credit": 120000, "cadence_bud": 12 }'
+```
+
+**Response 200 OK**: the full inventory, as from `GET /api/v1/inventory`.
+```json
+{
+  "shell_credit": 120000,
+  "basic_resonance_potion": 0,
+  "medium_resonance_potion": 0,
+  "...": "..."
+}
+```
+
+If any name or quantity is wrong, nothing is saved and every problem is listed:
+
+**Response 422 Unprocessable Entity**
+```json
+{ "errors": ["shell_credit must be a whole number from 0 to 2000000000.", "nope is not a material key."] }
+```
+
+Also 422: an empty body or `{}` (`Name at least one material to set.`), and JSON that is not an object or a body that is not JSON, form data included (`Send a JSON object of material keys and quantities, with Content-Type: application/json.`). A name written twice is a 400.
 
 ---
 
@@ -270,7 +368,7 @@ curl https://panguterminal.ambalong.dev/api/v1/profile \
 ---
 
 ### PATCH /api/v1/profile
-Sets the authenticated user's SOL3 phase. Required before using the `waveplate-summary` and `optimizer` endpoints.
+Sets the authenticated user's SOL3 phase. Needs a read-and-write key. Required before using the `waveplate-summary` and `optimizer` endpoints.
 
 ```bash
 curl -X PATCH https://panguterminal.ambalong.dev/api/v1/profile \
@@ -390,9 +488,10 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 | --- | --- | --- |
 | 400 | Malformed JSON, bad encoding or parameters that cannot be read | `{ "error": "<param message>" }` |
 | 401 | Missing, invalid, or revoked token | `{ "error": "Unauthorized" }` |
+| 403 | A read-only key on anything but `GET`/`HEAD` | `{ "error": "This API key is read only" }` |
 | 404 | Record not found | `{ "error": "Record not found" }` |
 | 406 | `Content-Type` or `Accept` is not a valid media type | `{ "error": "Invalid Content-Type or Accept header" }` |
-| 422 | Unprocessable entity | `{ "error": "<validation error message>" }`, or `{ "errors": ["<message>", "..."] }` from `POST /plans` |
+| 422 | Unprocessable entity | `{ "error": "<validation error message>" }`, or `{ "errors": ["<message>", "..."] }` from `POST /plans`, `PATCH /plans/:id` and `PATCH /inventory` |
 | 429 | Rate limit exceeded | `{ "error": "Rate limit exceeded. Try again later." }` |
 | 500 | Internal server error | `{ "error": "Internal Server Error" }` |
 
@@ -410,10 +509,13 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 | `GET /plans` | `Api::V1::PlansController#index` | `PlanSerializer` |
 | `POST /plans` | `Api::V1::PlansController#create` | Builds a `PlanForm`; `subject_type` and number fields checked first (422); subject looked up by `subject_name`; planner `ValidationError`s become 422 (`errors` array, split on `\|`) |
 | `GET /plans/:id` | `#show` | `PlanSerializer` |
+| `PATCH /plans/:id` | `#update` | `PlanForm.from_plan` with the sent fields, then `#save`; another subject, bad values and planner errors are 422 |
+| `DELETE /plans/:id` | `#destroy` | 204 |
 | `GET /plans/:id/reconciliation` | `#reconciliation` | `SynthesisService#reconcile` via `ReconciliationSerializer` |
 | `GET /plans/:id/waveplate-summary` | `#waveplate_summary` | `WaveplateSummaryService`; 422 if user has no `sol3_phase` |
 | `GET /optimizer` | `Api::V1::OptimizerController#show` | `OptimizerService` and `WaveplateTimeline` via `OptimizerSerializer`; 422 if user has no `sol3_phase` |
 | `GET /inventory` | `Api::V1::InventoryController#index` | |
+| `PATCH /inventory` | `Api::V1::InventoryController#update` | All or nothing; writes through `InventoryOwner#save_inventory`; `wrap_parameters false` |
 | `GET /subjects` | `Api::V1::SubjectsController#index` | |
 | `GET /materials` | `Api::V1::MaterialsController#index` | `MaterialSerializer` |
 | `GET /profile` | `Api::V1::ProfileController#show` | |
@@ -423,6 +525,7 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 ## Auth and rate limiting internals
 
 - Tokens: `pt_` + urlsafe base64; only the SHA-256 digest is stored in `api_keys.token`. Raw token is shown once at creation. Max 3 keys per user (`ApiKey#api_key_limit`). `last_used_at` is touched on each authenticated request.
+- `api_keys.can_write` is false unless Read and write was chosen. `BaseController#authenticate_api_key!` answers 403 to any other method than `GET`/`HEAD` from such a key, so a new endpoint is covered; `test/controllers/api/v1/write_access_test.rb` checks every route.
 - Keys are created and revoked in the web UI via `ApiKeysController` (`POST/DELETE /app/api_keys`), not through the API.
 - Throttle: `config/initializers/rack_attack.rb` (`api/token`, 60/min keyed by the SHA-256 digest of the Authorization header token, so the raw token never reaches the cache). See [ARCHITECTURE.md](ARCHITECTURE.md#rackattack-rate-limiting).
 
