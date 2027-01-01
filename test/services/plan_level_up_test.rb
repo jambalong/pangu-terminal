@@ -52,9 +52,23 @@ class PlanLevelUpTest < ActiveSupport::TestCase
     after = plan.reload.plan_data["output"].transform_keys(&:to_i)
 
     before.each do |id, quantity|
-      # EXP is rounded down to whole items for each half, so it can differ by one.
-      assert_in_delta quantity, used.fetch(id, 0) + after.fetch(id, 0), 1, Material.find(id).name
+      # EXP is rounded up to whole items for each half, so the halves can need one more.
+      extra = Material.find(id).material_type.in?(InventoryDeduction::EXP_TYPES) ? [ 0, 1 ] : [ 0 ]
+      assert_includes extra, used.fetch(id, 0) + after.fetch(id, 0) - quantity, Material.find(id).name
     end
+  end
+
+  test "levelling in parts costs the shown EXP and leaves the rest rounded up" do
+    plan = plan_for(Resonator.find_by!(name: "Aalto"), target_level: 40, target_ascension_rank: 1)
+    potion = Material.find_by!(name: "Basic Resonance Potion")
+    stock(5_000_000)
+    exp = ->(levels) { ResonatorLevelCost.where(level: levels).sum(:exp_required) }
+    subject = level_up(plan, { "level" => "20" })
+
+    assert_equal exp.(2..20).fdiv(1000).ceil, subject.lines.find { |line| line.material == potion }.needed
+    assert_equal :leveled_up, subject.apply!(subject.token)
+    assert_equal exp.(21..40).fdiv(1000).ceil, plan.reload.plan_data["output"][potion.id.to_s]
+    assert_equal 5_000_000 - 34, @user.inventory_items.find_by!(material: potion).quantity
   end
 
   test "finishing a weapon plan removes it" do

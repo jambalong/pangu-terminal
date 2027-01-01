@@ -11,62 +11,62 @@ class WeaponAscensionPlannerTest < ActiveSupport::TestCase
   end
 
   test "raises ValidationError when nothing has changed" do
-    assert_validation_error({}, "At least one target value")
+    assert_validation_error({}, "Nothing changed")
   end
 
   test "raises ValidationError when target level is below current level" do
     assert_validation_error(
       { current_level: 40, target_level: 39, current_ascension_rank: 1, target_ascension_rank: 1 },
-      "cannot be less than current level"
+      "can't be lower than current level"
     )
   end
 
   test "raises ValidationError when target ascension rank is below current rank" do
     assert_validation_error(
       { current_level: 20, target_level: 20, current_ascension_rank: 1, target_ascension_rank: 0 },
-      "greater than or equal to"
+      "can't be lower than current rank"
     )
   end
 
   test "raises ValidationError when current level is below 1" do
     assert_validation_error(
       { current_level: 0, target_level: 20 },
-      "must be between (1) and (90)"
+      "level must be 1 to 90"
     )
   end
 
   test "raises ValidationError when target level exceeds 90" do
     assert_validation_error(
       { current_level: 1, target_level: 91, target_ascension_rank: 6 },
-      "must be between (1) and (90)"
+      "level must be 1 to 90"
     )
   end
 
   test "raises ValidationError when current level exceeds ascension cap" do
     assert_validation_error(
       { current_level: 21, target_level: 21, current_ascension_rank: 0, target_ascension_rank: 1 },
-      "exceeds max level"
+      "above the maximum"
     )
   end
 
   test "raises ValidationError when level is below ascension minimum" do
     assert_validation_error(
       { current_level: 1, target_level: 20, current_ascension_rank: 1, target_ascension_rank: 1 },
-      "requires a minimum level"
+      "must be at least"
     )
   end
 
   test "every error has its exact text, joined in a fixed order" do
     {
-      {} => "At least one target value must be different from the corresponding current value to generate a plan.",
+      {} => "Nothing changed. Update at least one target.",
       { current_level: 0, target_level: 91, target_ascension_rank: 6 } =>
-        "Current level (0) must be between (1) and (90).|Target level (91) must be between (1) and (90).|" \
-        "Target level (91) exceeds max level (90) for ascension rank (6).",
+        "Current level must be 1 to 90, got 0.|Target level must be 1 to 90, got 91.|" \
+        "Target level 91 is above the maximum for rank 6 (90).",
       { current_level: 20, target_level: 19, current_ascension_rank: 1 } =>
-        "Target level (19) cannot be less than current level (20).|" \
-        "Target ascension rank value must be greater than or equal to current ascension rank value.",
-      { target_level: 20, target_ascension_rank: 7 } => "Target ascension rank (7) is invalid.",
-      { target_level: 20, target_ascension_rank: 2 } => "Target ascension rank (2) requires a minimum level of (40)."
+        "Target level (19) can't be lower than current level (20).|" \
+        "Target rank (0) can't be lower than current rank (1).",
+      { target_level: 20, target_ascension_rank: 7 } => "Target rank must be 0 to 6, got 7.",
+      { target_level: 20, target_ascension_rank: 2 } => "Target level must be at least 40 for rank 2, got 20."
     }.each do |overrides, message|
       error = assert_raises(WeaponAscensionPlanner::ValidationError) { call_planner(overrides) }
       assert_equal message, error.message
@@ -80,7 +80,15 @@ class WeaponAscensionPlannerTest < ActiveSupport::TestCase
     basic_core_id = Material.find_by!(name: "Basic Energy Core").id
 
     assert_equal 15480, result[shell_credit_id]
-    assert_equal 38, result[basic_core_id]
+    assert_equal 39, result[basic_core_id]
+  end
+
+  test "EXP is rounded up to whole energy cores" do
+    core = Material.find_by!(name: "Basic Energy Core")
+    exp = WeaponLevelCost.where(weapon_rarity: @kumokiri.rarity, level: 2).sum(:exp_required)
+
+    assert_operator exp, :<, core.exp_value
+    assert_equal 1, call_planner({ target_level: 2 })[core.id]
   end
 
   test "returns no energy core when level does not change" do
@@ -141,7 +149,7 @@ class WeaponAscensionPlannerTest < ActiveSupport::TestCase
     waveworn_residue_239_id = Material.find_by!(name: "Waveworn Residue 239").id
 
     assert_equal 1406960, result[shell_credit_id]
-    assert_equal 2692, result[basic_core_id]
+    assert_equal 2693, result[basic_core_id]
     assert_equal 6, result[lf_whisperin_core_id]
     assert_equal 6, result[mf_whisperin_core_id]
     assert_equal 10, result[hf_whisperin_core_id]

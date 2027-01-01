@@ -1,10 +1,20 @@
 # What it costs to raise a Resonator or weapon from its current level and rank to
-# the target ones: { material_id => quantity }. Each subclass
-# defines ERRORS, material_maps, level_costs, ascension_costs and exp_item.
+# the target ones: { material_id => quantity }. Each subclass defines
+# material_maps, level_costs, ascension_costs and exp_item.
 class AscensionPlanner < ApplicationService
   include MissingMaterialReporting
 
   class ValidationError < StandardError; end
+
+  ERRORS = {
+    no_change: "Nothing changed. Update at least one target.",
+    level_range: "%{label} level must be 1 to 90, got %{level}.",
+    level_downgrade: "Target level (%{target}) can't be lower than current level (%{current}).",
+    rank_downgrade: "Target rank (%{target}) can't be lower than current rank (%{current}).",
+    unknown_rank: "%{label} rank must be 0 to 6, got %{rank}.",
+    above_cap: "%{label} level %{level} is above the maximum for rank %{rank} (%{max}).",
+    below_rank: "%{label} level must be at least %{min} for rank %{rank}, got %{level}."
+  }.freeze
 
   # Highest level at each ascension rank.
   ASCENSION_LEVEL_CAPS = {
@@ -90,7 +100,8 @@ class AscensionPlanner < ApplicationService
     add_costs(ascension_costs.where(ascension_rank: (@current_ascension_rank + 1)..@target_ascension_rank))
   end
 
-  # EXP is counted in the rarity 2 item (Basic Resonance Potion or Basic Energy Core).
+  # EXP is counted in the rarity 2 item (Basic Resonance Potion or Basic Energy Core),
+  # rounded up so a plan never comes up short.
   def add_leveling_costs
     exp_required = 0
 
@@ -99,7 +110,7 @@ class AscensionPlanner < ApplicationService
       @materials_totals[shell_credit_id] += cost.credit_cost
     end
 
-    @materials_totals[exp_item.id] += exp_required / exp_item.exp_value if exp_required.positive?
+    @materials_totals[exp_item.id] += exp_required.ceildiv(exp_item.exp_value) if exp_required.positive?
   end
 
   def add_costs(costs)

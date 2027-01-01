@@ -88,6 +88,24 @@ class PlanRecomputerTest < ActiveSupport::TestCase
     assert_nil guest_plan.reload.user_id
   end
 
+  test "an edit saved after the plans were loaded is kept" do
+    loaded = Plan.find(@weapon_plan.id)
+    make_stale(@weapon_plan, @shell_credit.id, 1)
+    data = @weapon_plan.reload.plan_data.deep_dup
+    data["input"]["current_level"] = 10
+    @weapon_plan.update_columns(plan_data: data)
+
+    scope = Object.new
+    scope.define_singleton_method(:includes) { |*| self }
+    scope.define_singleton_method(:find_each) { |&block| block.call(loaded) }
+    PlanRecomputer.call(scope: scope, apply: true)
+
+    stored = @weapon_plan.reload.plan_data
+    assert_equal 10, stored["input"]["current_level"]
+    assert_operator stored["output"][@shell_credit.id.to_s], :<, @correct
+    assert_operator stored["output"][@shell_credit.id.to_s], :>, 1
+  end
+
   test "reports plans whose stored input no longer validates instead of raising" do
     data = @weapon_plan.plan_data.deep_dup
     data["input"]["target_level"] = 1000
