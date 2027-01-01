@@ -18,7 +18,7 @@ Tokens are issued per user via API keys tied to a user account. Each user can ho
 
 ### Read only, or read and write
 
-A key is **read only** unless **Read and write** is chosen when it is created. This cannot be changed later; make a new key.
+A key is **read only** unless **Read and write** is chosen when it is created. This cannot be changed later; make a new key. Keys made before this choice existed are read only.
 
 A read-only key may send `GET` and `HEAD`. Anything else (`POST /plans`, `PATCH /plans/:id`, `DELETE /plans/:id`, `PATCH /inventory`, `PATCH /profile`) is refused before anything is looked up:
 

@@ -274,6 +274,15 @@ class InventoryItemsControllerPlanFilterTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a chosen plan without calculated materials needs nothing" do
+    plan = Plan.create!(user: @user, subject: @weapon, plan_data: { "input" => {} })
+
+    get inventory_items_path(plan_id: plan.id)
+    assert_response :ok
+    patch inventory_item_path("cadence_seed", plan_id: plan.id), params: { inventory_item: { quantity: 9 } }, headers: STREAM
+    assert_response :ok
+  end
+
   test "a quantity that cannot be saved comes back in the dialog" do
     patch inventory_item_path("cadence_seed"), params: { inventory_item: { quantity: -1 } }, headers: STREAM
 
