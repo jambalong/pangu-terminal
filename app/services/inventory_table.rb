@@ -38,6 +38,9 @@ module InventoryTable
   end
 
   def parse_json(text)
+    # Checked before reading, because JSON.parse converts the numbers.
+    return { rows: [], error: "The JSON has a number that is too long." } if text.match?(/\d{#{QuantityParser::MAX_LENGTH}}/o)
+
     data = JSON.parse(text)
     data = data.values.first if data.is_a?(Hash) && data.size == 1 && %w[ inventory items materials ].include?(data.keys.first)
 

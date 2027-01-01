@@ -2,7 +2,7 @@ module Api
   module V1
     class ProfileController < Api::V1::BaseController
       def update
-        sol3_phase = params[:sol3_phase].to_i
+        sol3_phase = params[:sol3_phase].to_s.to_i
 
         unless DropRate::SOL3_PHASES.cover?(sol3_phase)
           return render json: { error: "sol3_phase must be an integer between #{DropRate::SOL3_PHASES.first} and #{DropRate::SOL3_PHASES.last}" }, status: :unprocessable_entity

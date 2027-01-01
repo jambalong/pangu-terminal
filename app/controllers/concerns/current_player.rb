@@ -18,9 +18,14 @@ module CurrentPlayer
   # Gives the visitor a token when they have none (or an unusable one).
   def current_guest
     @current_guest ||= begin
-      cookies.permanent[:guest_token] = SecureRandom.uuid unless Guest.valid_token?(cookies[:guest_token])
+      set_guest_cookie(:guest_token, SecureRandom.uuid) unless Guest.valid_token?(cookies[:guest_token])
       Guest.new(token: cookies[:guest_token], sol3_phase: cookies[:guest_sol3_phase]).tap { |guest| note_visit(guest) }
     end
+  end
+
+  # JavaScript has no use for these. Production marks every cookie Secure (force_ssl).
+  def set_guest_cookie(name, value)
+    cookies.permanent[name] = { value: value, httponly: true }
   end
 
   def set_guest_token
@@ -38,6 +43,9 @@ module CurrentPlayer
     return if user_signed_in? || session[:guest_seen_on] == today
 
     guest.touch
+    # Sent again with the same value, so cookies from before HttpOnly get it too.
+    set_guest_cookie(:guest_token, guest.token)
+    set_guest_cookie(:guest_sol3_phase, guest.sol3_phase) if guest.sol3_phase
     session[:guest_seen_on] = today
   end
 end

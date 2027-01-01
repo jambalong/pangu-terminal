@@ -5,6 +5,24 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-31
+
+### Changed
+- Rate limits count each visitor by their own address.
+- API key names are at most 50 characters.
+- The privacy page names the font host, says what request logs and backups can hold, and explains the daily advisor count.
+
+### Fixed
+- Requests that are too large or malformed get a clear error instead of an error page.
+- Editing a plan always keeps its Resonator or weapon.
+- Unlinking sign-in providers and creating API keys at the same moment respect their limits.
+
+### Security
+- Guest cookies are hidden from scripts, and guest data moves to an account only when you sign in with a provider.
+- Sign-in details and pasted inventories are left out of the logs.
+- Request size limits, and stricter checks of what a request contains.
+- The server image and the CI checks get only what they need.
+
 ## [2.5.0] - 2026-12-31
 
 ### Added

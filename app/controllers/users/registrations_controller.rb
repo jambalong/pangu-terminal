@@ -2,10 +2,15 @@
 # sign-up actions are not routed, and with no password there is nothing to
 # confirm before changing a username or SOL3 phase.
 class Users::RegistrationsController < Devise::RegistrationsController
+  def edit
+    no_store if flash[:api_token] # a new key is shown once
+    super
+  end
+
   protected
 
   def after_update_path_for(resource)
-    params[:user][:sol3_phase].present? ? authenticated_root_path : edit_user_registration_path
+    account_update_params[:sol3_phase].present? ? authenticated_root_path : edit_user_registration_path
   end
 
   def update_resource(resource, params)

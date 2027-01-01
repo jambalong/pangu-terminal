@@ -377,4 +377,4 @@ The production version of this application is deployed via **Docker** to **Rende
 ---
 
 **Last Updated:** December 2026
-**Version:** 2.5.0
+**Version:** 2.5.1

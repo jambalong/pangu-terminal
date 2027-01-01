@@ -60,7 +60,9 @@ class OptimizersController < ApplicationController
       session.delete(:optimizer_plan_ids)
     elsif permitted[:plan_ids].present? || permitted[:plan_id].present?
       session[:optimizer_all] = false
-      session[:optimizer_plan_ids] = Array(permitted[:plan_ids].presence || permitted[:plan_id]).map(&:to_s)
+      # Only the player's own plans are remembered.
+      chosen = Array(permitted[:plan_ids].presence || permitted[:plan_id]).map(&:to_s)
+      session[:optimizer_plan_ids] = @plans.ids.map(&:to_s) & chosen
     end
   end
 

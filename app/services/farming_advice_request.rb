@@ -63,7 +63,7 @@ class FarmingAdviceRequest
     end
   end
 
-  def user_budget_key = "advisor_budget/user/#{@user.id}/#{Date.current}"
+  def user_budget_key = "advisor_budget/user/#{@user.advisor_budget_id}/#{Date.current}"
 
   def global_budget_key = "advisor_budget/global/#{Date.current}"
 end
