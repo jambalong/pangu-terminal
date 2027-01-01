@@ -386,7 +386,7 @@ curl -X PATCH https://panguterminal.ambalong.dev/api/v1/profile \
 
 ### GET /api/v1/plans/:id/waveplate-summary
 
-Returns materials with an active deficit that have at least one farmable waveplate source. Each material is estimated on its own: crafting and what other runs also give are not counted, so the sum is usually higher than the web optimizer's total. Forgery materials that do not drop at the user's SOL3 phase yet are left out, although the optimizer may count runs to craft them. Requires SOL3 phase to be set via `PATCH /api/v1/profile`. For the site's total, use [`GET /api/v1/optimizer`](#get-apiv1optimizer).
+Returns materials with an active deficit that have at least one farmable waveplate source. Each material is estimated on its own: crafting and what other runs also give are not counted, so the sum differs from the web optimizer's total: higher at SOL3 phase 7, for example, and lower at phase 3, because Forgery materials that do not drop at the user's phase yet are left out while the optimizer counts runs to craft them. Requires SOL3 phase to be set via `PATCH /api/v1/profile`. For the site's total, use [`GET /api/v1/optimizer`](#get-apiv1optimizer).
 
 ```bash
 curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \

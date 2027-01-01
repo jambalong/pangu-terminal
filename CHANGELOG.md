@@ -5,7 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- Optimizer: "Ways to finish sooner" shows how many runs and days small changes to your plans would save.
+- API: read your profile, one plan, the optimizer result and the accepted names; change and delete plans; set inventory quantities.
+- API keys are "Read only" or "Read and write". You choose when you create one.
+
 ### Changed
+- EXP needs are rounded up, so a plan never ends a little short. Some plans ask for one more EXP item.
+- Planner errors use one wording.
+- Internal cleanup of the planner, inventory, dashboard, optimizer and sign-in code, and removal of unused files.
 - Updated ruby_llm, puma, thruster and pg.
 - Sign-in uses the app's list of allowed hosts.
 - The file picker on the import page looks like a button.

@@ -323,7 +323,7 @@ app/
 │   ├── resonator_ascension_planner.rb   # Resonator cost calculation
 │   ├── weapon_ascension_planner.rb      # Weapon cost calculation
 │   ├── synthesis_service.rb             # Inventory reconciliation
-│   ├── drop_rate_service.rb             # Waveplate run estimation
+│   ├── waveplate_summary_service.rb     # Per-material Waveplate estimate for the API
 │   ├── optimizer_service.rb             # Plan vs inventory deficits and farming runs
 │   ├── plan_recomputer.rb               # Rebuilds stored plan totals after a bug fix
 │   ├── guest_data_pruner.rb             # Cleans up abandoned guest data
