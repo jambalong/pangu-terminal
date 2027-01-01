@@ -5,7 +5,7 @@ gem "rails", "~> 8.1.1"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.6"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -60,7 +60,7 @@ end
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
-  gem "cuprite"
+  gem "cuprite", "~> 1.0"
   gem "simplecov", require: false
   gem "simplecov-cobertura", require: false
 end
@@ -68,7 +68,7 @@ end
 gem "devise", "~> 5.0"
 gem "rack-attack", "~> 6.8"
 
-gem "ruby_llm", "~> 2.1"
+gem "ruby_llm", "~> 2.3"
 
 gem "omniauth", "~> 2.3"
 gem "omniauth-google-oauth2", "~> 1.2"
