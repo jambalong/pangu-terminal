@@ -8,14 +8,13 @@ class OptimizersController < ApplicationController
   before_action :load_waveplate_bank, only: [ :index, :select_plan, :finish_sooner ]
 
   def index
-    @inventory_empty = inventory_empty?
+    return unless @selected_plans.any? && params[:run] && sol3_phase_set?
 
-    if @selected_plans.any? && params[:run] && sol3_phase_set?
-      @results, @totals, @locked_count, weekly_runs = compute_optimizer_results
-      @farming_priority = FarmingPriorityService.call(@results)
-      @timeline = WaveplateTimeline.call(total: @totals[:total_wp], banked: @waveplate_bank, weekly_runs: weekly_runs)
-      @breakdown = PlanPriorityBreakdown.call(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
-    end
+    optimizer = OptimizerService.call(user: current_player, plans: @selected_plans)
+    @results, @totals, @locked_count = optimizer.values_at(:results, :totals, :locked_count)
+    @farming_priority = FarmingPriorityService.call(@results)
+    @timeline = WaveplateTimeline.call(total: @totals[:total_wp], banked: @waveplate_bank, weekly_runs: optimizer[:weekly_runs])
+    @breakdown = PlanPriorityBreakdown.call(user: current_player, plans: @selected_plans, banked: @waveplate_bank)
   end
 
   def plans_modal
@@ -23,7 +22,6 @@ class OptimizersController < ApplicationController
   end
 
   def select_plan
-    @inventory_empty = inventory_empty?
   end
 
   # Its own frame, because it runs the optimizer many times.
@@ -59,10 +57,6 @@ class OptimizersController < ApplicationController
     current_player.sol3_phase.present?
   end
 
-  def inventory_empty?
-    !current_player.owns_anything?
-  end
-
   def load_plans
     @plans = load_current_plans
   end
@@ -86,26 +80,12 @@ class OptimizersController < ApplicationController
   # Only the user's own plans can be selected; foreign or deleted ids are ignored.
   def load_selection
     @all_plans_selected = session[:optimizer_all].present? && @plans.any?
-    ids = session[:optimizer_plan_ids].presence || Array(session[:optimizer_plan_id].presence)
-
-    @selected_plans =
-      if @all_plans_selected
-        @plans.to_a
-      elsif ids.present?
-        @plans.where(id: ids).to_a
-      else
-        []
-      end
+    @selected_plans = @all_plans_selected ? @plans.to_a : @plans.where(id: session[:optimizer_plan_ids]).to_a
   end
 
   # Waveplates the player has right now (optional); remembered for the session.
   def load_waveplate_bank
     session[:waveplate_bank] = params[:waveplate_bank].to_s.to_i.clamp(0, WaveplateTimeline::CAP) if params.key?(:waveplate_bank)
     @waveplate_bank = session[:waveplate_bank].to_i
-  end
-
-  def compute_optimizer_results
-    optimizer = OptimizerService.call(user: current_player, plans: @selected_plans)
-    optimizer.values_at(:results, :totals, :locked_count, :weekly_runs)
   end
 end
