@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-31
+
 ### Added
 - Settings: "Sign out everywhere" ends your session on every device.
 - Optimizer: "Ways to finish sooner" shows how many runs and days small changes to your plans would save.
