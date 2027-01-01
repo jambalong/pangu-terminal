@@ -1,6 +1,7 @@
 class InventoryItemsController < ApplicationController
   include PlanLoading
 
+  before_action -> { params.delete(:plan_id) unless params[:plan_id].is_a?(String) }
   before_action :load_inventory_and_plans, only: [ :index ]
   before_action :set_inventory_item, only: [ :edit, :update ]
 
@@ -113,6 +114,6 @@ class InventoryItemsController < ApplicationController
   end
 
   def inventory_item_params
-    params.require(:inventory_item).permit(:quantity)
+    params.expect(inventory_item: [ :quantity ])
   end
 end

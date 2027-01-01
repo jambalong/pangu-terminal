@@ -19,6 +19,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Privacy Policy"
   end
 
+  test "privacy page names the font host and what logs and backups can hold" do
+    get privacy_path
+
+    assert_select "li", text: /Google Fonts delivers the fonts/
+    assert_select "li", text: /database backups can keep deleted data/
+  end
+
   test "GET /user-manual returns success" do
     get user_manual_path
     assert_response :success

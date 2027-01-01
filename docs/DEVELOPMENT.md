@@ -13,7 +13,7 @@
 git clone https://github.com/jambalong/pangu-terminal.git && cd pangu-terminal
 bundle install
 cp .env.example .env          # POSTGRES_USER / POSTGRES_PASSWORD (both default to pangu_terminal)
-docker-compose up -d          # Postgres 17 on 127.0.0.1:5432, volume `pangu-terminal-pgdata`
+docker-compose up -d          # Postgres 17 on 127.0.0.1:5432 only, volume `pangu-terminal-pgdata`
 bin/rails db:prepare          # creates pangu_terminal_development / _test, migrates, seeds
 bin/dev                       # http://localhost:3000
 ```

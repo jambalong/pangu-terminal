@@ -129,4 +129,55 @@ class RateLimitingTest < ActionDispatch::IntegrationTest
 
     assert_response :too_many_requests
   end
+
+  test "every way of writing the plan creation address counts toward its limit" do
+    paths = %w[ /app/planner /app/planner.html /app/planner.turbo_stream /app//planner/ ]
+    61.times { |n| post paths[n % paths.size], params: {} }
+
+    assert_response :too_many_requests
+  end
+
+  test "the plan creation limit does not count other posts under the planner" do
+    post "/app/planner/1/share"
+
+    assert throttle_keys.none? { |key| key.include?("plans/create/ip") }
+  end
+
+  test "the OAuth limit ignores case, as OmniAuth does" do
+    21.times { post "/Users/Auth/discord" }
+
+    assert_response :too_many_requests
+  end
+
+  test "IPv6 addresses in one /64 share a limit, others do not" do
+    visit = ->(ip) { get "/p/#{'a' * 22}", headers: { "REMOTE_ADDR" => ip } }
+    61.times { |n| visit.call("2001:db8:1:1::#{n.to_s(16)}") }
+    assert_response :too_many_requests
+
+    visit.call("2001:db8:1:2::1")
+    assert_response :not_found
+    visit.call("203.0.113.9")
+    assert_response :not_found
+  end
+
+  test "a large JSON body is refused before it is read, on every route" do
+    body = { name: "a" * 300.kilobytes }.to_json
+    [ "/api/v1/profile", "/app/planner" ].each do |path|
+      post path, params: body, headers: { "CONTENT_TYPE" => "application/json" }
+      assert_response :content_too_large
+    end
+
+    get "/up", env: { "RAW_POST_DATA" => body, "CONTENT_TYPE" => "application/json", "CONTENT_LENGTH" => body.bytesize.to_s }
+    assert_response :content_too_large
+  end
+
+  test "a 1 MB pasted import is not refused for its size" do
+    post inventory_import_path, params: { data: "key,quantity\nshell_credit,5\n".ljust(1.megabyte) }
+
+    assert_response :success
+  end
+
+  private
+
+  def throttle_keys = Rack::Attack.cache.store.instance_variable_get(:@data).keys
 end

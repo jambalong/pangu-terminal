@@ -3,6 +3,7 @@
 # fine; with suffixes: true, "25k" and "1.5m" work too (typing, not files).
 module QuantityParser
   MAX = 2_000_000_000
+  MAX_LENGTH = 100 # characters, far more than any real quantity
   SUFFIXES = { "k" => 1_000, "m" => 1_000_000 }.freeze
 
   module_function
@@ -10,12 +11,14 @@ module QuantityParser
   def parse(raw, suffixes: false)
     case raw
     when Integer then raw.negative? ? nil : raw
-    when Float then raw >= 0 && raw == raw.to_i ? raw.to_i : nil
+    when Float then raw.finite? && raw >= 0 && raw == raw.to_i ? raw.to_i : nil
     when String then parse_string(raw, suffixes)
     end
   end
 
   def parse_string(raw, suffixes)
+    return nil if raw.length > MAX_LENGTH
+
     cleaned = raw.strip.delete(", _ ").downcase
     return cleaned.to_i if cleaned.match?(/\A\d+(\.0+)?\z/)
     return nil unless suffixes

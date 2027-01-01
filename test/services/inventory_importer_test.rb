@@ -125,4 +125,15 @@ class InventoryImporterTest < ActiveSupport::TestCase
 
     assert_equal 77, other.inventory_items.find_by(material: @shell).quantity
   end
+
+  test "a number far too long is refused without converting it" do
+    guest = Guest.new(token: "guest-long-number")
+
+    json = InventoryImporter.call(user: guest, content: %({"shell_credit": #{"9" * 200}}))
+    assert_match(/too long/, json[:error])
+    csv = InventoryImporter.call(user: guest, content: "shell_credit,#{"9" * 200}")
+    assert_match(/not a whole number/, csv[:skipped].first[:reason])
+    infinite = InventoryImporter.call(user: guest, content: %({"shell_credit": 1e999}))
+    assert_match(/not a whole number/, infinite[:skipped].first[:reason])
+  end
 end

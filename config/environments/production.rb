@@ -1,4 +1,5 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/middleware/client_address"
 
 Rails.application.configure do
   # Public hostname used for allowed hosts and mailer links. Override with APP_HOST
@@ -30,6 +31,9 @@ Rails.application.configure do
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   config.assume_ssl = true
+
+  # First, so everything after it sees the visitor's real address.
+  config.middleware.insert_before 0, ClientAddress
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true

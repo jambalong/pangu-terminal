@@ -54,6 +54,20 @@ class User < ApplicationRecord
     identities.reject { |other| other == identity }.any?
   end
 
+  # The lock makes two unlinks at the same moment wait, so one provider always stays.
+  def unlink(identity)
+    with_lock("FOR NO KEY UPDATE") { can_unlink?(identity) && identity.destroy.present? }
+  end
+
+  # Names this person's daily advisor counter: a keyed digest of the first linked
+  # provider account, so the provider's id is not stored in the cache.
+  def advisor_budget_id
+    first = identities.min_by(&:id)
+    return id.to_s unless first
+
+    OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "advisor_budget:#{first.provider}:#{first.uid}")
+  end
+
   def inventory_key = { user_id: id }
 
   def inventory_item_for(material)

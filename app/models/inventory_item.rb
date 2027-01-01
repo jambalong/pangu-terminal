@@ -2,7 +2,7 @@ class InventoryItem < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :material
 
-  validates :quantity, presence: true, numericality: { greater_than_or_equal_to: 0 }
+  validates :quantity, presence: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: QuantityParser::MAX }
   validates :user_id, uniqueness: { scope: :material_id, message: "can only have one inventory item per material" }, if: :user_id
   validates :guest_token, uniqueness: { scope: :material_id, message: "can only have one inventory item per material" }, if: :guest_token
   validate :must_have_one_owner

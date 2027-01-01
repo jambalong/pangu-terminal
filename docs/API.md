@@ -263,9 +263,10 @@ curl https://panguterminal.ambalong.dev/api/v1/plans/1/waveplate-summary \
 
 | Status | Meaning | Response |
 | --- | --- | --- |
-| 400 | Malformed request | `{ "error": "<param message>" }` |
+| 400 | Malformed request or JSON, or a value over 2,000 bytes, with a null byte or with a number beyond 64 bits | `{ "error": "<param message>" }` |
 | 401 | Missing, invalid, or revoked token | `{ "error": "Unauthorized" }` |
 | 404 | Record not found | `{ "error": "Record not found" }` |
+| 413 | JSON body over 256 KB | `{ "error": "Request body is too large" }` |
 | 422 | Unprocessable entity | `{ "error": "<validation error message>" }` |
 | 429 | Rate limit exceeded | `{ "error": "Rate limit exceeded. Try again later." }` |
 | 500 | Internal server error | `{ "error": "Internal Server Error" }` |
