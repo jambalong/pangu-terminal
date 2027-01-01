@@ -92,6 +92,7 @@ Rails.application.configure do
   config.hosts << app_host
   config.hosts << "pangu-terminal.onrender.com"
   ENV.fetch("EXTRA_HOSTS", "").split(",").map(&:strip).reject(&:empty?).each { |host| config.hosts << host }
+  OmniAuth.config.allowed_hosts = config.hosts
 
   #
   # Skip DNS rebinding protection for the default health check endpoint.

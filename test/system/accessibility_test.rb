@@ -391,7 +391,7 @@ class AccessibilityTest < ApplicationSystemTestCase
   end
 
   test "pages fit a phone screen and have usable tap targets" do
-    page.driver.resize(375, 812)
+    page.current_window.resize_to(375, 812)
     shell = Material.find_by!(name: "Shell Credit")
     plan = Plan.create!(user: @user, subject: Weapon.find_by!(name: "Kumokiri"),
                         plan_data: { "input" => {}, "output" => { shell.id.to_s => 25480 } })

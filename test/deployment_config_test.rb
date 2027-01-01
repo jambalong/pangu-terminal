@@ -33,6 +33,10 @@ class DeploymentConfigTest < ActiveSupport::TestCase
     uses.each { |action| assert_match(/@\h{40}\z/, action) }
   end
 
+  test "sign-in accepts the same hosts as the app" do
+    assert_match(/^  OmniAuth\.config\.allowed_hosts = config\.hosts$/, read("config/environments/production.rb"))
+  end
+
   test "the local database listens on this computer only" do
     ports = read("docker-compose.yml").scan(/^\s*- "?([\d.:]+:5432)"?/).flatten
 

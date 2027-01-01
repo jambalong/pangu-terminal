@@ -9,7 +9,7 @@ class LogRunTest < ApplicationSystemTestCase
     assert_text "1 of 3 done"
 
     visit plans_path
-    token = page.driver.cookies["guest_token"].value
+    token = page.driver.browser.cookies["guest_token"].value
     plan = Plan.create!(guest_token: token, subject: Weapon.find_by!(name: "Kumokiri"),
                         plan_data: { "input" => {}, "output" => { drip.id.to_s => 30 } })
 
