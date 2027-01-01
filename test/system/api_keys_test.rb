@@ -10,11 +10,11 @@ class ApiKeysTest < ApplicationSystemTestCase
     visit edit_user_registration_path
     assert_checked_field "Read only"
 
-    fill_in "Key name", with: "Reader"
+    fill_in "A unique name for this key", with: "Reader"
     click_button "Generate Key"
     assert_text 'API Key "Reader" generated successfully.'
 
-    fill_in "Key name", with: "Writer"
+    fill_in "A unique name for this key", with: "Writer"
     choose "Read and write"
     click_button "Generate Key"
     assert_text 'API Key "Writer" generated successfully.'
