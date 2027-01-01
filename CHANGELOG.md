@@ -8,6 +8,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Changed
 - Updated ruby_llm, puma, thruster and pg.
 - Sign-in uses the app's list of allowed hosts.
+- The file picker on the import page looks like a button.
 
 ## [2.5.1] - 2026-12-31
 
