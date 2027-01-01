@@ -7,7 +7,6 @@ class PlanLevelUpsController < ApplicationController
 
   rescue_from ActiveRecord::RecordNotFound, with: :render_gone
 
-  before_action :set_guest_token
   before_action :set_plan
   before_action :set_level_up
 

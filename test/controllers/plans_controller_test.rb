@@ -378,6 +378,17 @@ class PlansControllerResponseTest < ActionDispatch::IntegrationTest
     assert_refreshed "Plan deleted successfully.", cards: 0
   end
 
+  test "without JavaScript the next page shows the same messages" do
+    post plans_path, params: { plan: levels }
+    assert_equal "Plan created successfully.", flash[:notice]
+
+    patch plan_path(@user.plans.first), params: { plan: levels(target_level: 40) }
+    assert_equal "Plan updated successfully.", flash[:notice]
+
+    delete plan_path(@user.plans.first)
+    assert_equal "Plan deleted successfully.", flash[:notice]
+  end
+
   test "a form that cannot be saved comes back in the dialog with its errors and what was typed" do
     plan = PlanForm.new(levels).save(@user, nil)
     [ [ :post, plans_path, levels(subject_id: Weapon.where.not(id: @weapon.id).first.id) ], [ :patch, plan_path(plan), levels ] ].each do |verb, path, form|

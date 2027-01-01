@@ -38,6 +38,7 @@ Prerequisite: Postgres running (see [DEVELOPMENT.md](DEVELOPMENT.md)). Coverage 
 | `test/feature_map_test.rb` | `docs/FEATURE_MAP.md` lists every controller with a Routes entry, names only controllers, routes and test files that exist |
 | `test/system/user_journey_test.rb` | Sign in with the OAuth button -> set SOL3 phase -> create plan -> edit inventory -> optimizer |
 | `test/system/oauth_sign_in_test.rb` | The provider buttons (Google, Discord, GitHub) create an account through OmniAuth test mode; no password field; the unavailable message with no provider |
+| `test/system/page_scroll_test.rb` | The page behind an open dialog or the phone menu does not scroll (real wheel events) |
 | `test/system/user_manual_test.rb` | The manual sidebar highlights the section being read, including the last one at the bottom of the page |
 
 ## Test helper behavior (`test/test_helper.rb`)

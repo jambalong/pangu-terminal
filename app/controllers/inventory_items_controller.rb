@@ -18,8 +18,7 @@ class InventoryItemsController < ApplicationController
   def update
     if save_quantity
       load_inventory
-      group_id = @inventory_item.material.item_group_id
-      @related_items = @all_inventory_items.select { |item| item.material.item_group_id == group_id }
+      @changed_items = @all_inventory_items.select { |item| counted_together?(item.material, @inventory_item.material) }
 
       respond_to do |format|
         format.turbo_stream
@@ -50,6 +49,15 @@ class InventoryItemsController < ApplicationController
 
     current_player.save_inventory(@inventory_item.material_id => @inventory_item.quantity)
     @inventory_item = current_player.inventory_item_or_new(@inventory_item.material)
+  end
+
+  # Crafting links the tiers of a set, and EXP items of one type share the same need,
+  # so a new quantity can change the numbers on those cards too.
+  def counted_together?(material, changed)
+    return true if material == changed
+    return material.material_type == changed.material_type if changed.exp_value.positive?
+
+    changed.item_group_id.present? && material.item_group_id == changed.item_group_id
   end
 
   # Everything the player owns, set against the chosen plan or else all their plans.

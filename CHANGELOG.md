@@ -14,9 +14,15 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - EXP needs are rounded up, so a plan never ends a little short. Some plans ask for one more EXP item.
 - Planner errors use one wording.
 - Internal cleanup of the planner, inventory, dashboard, optimizer and sign-in code, and removal of unused files.
+- Saving one material refreshes only the cards it can change.
 - Updated ruby_llm, puma, thruster and pg.
 - Sign-in uses the app's list of allowed hosts.
 - The file picker on the import page looks like a button.
+
+### Fixed
+- The page behind an open dialog or the phone menu no longer scrolls.
+- Signed-in people no longer get a guest cookie.
+- Creating or editing a plan shows its message without JavaScript too.
 
 ## [2.5.1] - 2026-12-31
 

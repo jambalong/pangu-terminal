@@ -81,7 +81,7 @@ class PlansController < ApplicationController
 
   def destroy
     @plan.destroy
-    render_changed_plans("Plan deleted successfully.", redirect_notice: "Plan deleted.")
+    render_changed_plans("Plan deleted successfully.")
   end
 
   private
@@ -98,7 +98,7 @@ class PlansController < ApplicationController
 
   def save_form(message)
     if @form.save(current_user, @guest_token, @plan)
-      render_changed_plans(message, redirect_notice: nil)
+      render_changed_plans(message)
     else
       render_form_with_errors(@form.errors.full_messages)
     end

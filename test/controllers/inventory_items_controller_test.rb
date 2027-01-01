@@ -264,6 +264,16 @@ class InventoryItemsControllerPlanFilterTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=inventory_item_material_#{bud.id}] .synthesis-badge .badge-count", text: "3"
   end
 
+  test "a material without a set refreshes only its own card, and EXP items their type" do
+    exp = Material.where(material_type: Plan::EXP_POTION_TYPE_MAP["Weapon"])
+    { Material.where(name: "Shell Credit") => "shell_credit", exp => exp.first.snake_case_name }.each do |expected, key|
+      patch inventory_item_path(key), params: { inventory_item: { quantity: 9 } }, headers: STREAM
+
+      targets = css_select("turbo-stream[action=replace][target^=inventory_item_material_]").map { |stream| stream["target"] }
+      assert_equal expected.ids.map { |id| "inventory_item_material_#{id}" }.sort, targets.sort
+    end
+  end
+
   test "a quantity that cannot be saved comes back in the dialog" do
     patch inventory_item_path("cadence_seed"), params: { inventory_item: { quantity: -1 } }, headers: STREAM
 

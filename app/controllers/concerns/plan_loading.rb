@@ -12,13 +12,13 @@ module PlanLoading
   end
 
   # After a plan changed: the new list and totals, with the dialog closed.
-  def render_changed_plans(message, redirect_notice: message)
+  def render_changed_plans(message)
     load_plans_and_materials
     flash.now[:notice] = message
 
     respond_to do |format|
       format.turbo_stream { render "plans/changed" }
-      format.html { redirect_to plans_path, notice: redirect_notice }
+      format.html { redirect_to plans_path, notice: message }
     end
   end
 end

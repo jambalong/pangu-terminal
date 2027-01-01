@@ -26,6 +26,24 @@ Pangu Terminal is a conventional Rails 8.1 monolith (Hotwire front end, PostgreS
 
 Solid Cache, Solid Queue and Solid Cable are installed (`config/cache.yml`, `queue.yml`, `cable.yml`, `recurring.yml`). In production all four databases (`primary`, `cache`, `queue`, `cable`) point at the same `DATABASE_URL`. The one application job is `FarmingAdviceJob`. Production uses the in-process `:async` ActiveJob adapter unless `SOLID_QUEUE_IN_PUMA` is set (then `:solid_queue`), because Solid Queue only processes jobs when a worker runs; this keeps the advisor working with no extra Render configuration. Solid Cable is installed (Rails 8 default, and the transport Turbo Stream broadcasts would use) but nothing uses it yet. Rack::Attack uses `Rails.cache`.
 
+## How this scales
+
+The live site is one small server, which is enough today. Nothing a visitor needs is kept on that server, so a second one could run beside it:
+
+- **Sessions** are encrypted cookies, and plans and inventories are in PostgreSQL. Any server can answer any request.
+- **Cache, rate limits and the daily advisor count** are in Solid Cache, which is in the same database, so all servers share them.
+- **Jobs** are in Solid Queue, also in the database. Each job is claimed by one worker, whichever server it runs on.
+- **No uploads are stored**, and images ship with the app.
+
+Before adding a second server:
+
+- Give every server the same `RAILS_MASTER_KEY`, or sessions from one fail on the other.
+- Migrations and seeds run when a server starts. Move them to one step before the servers start.
+- Count the database connections: each server opens its own pools. Neon's pooled address helps, but migrations need the direct one.
+- Set `SOLID_QUEUE_IN_PUMA` on every server that should run jobs. Without it, jobs run inside that server's memory and are lost when it restarts.
+
+The database is the part that would fill up first, because the cache, jobs and data share it. Moving the cache to its own database is the first step then.
+
 ## Frontend
 
 Importmap + Stimulus (`app/javascript/controllers/`), hand-written plain CSS in `app/assets/stylesheets/` (no CSS framework and no build step), served by Propshaft. Tailwind was removed in v1.3.0; see [Stylesheets](#stylesheets). Static art lives in `public/images/{materials,resonators,weapons,forte,textures}`. `allow_browser versions: :modern` is on in `ApplicationController`.
@@ -125,29 +143,7 @@ Cleanup: `GuestDataPruner` deletes a guest's plans and inventory together once n
 One plan per subject is enforced by a validation scoped to `user_id` for signed-in users and to `guest_token` for guests. Scoping guests by `user_id` alone would not work: every guest has a nil `user_id`, so one guest's plan would block all other guests from planning the same subject. The unique database index only covers `user_id` rows (Postgres treats NULLs as distinct), so guest uniqueness relies on the validation.
 
 ## Turbo Streams for Real-Time Updates
-Inventory edits trigger Turbo Stream responses that update the edited item plus all related items in the synthesis family, reflecting the recalculated craftable counts instantly:
-
-**Controller:**
-```ruby
-# Fetch entire synthesis family for re-render
-@related_items = current_user.inventory_items.joins(:material)
-  .where(materials: { item_group_id: @inventory_item.material.item_group_id })
-```
-
-**View (update.turbo_stream.erb):**
-```erb
-<%= turbo_stream.replace dom_id(@inventory_item) do %>
-  <%= render partial: "inventory_items/inventory_item", locals: { inventory_item: @inventory_item } %>
-<% end %>
-
-<% @related_items.each do |item| %>
-  <%= turbo_stream.replace dom_id(item) do %>
-    <%= render item %>
-  <% end %>
-<% end %>
-```
-
-This updates the edited item immediately, then recomputes synthesis for the entire family (e.g., all Cadence materials) so craftable counts reflect the new inventory state, all without a page reload.
+Saving one quantity answers with a Turbo Stream that replaces only the cards it can change, without a page reload: the whole set when the material belongs to one (3:1 crafting links its tiers), every EXP item of the same type, or else just its own card. `InventoryItemsController#counted_together?` decides which, and the needs and crafting results on the cards are worked out again first.
 
 ## SHA-256 API Token Hashing
 API tokens are hashed with SHA-256 before storage. The plaintext token is generated once, shown to the user, and never stored:

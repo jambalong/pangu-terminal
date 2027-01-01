@@ -154,6 +154,6 @@
 }
 
 /* Prevent body scroll when modal is open */
-body:has(.modal-backdrop) {
+html:has(.modal-backdrop) {
   overflow: hidden;
 }

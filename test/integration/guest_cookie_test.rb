@@ -27,6 +27,20 @@ class GuestCookieTest < ActionDispatch::IntegrationTest
     assert_empty set_cookies.grep(/\Aguest_/)
   end
 
+  test "a signed-in person gets no guest cookie and their plans hold no guest token" do
+    user = User.create!(email: "cookieless@example.com", password: "password123", sol3_phase: 5)
+    sign_in user
+    post plans_path, params: { plan: { subject_type: "Weapon", subject_id: Weapon.first.id, target_level: 20, target_ascension_rank: 1 } }
+    plan = user.plans.sole
+    assert_nil plan.guest_token
+
+    [ plans_path, new_plan_path, edit_plan_path(plan), plan_share_path(plan), plan_level_up_path(plan) ].each do |path|
+      get path
+      assert_response :ok, path
+      assert cookies[:guest_token].blank?, path
+    end
+  end
+
   test "guest data moves only when a provider signs the person in" do
     user = User.new(display_name: "claimer")
     user.identities.build(provider: "discord", uid: "claim-1")
