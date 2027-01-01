@@ -33,7 +33,7 @@ The live site is one small server, which is enough today. Nothing a visitor need
 
 - **Sessions** are encrypted cookies, and plans and inventories are in PostgreSQL. Any server can answer any request.
 - **Cache, rate limits and the daily advisor count** are in Solid Cache, which is in the same database, so all servers share them.
-- **Jobs** are in Solid Queue, also in the database. Each job is claimed by one worker, whichever server it runs on.
+- **Jobs** run in the server's memory today, which is fine for one server and short jobs. With `SOLID_QUEUE_IN_PUMA` set they wait in the same database instead, and one worker claims each job, whichever server it runs on.
 - **No uploads are stored**, and images ship with the app.
 
 Before adding a second server:
@@ -41,7 +41,7 @@ Before adding a second server:
 - Give every server the same `RAILS_MASTER_KEY`, or sessions from one fail on the other.
 - Migrations and seeds run when a server starts. Move them to one step before the servers start.
 - Count the database connections: each server opens its own pools. Neon's pooled address helps, but migrations need the direct one.
-- Set `SOLID_QUEUE_IN_PUMA` on every server that should run jobs. Without it, jobs run inside that server's memory and are lost when it restarts.
+- Set `SOLID_QUEUE_IN_PUMA`. Without it, a job waiting in a server's memory is lost when that server restarts.
 
 The database is the part that would fill up first, because the cache, jobs and data share it. Moving the cache to its own database is the first step then.
 

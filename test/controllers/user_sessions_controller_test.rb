@@ -38,6 +38,21 @@ class UserSessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  # Saving settings loads the account twice; the session may not take a newer version in between.
+  test "a settings save under way at that moment does not keep its session" do
+    sign_in_via_oauth(:discord)
+    user = @user
+    update = User.instance_method(:update)
+    User.define_method(:update) { |*args| User.find(user.id).end_all_sessions; reload; update.bind_call(self, *args) }
+    patch update_user_registration_path, params: { user: { display_name: "still-here" } }
+    User.remove_method(:update)
+
+    get edit_user_registration_path
+    assert_redirected_to new_user_session_path
+  ensure
+    User.remove_method(:update) if User.instance_methods(false).include?(:update)
+  end
+
   test "other accounts stay signed in and API keys keep working" do
     mock_oauth(:github, uid: "someone-else")
     token = @user.api_keys.create!(name: "script").raw_token

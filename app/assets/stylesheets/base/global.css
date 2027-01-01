@@ -29,11 +29,6 @@ code {
   display: none !important;
 }
 
-/* While the phone menu is open. The page scrolls on html, not on body. */
-html:has(body.no-scroll) {
-  overflow: hidden;
-}
-
 .container {
   max-width: 1280px;
   margin: 0 auto;

@@ -15,6 +15,17 @@ class PageScrollTest < ApplicationSystemTestCase
     assert_operator scroll_position, :>, 0
   end
 
+  test "turning the phone with the menu open does not leave the page stuck" do
+    page.current_window.resize_to(375, 800)
+    visit inventory_items_path
+    find(".hamburger-btn").click
+    assert_selector ".navbar-content.is-active"
+
+    page.current_window.resize_to(900, 700)
+    scroll_wheel
+    assert_operator scroll_position, :>, 0
+  end
+
   test "the page behind an open dialog does not scroll" do
     visit inventory_items_path
     first("a[data-turbo-frame=modal]").click
