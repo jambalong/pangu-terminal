@@ -8,7 +8,7 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
     current_level: 1, target_level: 20, current_ascension_rank: 0, target_ascension_rank: 1
   }.freeze
   RESONATOR = WEAPON.merge(subject_type: "Resonator", subject_name: "Chisa").freeze
-  NOT_WHOLE = [ "3abc", "abc", "", " ", "1_0", "0x3", "\u0000", 3.5, 1e300, 10**40, -(10**40), true, [ 3 ], { a: 3 } ].freeze
+  NOT_WHOLE = [ "3abc", "abc", "", " ", "1_0", "0x3", 3.5, 1e300, true, [ 3 ], { a: 3 } ].freeze
 
   setup do
     @user = User.create!(email: "input@example.com", password: "password123", sol3_phase: 5)
@@ -16,7 +16,7 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
   end
 
   test "an unknown subject_type is a 422" do
-    [ "Nope", "User", "String", "Kernel", "weapon", "Material", "Weapon\u0000", "", nil, 5, [ "Weapon" ], { a: 1 } ].each do |value|
+    [ "Nope", "User", "String", "Kernel", "weapon", "Material", "", nil, 5, [ "Weapon" ], { a: 1 } ].each do |value|
       post_plan WEAPON.merge(subject_type: value)
 
       assert_equal [ 422, { "errors" => [ "subject_type must be Resonator or Weapon." ] } ], answer, value.inspect
@@ -24,7 +24,7 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
   end
 
   test "a subject_name that matches nothing is a 404" do
-    [ "Nobody", "Kumokiri\u0000", "x" * 100_000, "", nil, 5, true, [ "Kumokiri" ], { a: 1 } ].each do |value|
+    [ "Nobody", "x" * 2_000, "", nil, 5, true, [ "Kumokiri" ], { a: 1 } ].each do |value|
       post_plan WEAPON.merge(subject_name: value)
 
       assert_equal [ 404, { "error" => "Subject not found" } ], answer, value.inspect
@@ -32,7 +32,7 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
   end
 
   test "a level that is not a whole number is a 422 and saves nothing" do
-    [ "20abc", "abc", "2_0", "\u0000", 20.7, true, [ 20 ], [], { a: 1 } ].each do |value|
+    [ "20abc", "abc", "2_0", 20.7, true, [ 20 ], [], { a: 1 } ].each do |value|
       %i[current_level target_level current_ascension_rank target_ascension_rank].each do |name|
         post_plan WEAPON.merge(name => value)
 
@@ -46,11 +46,29 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
   end
 
   test "a level far out of range is a 422" do
-    [ 10**40, -(10**40), 1e300, "9" * 5_000 ].each do |value|
+    [ 2**64 - 1, -(2**64 - 1), 1e300, "9" * 2_000 ].each do |value|
       post_plan WEAPON.merge(target_level: value)
 
       assert_response :unprocessable_entity, value.inspect
     end
+  end
+
+  test "a value over 2,000 bytes, with a null byte or beyond 64 bits is a 400 and saves nothing" do
+    [ "x" * 2_001, "20\u0000", 2**64, -(2**64) - 1, [ "\u0000" ], { a: 2**64 } ].each do |value|
+      WEAPON.each_key do |name|
+        post_plan WEAPON.merge(name => value)
+
+        assert_unreadable
+      end
+      patch api_v1_profile_path, params: { sol3_phase: value }.to_json, headers: json_headers
+      assert_unreadable
+    end
+    %w[reconciliation waveplate-summary].each do |action|
+      get "/api/v1/plans/%00/#{action}", headers: @headers
+      assert_unreadable
+    end
+    assert_empty @user.plans
+    assert_equal 5, @user.reload.sol3_phase
   end
 
   test "numbers too big for JSON readers are a 422" do
@@ -211,7 +229,7 @@ class Api::V1::InputHandlingTest < ActionDispatch::IntegrationTest
   end
 
   test "plan ids that match nothing are a 404" do
-    %w[abc 0 -1 99999999999999999999999 %00].each do |id|
+    %w[abc 0 -1 99999999999999999999999].each do |id|
       %w[reconciliation waveplate-summary].each do |action|
         get "/api/v1/plans/#{id}/#{action}", headers: @headers
 

@@ -46,10 +46,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     wait_for_animations # mid-fade colors read as low contrast
     browser.execute(AXE_SOURCE)
     options = { rules: skip.index_with { { enabled: false } } }.to_json
-    json = browser.evaluate_async(<<~JS, 30)
-      axe.run(document, #{options}).then((results) => __f(JSON.stringify(results.violations.map((v) => ({
+    json = browser.evaluate(<<~JS, timeout: 30)
+      await axe.run(document, #{options}).then((results) => JSON.stringify(results.violations.map((v) => ({
         id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 3).map((n) => n.target.join(" "))
-      })))))
+      }))))
     JS
     violations = JSON.parse(json)
     message = violations.map { |v| "[#{v["impact"]}] #{v["id"]}: #{v["help"]} (#{v["targets"].join(", ")})" }.join("\n")

@@ -28,6 +28,14 @@ class Api::V1::ProfileControllerTest < ActionDispatch::IntegrationTest
     assert_equal "sol3_phase must be an integer between 1 and 8", JSON.parse(response.body)["error"]
   end
 
+  test "returns 422 when sol3_phase is not a number" do
+    [ "1e999", "true", "[]", "{}" ].each do |value|
+      patch api_v1_profile_path, params: %({"sol3_phase": #{value}}), headers: auth_headers.merge("CONTENT_TYPE" => "application/json")
+
+      assert_response :unprocessable_entity, value
+    end
+  end
+
   test "returns 422 when sol3_phase is missing" do
     patch api_v1_profile_path, params: {}, headers: auth_headers, as: :json
 

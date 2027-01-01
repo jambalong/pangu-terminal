@@ -22,8 +22,14 @@ Prerequisite: Postgres running (see [DEVELOPMENT.md](DEVELOPMENT.md)). Coverage 
 | `test/services/` | Planners, `SynthesisService`, `WaveplateSummaryService`, `FarmingPriorityService`, `OptimizerService` (includes a query-count guard), `FarmingRoute` (runs worked out by hand), `FarmingAdvisorService` (includes caching), `LlmClient`, `FandomImageUrl` |
 | `test/controllers/` | Web controllers, `api/` (v1 endpoints, auth), `users/registrations` |
 | `test/forms/`, `test/helpers/` | `PlanForm`, view helpers |
+| `test/models/user_limits_concurrency_test.rb` | The provider and API key limits hold under parallel requests (real connections, no transactional tests) |
 | `test/views/partials_test.rb` | View guard rails: every partial declares strict locals and none reads an `@ivar` |
+| `test/integration/malformed_request_test.rb` | Over-long and malformed input gets a 4xx or a normal page, never a 500 |
+| `test/integration/guest_cookie_test.rb` | Guest cookie flags and how guest data moves to an account |
+| `test/integration/log_filter_test.rb` | Which request values are left out of the logs |
 | `test/integration/rate_limiting_test.rb` | Rack::Attack throttles (uses an isolated `MemoryStore`) |
+| `test/deployment_config_test.rb` | Plain text checks of the settings outside the Rails app (`Dockerfile`, CI, compose) |
+| `test/middleware/client_address_test.rb` | Which address counts as the visitor's in production |
 | `test/integration/security_headers_test.rb` | CSP (nonce, no inline scripts, no framing) and Permissions-Policy headers |
 | `test/system/content_security_policy_test.rb` | Real Chrome loads public and signed-in pages and fails on any CSP violation |
 | `test/system/accessibility_test.rb` | axe-core on the main pages (public and signed in) plus keyboard checks: skip link, accordion button state, `aria-current` |
@@ -59,10 +65,10 @@ The phone test ("pages fit a phone screen and have usable tap targets") resizes 
 | `scan_ruby` | `bin/brakeman --no-pager`, `bin/bundler-audit` |
 | `scan_js` | `bin/importmap audit` |
 | `lint` | `bin/rubocop -f github` (cached) |
-| `test` | `bin/rails db:test:prepare test` against Postgres 17, then `SEED_STRICT=1 bin/rails db:seed:replant` (a seed error fails the job; without `SEED_STRICT` the seeds swallow errors and exit 0); needs `RAILS_MASTER_KEY`, `CODECOV_TOKEN` secrets |
+| `test` | `bin/rails db:test:prepare test` against Postgres 17, then `SEED_STRICT=1 bin/rails db:seed:replant` (a seed error fails the job; without `SEED_STRICT` the seeds swallow errors and exit 0); needs the `CODECOV_TOKEN` secret, not the app's master key |
 | `system-test` | `bin/rails db:test:prepare test:system`; uploads `tmp/screenshots` on failure |
 
-The deploy job is commented out (Render deploys itself). Dependabot (`.github/dependabot.yml`) opens weekly bundler and GitHub Actions update PRs. Gem advisories can be ignored in `config/bundler-audit.yml` (currently only a placeholder).
+The workflow token can only read the repository, and third-party actions are pinned to a commit (`test/deployment_config_test.rb`). The deploy job is commented out (Render deploys itself). Dependabot (`.github/dependabot.yml`) opens weekly bundler and GitHub Actions update PRs. Gem advisories can be ignored in `config/bundler-audit.yml` (currently only a placeholder).
 
 ## Running in a cloud sandbox
 

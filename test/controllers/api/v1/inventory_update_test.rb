@@ -54,13 +54,17 @@ class Api::V1::InventoryUpdateTest < ActionDispatch::IntegrationTest
   end
 
   test "refuses every quantity that is not a whole number in range" do
-    [ 2_000_000_001, 10**40, 1e300, 3.5, "3abc", "", " ", true, false, [ 1 ], [], { a: 1 } ].each do |value|
+    [ 2_000_000_001, 2**64 - 1, 1e300, 3.5, "3abc", "", " ", true, false, [ 1 ], [], { a: 1 } ].each do |value|
       patch_inventory({ shell_credit: value })
 
       assert_errors [ "shell_credit must be a whole number from 0 to 2000000000." ], value.inspect
     end
     patch api_v1_inventory_path, params: '{"shell_credit":1e400}', headers: json_headers
     assert_response :unprocessable_entity
+    [ 2**64, "1\u0000", "1" * 2_001 ].each do |value|
+      patch_inventory({ shell_credit: value })
+      assert_response :bad_request, value.inspect.first(30)
+    end
     assert_equal 1, owned[@credit.id]
   end
 

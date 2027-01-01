@@ -8,7 +8,7 @@ class FinishSoonerSystemTest < ApplicationSystemTestCase
     assert_text "1 of 3 done"
 
     visit plans_path
-    token = page.driver.cookies["guest_token"].value
+    token = page.driver.browser.cookies["guest_token"].value
     PlanForm.new(subject_type: "Resonator", subject_id: Resonator.find_by!(name: "Aalto").id).save(nil, token)
 
     visit optimizer_path(plan_id: Plan.find_by!(guest_token: token).id, run: 1)

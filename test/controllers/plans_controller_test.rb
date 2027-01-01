@@ -266,6 +266,16 @@ class PlansControllerUpdateTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "an update keeps the plan's own subject whatever is sent" do
+    sign_in @user
+    [ "Resonator", "User", "Kernel", "", "Nope" ].each do |type|
+      patch plan_path(@plan), params: { plan: update_params.merge(subject_type: type, subject_id: @user.id) }
+
+      assert_redirected_to plans_path
+      assert_equal @weapon, @plan.reload.subject
+    end
+  end
+
   test "renders error on validation error" do
     sign_in @user
     original_plan_data = @plan.plan_data

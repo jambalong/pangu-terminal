@@ -22,7 +22,7 @@ Goal agreed with the owner on 2026-12-30: a complete product that can stay publi
 
 1. **"I leveled this up"** (item 16, shipped in 2.3.0).
 2. **Guest access** (item 28, shipped in 2.4.0).
-3. **"Log a run"** (item 7, shipped in 2.5.0).
+3. **"Log a run"** (item 7, shipped in 2.5.0). 2.5.1 followed with a security and hardening pass.
 4. **A useful advisor** (item 29, v2.6.0): "Ways to finish sooner" and "Ask about your plan", which replace the current AI summary.
 5. **Complete API** (items 26 and 27, v2.7.0), including the optimizer and "Ways to finish sooner".
 6. **Older code cleanup** (item 32). In small steps before the redesign, with no change in what the app does.

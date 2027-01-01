@@ -57,7 +57,7 @@
     <h2>API Keys</h2>
 
     <% if flash[:api_token] %>
-      <div class="api-token-reveal">
+      <div class="api-token-reveal" data-turbo-temporary>
         <p>Copy this token now! It won't be shown again.</p>
         <code><%= flash[:api_token] %></code>
       </div>

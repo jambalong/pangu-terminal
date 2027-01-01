@@ -486,11 +486,12 @@ Every material still needed is in exactly one of `places`, `no_extra_runs`, `not
 
 | Status | Meaning | Response |
 | --- | --- | --- |
-| 400 | Malformed JSON, bad encoding or parameters that cannot be read | `{ "error": "<param message>" }` |
+| 400 | Malformed JSON, bad encoding, parameters that cannot be read, or a value over 2,000 bytes, with a null byte or with a number beyond 64 bits | `{ "error": "<param message>" }` |
 | 401 | Missing, invalid, or revoked token | `{ "error": "Unauthorized" }` |
 | 403 | A read-only key on anything but `GET`/`HEAD` | `{ "error": "This API key is read only" }` |
 | 404 | Record not found | `{ "error": "Record not found" }` |
 | 406 | `Content-Type` or `Accept` is not a valid media type | `{ "error": "Invalid Content-Type or Accept header" }` |
+| 413 | JSON body over 256 KB | `{ "error": "Request body is too large" }` |
 | 422 | Unprocessable entity | `{ "error": "<validation error message>" }`, or `{ "errors": ["<message>", "..."] }` from `POST /plans`, `PATCH /plans/:id` and `PATCH /inventory` |
 | 429 | Rate limit exceeded | `{ "error": "Rate limit exceeded. Try again later." }` |
 | 500 | Internal server error | `{ "error": "Internal Server Error" }` |

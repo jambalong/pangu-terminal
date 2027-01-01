@@ -107,7 +107,7 @@ class Api::V1::PlanUpdateTest < ActionDispatch::IntegrationTest
   end
 
   test "a result the planner refuses is a 422 and leaves the plan" do
-    [ { target_level: 90 }, { current_level: 85 }, { target_level: 10**40 }, { basic_attack_target: 11 }, { basic_attack_node_1: 2 } ].each do |change|
+    [ { target_level: 90 }, { current_level: 85 }, { target_level: 2**64 - 1 }, { basic_attack_target: 11 }, { basic_attack_node_1: 2 } ].each do |change|
       assert_unchanged(@plan) { patch_plan @plan, change }
 
       assert_response :unprocessable_entity, change.inspect

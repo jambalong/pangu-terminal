@@ -15,7 +15,7 @@ class PlansController < ApplicationController
   end
 
   def new
-    @step = (params[:step] || 1).to_i
+    @step = (params[:step] || 1).to_s.to_i
     @subject_type = params[:subject_type]
     @subject_class = SUBJECT_TYPES[@subject_type]
 
@@ -86,7 +86,8 @@ class PlansController < ApplicationController
   end
 
   def update
-    @form = PlanForm.new(plan_params)
+    # A plan keeps its subject, whatever was sent.
+    @form = PlanForm.new(plan_params.merge(subject_type: @plan.subject_type, subject_id: @plan.subject_id))
     @subject = @plan.subject
     @subject_type = @plan.subject_type
 
@@ -187,6 +188,6 @@ class PlansController < ApplicationController
   end
 
   def plan_params
-    params.require(:plan).permit(PlanForm.permitted_params)
+    params.expect(plan: PlanForm.permitted_params)
   end
 end

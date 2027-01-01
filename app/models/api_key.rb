@@ -3,8 +3,8 @@ class ApiKey < ApplicationRecord
 
   attr_reader :raw_token
 
-  validates :name, presence: true
-  validate :api_key_limit
+  validates :name, presence: true, length: { maximum: 50 }
+  validate :api_key_limit, on: :create
 
   before_create :generate_token
 
@@ -15,7 +15,9 @@ class ApiKey < ApplicationRecord
 
   private
 
+  # The lock makes keys created at the same moment wait and count each other.
   def api_key_limit
+    user.lock!("FOR NO KEY UPDATE")
     if user.api_keys.count >= 3
       errors.add(:base, "Maximum of 3 API Keys allowed")
     end

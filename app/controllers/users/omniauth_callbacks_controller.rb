@@ -51,7 +51,27 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     elsif is_navigational_format?
       set_flash_message(:notice, :success, kind: OauthProviders.label(auth.provider))
     end
+    claim_guest_data(user)
     sign_in_and_redirect user, event: :authentication
+  end
+
+  def claim_guest_data(user)
+    token = cookies[:guest_token]
+
+    if Guest.valid_token?(token)
+      result = GuestDataClaim.call(user: user, guest: Guest.new(token: token, sol3_phase: cookies[:guest_sol3_phase]))
+      if result[:inventory] == :kept_account
+        flash[:notice] = [ flash[:notice], "Your account already has an inventory, so the one you entered as a guest was not used." ].compact.join(" ")
+      end
+    end
+
+    cookies.delete(:guest_token)
+    cookies.delete(:guest_sol3_phase)
+  rescue => e
+    # Signing in must not depend on this. The cookie stays, so the next sign-in tries again.
+    logger.error("Guest data claim failed: #{e.class} #{e.message.to_s.truncate(200)}")
+    user.reload
+    flash[:alert] = "You are signed in, but what you entered as a guest could not be moved. Sign out and in again to retry."
   end
 
   def create_user_from(auth)

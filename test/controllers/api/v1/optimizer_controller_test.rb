@@ -196,11 +196,13 @@ class Api::V1::OptimizerControllerTest < ActionDispatch::IntegrationTest
     plan_needing(NEEDS)
     expected = [ 422, { "error" => "plan_ids must be a list of plan ids, such as 12,15" } ]
 
-    [ "plan_ids=", "plan_ids=1,,2", "plan_ids=1,", "plan_ids=,", "plan_ids=abc", "plan_ids[a]=1", "plan_ids[]=", "plan_ids[][a]=1", "plan_ids=%00" ].each do |query|
+    [ "plan_ids=", "plan_ids=1,,2", "plan_ids=1,", "plan_ids=,", "plan_ids=abc", "plan_ids[a]=1", "plan_ids[]=", "plan_ids[][a]=1" ].each do |query|
       get "/api/v1/optimizer?#{query}", headers: @headers
 
       assert_equal expected, answer, query
     end
+    get "/api/v1/optimizer?plan_ids=%00", headers: @headers
+    assert_equal [ 400, { "error" => "Invalid request parameters" } ], answer
   end
 
   test "rejects a waveplate_bank outside 0 to 240" do

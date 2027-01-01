@@ -27,6 +27,17 @@ class IdentitiesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "unlinks through the locked check" do
+    calls = 0
+    original = User.instance_method(:unlink)
+    User.define_method(:unlink) { |identity| calls += 1; original.bind_call(self, identity) }
+
+    delete identity_path(@identity)
+    assert_equal 1, calls
+  ensure
+    User.define_method(:unlink, original)
+  end
+
   test "refuses to unlink the last way in" do
     oauth_user = User.new
     identity = oauth_user.identities.build(provider: "discord", uid: "i-4")

@@ -1,6 +1,8 @@
 class InventoryImportsController < ApplicationController
   MAX_BYTES = 1.megabyte
 
+  self.long_params = %w[ data ]
+
   def new
   end
 
@@ -21,15 +23,16 @@ class InventoryImportsController < ApplicationController
   # Returns [text, nil] or [nil, error message]. The upload wins over pasted text.
   def read_content
     file = params[:file]
+    text = params[:data]
 
     if file.respond_to?(:read)
       return [ nil, "That file is too large (the limit is 1 MB)." ] if file.size > MAX_BYTES
 
       [ file.read, nil ]
-    elsif params[:data].to_s.present?
-      return [ nil, "That text is too large (the limit is 1 MB)." ] if params[:data].to_s.bytesize > MAX_BYTES
+    elsif text.is_a?(String) && text.present?
+      return [ nil, "That text is too large (the limit is 1 MB)." ] if text.bytesize > MAX_BYTES
 
-      [ params[:data].to_s, nil ]
+      [ text, nil ]
     else
       [ nil, "Choose a file or paste your inventory first." ]
     end

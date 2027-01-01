@@ -47,4 +47,11 @@ class QuantityParserTest < ActiveSupport::TestCase
     assert_nil parse("5kk", suffixes: true)
     assert_nil parse("-5k", suffixes: true)
   end
+
+  test "text longer than any quantity, and infinity, are not quantities" do
+    assert_nil parse("9" * 101)
+    assert_nil parse("9" * 100 + "k", suffixes: true)
+    assert_nil parse(" " * 200 + "5")
+    assert_nil parse(Float::INFINITY)
+  end
 end

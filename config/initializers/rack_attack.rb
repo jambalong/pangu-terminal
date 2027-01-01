@@ -1,4 +1,14 @@
 class Rack::Attack
+  class Request
+    # One IPv6 visitor usually holds a whole /64, so it counts as one client.
+    def client
+      address = IPAddr.new(ip)
+      address.ipv6? ? address.mask(64).to_s : ip
+    rescue IPAddr::Error
+      ip
+    end
+  end
+
   ### Cache ###
   # Uses Rails.cache by default. Overridden per test in RateLimitingTest
   # to an isolated MemoryStore so throttle counts accumulate without
@@ -12,15 +22,30 @@ class Rack::Attack
   # database write on every ping would keep the free Neon compute awake around
   # the clock and burn its monthly compute hours. /up returns no data and does
   # no work, so it needs no throttling.
+  # A health check has no body, so only bodyless requests skip the rules.
   safelist("health check") do |req|
-    req.path == "/up"
+    req.path == "/up" && req.content_length.to_i.zero?
+  end
+
+  ### Body Size ###
+  # Our largest real JSON body is a few KB. Thruster limits every other body
+  # (MAX_REQUEST_BODY in the Dockerfile).
+  MAX_JSON_BYTES = 256.kilobytes
+
+  blocklist("large JSON body") do |req|
+    req.content_type.to_s.downcase.include?("json") && req.content_length.to_i > MAX_JSON_BYTES
+  end
+
+  # The only blocklist. Another one would need its own response here.
+  self.blocklisted_responder = lambda do |_req|
+    [ 413, { "Content-Type" => "application/json" }, [ { error: "Request body is too large" }.to_json ] ]
   end
 
   ### General IP Throttle ###
   # Catches malicious clients or misconfigured scrapers hitting the whole app.
   # 300 requests per 5 minutes is the rack-attack recommended default.
   throttle("req/ip", limit: 300, period: 5.minutes) do |req|
-    req.ip # unless req.path.start_with?('/assets')
+    req.client # unless req.path.start_with?('/assets')
   end
 
   ### Plan Creation and Sharing Throttles ###
@@ -28,33 +53,33 @@ class Rack::Attack
   # fill the database by dropping its cookie. There is no password sign-in or
   # sign-up form to protect: accounts come from OAuth, throttled below.
   throttle("plans/create/ip", limit: 60, period: 1.hour) do |req|
-    req.ip if req.path == "/app/planner" && req.post?
+    req.client if req.post? && req.path.match?(%r{\A/app/planner(\.|\z)})
   end
 
   throttle("shared/ip", limit: 60, period: 1.minute) do |req|
-    req.ip if req.path.start_with?("/p/")
+    req.client if req.path.start_with?("/p/")
   end
 
   throttle("imports/ip", limit: 20, period: 1.hour) do |req|
-    req.ip if req.path.start_with?("/app/inventory/import") && !req.get?
+    req.client if req.path.start_with?("/app/inventory/import") && !req.get?
   end
 
   # Quick entry can write a row per material, and a guest can drop the cookie and
   # start over, so guests get a lower limit than accounts.
   throttle("guest-quick-entry/ip", limit: 30, period: 1.hour) do |req|
-    req.ip if req.path.start_with?("/app/inventory/quick") && !req.get? && req.session["warden.user.user.key"].blank?
+    req.client if req.path.start_with?("/app/inventory/quick") && !req.get? && req.session["warden.user.user.key"].blank?
   end
 
   # One material at a time: enough to type in every material by hand, and then some.
   throttle("guest-inventory/ip", limit: 300, period: 1.hour) do |req|
-    req.ip if req.path.start_with?("/app/inventory/") && !req.get? && req.session["warden.user.user.key"].blank?
+    req.client if req.path.start_with?("/app/inventory/") && !req.get? && req.session["warden.user.user.key"].blank?
   end
 
   ### OAuth Throttle ###
   # Covers the request and callback phases under /users/auth/. A normal sign-in
   # is two hits (POST to start, GET callback), so 20 a minute is generous.
   throttle("oauth/ip", limit: 20, period: 1.minute) do |req|
-    req.ip if req.path.start_with?("/users/auth/")
+    req.client if req.path.downcase.start_with?("/users/auth/")
   end
 
   ### API Token Throttle ###

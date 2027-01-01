@@ -26,8 +26,11 @@ Production runs on **Render** (Docker web service) with **PostgreSQL on Neon**, 
 | `APP_HOST` | Optional. Public hostname for allowed hosts and mailer links; default `panguterminal.ambalong.dev`. Set it if the custom domain changes. |
 | `SOLID_QUEUE_IN_PUMA` | Optional. When set, ActiveJob uses Solid Queue (processed inside Puma) instead of the default in-process `:async` adapter. Not needed: `FarmingAdviceJob` is short and its result is cached, so a restart only costs one regenerated advice. |
 | `ADVISOR_DAILY_LIMIT_PER_USER`, `ADVISOR_DAILY_LIMIT_GLOBAL` | Optional. Farming Advisor generations per account and in total per day (defaults 20 and 500). Each new generation is one Gemini call; cached advice and polling are free. Raise them if the Gemini quota allows, lower them to protect it. |
-| `EXTRA_HOSTS` | Optional. Comma-separated extra allowed hosts (the default `pangu-terminal.onrender.com` is always allowed). |
+| `EXTRA_HOSTS` | Optional. Comma-separated extra allowed hosts, for pages and for sign-in. Exact hostnames only: no leading dot and no port (the default `pangu-terminal.onrender.com` is always allowed). |
 | `RAILS_LOG_LEVEL` | Optional, default `info`; logs go to STDOUT |
+| `MAX_REQUEST_BODY` | Set in the `Dockerfile` (2 MB): Thruster answers 413 to a larger request body. |
+| `LOG_REQUESTS` | Set to `false` in the `Dockerfile`: Thruster's request log is off, so Rails is the only request log. Static files and requests Thruster refuses are not logged. |
+| `BUNDLE_WITHOUT` | Set in the `Dockerfile` (`development:test`): the image holds production gems only. |
 | `WEB_CONCURRENCY` | Set to **2** on Render (two Puma workers). The Free instance has about 512 MB of RAM; if logs show out-of-memory restarts, lower it to 1. |
 | `RAILS_MAX_THREADS`, `PORT` | Not set: Puma uses its default of 3 threads per worker (`config/puma.rb`) and Render supplies the port. |
 
@@ -49,6 +52,8 @@ Accounts are created and signed in with Google, Discord or GitHub only (see [ARC
 Scopes are minimal: Discord `identify`, Google `openid profile`, GitHub none (public profile only); no email is requested or stored. Redirect URIs are built from the request host, so a new hostname needs its own redirect URI at each provider. Rate limit: 20 requests per minute per IP on `/users/auth/*`.
 
 `public/robots.txt` and `public/sitemap.xml` are static files with the production hostname written in; update them if the custom domain changes. Canonical and Open Graph URLs use `APP_HOST` (default `panguterminal.ambalong.dev`).
+
+**Visitor address.** Requests reach Render through Cloudflare, so the app takes the visitor's address from `CF-Connecting-IP` (`lib/middleware/client_address.rb`). After a deploy that touches this, open a page and check in the Render log that `Started GET ... for <address>` shows your own address (compare with a "what is my IP" page), on Wi-Fi and on mobile data.
 
 Allowed hosts are `panguterminal.ambalong.dev` and `pangu-terminal.onrender.com`. Add any new hostname to `config.hosts` or requests get a 403 from Rails host authorization.
 

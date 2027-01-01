@@ -4,8 +4,7 @@ class IdentitiesController < ApplicationController
   def destroy
     identity = current_user.identities.find(params[:id])
 
-    if current_user.can_unlink?(identity)
-      identity.destroy
+    if current_user.unlink(identity)
       redirect_to edit_user_registration_path, notice: "#{identity.provider_label} unlinked."
     else
       redirect_to edit_user_registration_path,

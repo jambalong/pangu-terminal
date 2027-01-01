@@ -110,4 +110,30 @@ class FarmingAdviceRequestTest < ActiveSupport::TestCase
       assert_equal [ :ready, "Hit the forgery first." ], @request.fetch
     end
   end
+
+  test "the daily budget is counted per provider account" do
+    with_limit(:user_daily_limit, 1) do
+      @user.identities.create!(provider: "discord", uid: "budget-0")
+      @request.fetch
+      Rails.cache.delete(@advisor.pending_key)
+
+      assert Rails.cache.exist?("advisor_budget/user/#{@user.advisor_budget_id}/#{Date.current}")
+      assert_equal [ :limited, FarmingAdviceRequest::LIMIT_MESSAGE ], @request.fetch
+    end
+  end
+
+  test "the counter's name is the same for the same provider account and does not show it" do
+    make = lambda do
+      user = User.new(display_name: "budget", sol3_phase: 3)
+      user.identities.build(provider: "discord", uid: "budget-1")
+      user.tap(&:save!)
+    end
+    first = make.call
+    id = first.advisor_budget_id
+    first.destroy!
+
+    assert_equal id, make.call.advisor_budget_id
+    assert_no_match(/budget-1|discord/, id)
+    assert_not_equal id, @user.advisor_budget_id
+  end
 end

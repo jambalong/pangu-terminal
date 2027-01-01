@@ -21,10 +21,14 @@ RUN apt-get update -qq && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Set production environment variables and enable jemalloc for reduced memory usage and latency.
+# Thruster refuses request bodies over 2 MB (an inventory import is at most 1 MB). Its own
+# request log is off because Rails logs each request already, with secrets filtered.
 ENV RAILS_ENV="production" \
   BUNDLE_DEPLOYMENT="1" \
   BUNDLE_PATH="/usr/local/bundle" \
-  BUNDLE_WITHOUT="development" \
+  BUNDLE_WITHOUT="development:test" \
+  MAX_REQUEST_BODY="2097152" \
+  LOG_REQUESTS="false" \
   LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 # Throw-away build stage to reduce size of final image
