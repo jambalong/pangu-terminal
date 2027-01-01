@@ -56,7 +56,7 @@
 <main class="manual-main">
 
   <header class="manual-doc-header">
-    <div class="manual-version-tag">v2.5.1</div>
+    <div class="manual-version-tag">v2.6.0</div>
     <h1><span>Pangu Terminal</span><br>User Manual</h1>
     <p class="manual-subtitle">A resource optimization tool for Wuthering Waves. Track material requirements, reconcile inventory against plans, and get farming recommendations.</p>
     <p class="manual-subtitle">All in one place!</p>
@@ -86,7 +86,7 @@
 
     <h3 id="account-creation">Account Creation</h3>
     <p>Visit <code>https://panguterminal.ambalong.dev</code> and click <strong>Create Free Account</strong> at the bottom of the landing page. Choose <strong>Continue with Google</strong>, <strong>Continue with Discord</strong> or <strong>Continue with GitHub</strong>. There is no email or password to enter, and Pangu Terminal does not ask any provider for your email address; you get a random username such as <code>rover-4821</code>, which you can change under <strong>Account Settings</strong> (3 to 16 lowercase letters, numbers, dots, dashes or underscores). Signing in a second time with the same provider returns you to the same account.</p>
-    <p>You can link another provider, or unlink one (as long as another provider stays linked), under <strong>Sign-in methods</strong> in Account Settings. Linking a second provider means you can still sign in if you lose access to one. Email and password sign-in no longer exists. If you started as a guest, your plans move into your account when you sign in. Your inventory moves too if the account has none yet; otherwise the account keeps its own numbers.</p>
+    <p>You can link another provider, or unlink one (as long as another provider stays linked), under <strong>Sign-in methods</strong> in Account Settings. Linking a second provider means you can still sign in if you lose access to one. <strong>Sign out everywhere</strong> ends your session on every device, for example after losing a phone; API keys keep working until you revoke them. Email and password sign-in no longer exists. If you started as a guest, your plans move into your account when you sign in. Your inventory moves too if the account has none yet; otherwise the account keeps its own numbers.</p>
 
     <p>New accounts open on the dashboard with a short <strong>Get started</strong> checklist: set your SOL3 phase, create a plan, and enter what you own. Each step ticks itself off, and you can hide the card with <strong>Hide</strong>.</p>
 
@@ -102,6 +102,7 @@
     <ol>
       <li>Go to <strong>Settings > API Keys</strong></li>
       <li>Enter a unique name</li>
+      <li>Choose <strong>Read only</strong> (selected) or <strong>Read and write</strong>. A read and write key can change your inventory and plans. This cannot be changed later; make a new key instead</li>
       <li>Click <strong>Generate Key</strong></li>
       <li>Copy the key immediately, it will not be shown again</li>
     </ol>
@@ -225,6 +226,9 @@
     <h3>Farming Priority</h3>
     <p>The Farming Priority section ranks source types by how many of your deficit materials each one covers. Start with the source at the top to cover the most ground per Waveplate spent. Each row shows the source type, how many deficit materials it covers, and its Waveplate cost per run.</p>
 
+    <h3>Ways to Finish Sooner</h3>
+    <p>This section tries small changes to your plans, such as one skill stopping at level 8 or the last ascension left out, and shows the time, runs and Waveplates each one saves. With two or more plans it can also say <strong>Finish NAME first</strong>: moving that plan to the top gets it done sooner, while plans above it may wait longer. It only shows changes that save time, the biggest first. Whether a change is worth it is up to you, and nothing changes until you edit the plan yourself.</p>
+
     <h3>How Runs Are Counted</h3>
     <p>Boss, Weekly and Forgery runs are counted first. Forgery materials of one set drop together, so the set has one run count, and lower tiers you farm or already own are crafted 3:1 into higher ones. Those runs also give Shell Credit and EXP, so Simulation runs are added only for what is still missing. Material choice chests are not counted: add what you get from them to your inventory.</p>
 
@@ -274,12 +278,19 @@
       </thead>
       <tbody>
         <tr><td><code>GET</code></td><td><code>/api/v1/plans</code></td><td>List all plans</td></tr>
-        <tr><td><code>POST</code></td><td><code>/api/v1/plans</code></td><td>Create a new plan</td></tr>
+        <tr><td><code>POST</code></td><td><code>/api/v1/plans</code></td><td>Create a new plan (read and write key)</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/plans/:id</code></td><td>One plan</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/v1/plans/:id</code></td><td>Change a plan's levels (read and write key)</td></tr>
+        <tr><td><code>DELETE</code></td><td><code>/api/v1/plans/:id</code></td><td>Delete a plan (read and write key)</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/plans/:id/reconciliation</code></td><td>Reconciliation for a plan</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/plans/:id/waveplate-summary</code></td><td>Waveplate optimizer data</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/optimizer</code></td><td>Runs, Waveplates and time for all plans or chosen ones</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/inventory</code></td><td>Full inventory</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/v1/inventory</code></td><td>Set quantities (read and write key)</td></tr>
         <tr><td><code>GET</code></td><td><code>/api/v1/materials</code></td><td>All materials with sources</td></tr>
-        <tr><td><code>PATCH</code></td><td><code>/api/v1/profile</code></td><td>Set SOL3 phase</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/subjects</code></td><td>Names you can make plans for</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/v1/profile</code></td><td>Your SOL3 phase</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/v1/profile</code></td><td>Set SOL3 phase (read and write key)</td></tr>
       </tbody>
     </table>
 
@@ -338,6 +349,12 @@
       <button class="faq-q"
               data-action="click->user-manual#toggleFaq">My API request returns 401 Unauthorized.</button>
       <div class="faq-a">Check that your token is included in the Authorization header as <code>Bearer &lt;token&gt;</code>. If the token was recently revoked, generate a new one under Settings &gt; API Keys.</div>
+    </div>
+
+    <div class="faq-item">
+      <button class="faq-q"
+              data-action="click->user-manual#toggleFaq">My API request returns 403 "This API key is read only".</button>
+      <div class="faq-a">Changing anything needs a read and write key. Keys cannot be changed, so create a new one under Settings &gt; API Keys and choose <strong>Read and write</strong>.</div>
     </div>
 
     <div class="faq-item">

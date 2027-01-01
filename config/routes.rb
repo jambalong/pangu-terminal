@@ -5,10 +5,6 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
   devise_for :users, skip: [ :sessions, :registrations ],
     controllers: { omniauth_callbacks: "users/omniauth_callbacks" }
   devise_scope :user do
@@ -20,13 +16,13 @@ Rails.application.routes.draw do
     delete "settings", to: "users/registrations#destroy", as: :user_registration
     get "settings", to: "users/registrations#edit", as: :edit_user_registration
     patch "settings", to: "users/registrations#update", as: :update_user_registration
-    put "settings", to: "users/registrations#update"
   end
+  delete "settings/sessions", to: "user_sessions#destroy", as: :user_sessions
 
   scope "/app" do
     root to: "dashboards#show", as: :authenticated_root
 
-    resources :plans, path: "planner" do
+    resources :plans, path: "planner", except: :show do
       resource :share, only: [ :show, :create, :destroy ], controller: "plan_shares"
       resource :level_up, only: [ :show, :create ], path: "level-up", controller: "plan_level_ups"
       member do
@@ -50,23 +46,31 @@ Rails.application.routes.draw do
     get "optimizer", to: "optimizers#index"
     get "optimizer/plans_modal", to: "optimizers#plans_modal"
     post "optimizer/select_plan", to: "optimizers#select_plan"
+    get "optimizer/finish-sooner", to: "optimizers#finish_sooner"
     get "optimizer/advise", to: "optimizers#advise"
   end
 
   # API routes
   namespace :api do
     namespace :v1 do
-      resources :plans, only: [ :index, :create ] do
+      resources :plans, only: [ :index, :show, :create ] do
         member do
           get :reconciliation
           get :waveplate_summary, path: "waveplate-summary"
         end
       end
 
-      resources :inventory, only: [ :index ]
-      resources :materials, only: [ :index ]
+      patch "plans/:id", to: "plans#update"
+      delete "plans/:id", to: "plans#destroy"
 
+      resources :inventory, only: [ :index ]
+      patch "inventory", to: "inventory#update"
+      resources :materials, only: [ :index ]
+      resources :subjects, only: [ :index ]
+
+      get "profile", to: "profile#show"
       patch "profile", to: "profile#update"
+      get "optimizer", to: "optimizer#show"
 
       match "*path", to: "base#handle_not_found", via: :all
     end

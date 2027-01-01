@@ -14,6 +14,10 @@ class Users::RegistrationsController < Devise::RegistrationsController
   end
 
   def update_resource(resource, params)
-    resource.update_without_password(params)
+    resource.update(params)
   end
+
+  # Devise signs the person in again after an update, for a changed password. There is
+  # none here, and a new session value could outlive "Sign out everywhere".
+  def bypass_sign_in(*) = nil
 end

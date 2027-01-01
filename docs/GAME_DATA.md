@@ -8,12 +8,12 @@ How *Wuthering Waves* concepts map onto this codebase, and how to update game da
 | --- | --- |
 | **Resonator** | Playable character (`resonators`): `element`, `weapon_type`, `rarity` (4 or 5). Rover variants are named `Rover-<Element>` and use `RoverAscensionCost` instead of `ResonatorAscensionCost`. |
 | **Weapon** | `weapons`: `weapon_type` (Sword, Broadblade, Pistols, Gauntlets, Rectifier), `rarity`. |
-| **Ascension rank** | 0..6. Caps level: rank 0 -> 20, 1 -> 40, 2 -> 50, 3 -> 60, 4 -> 70, 5 -> 80, 6 -> 90 (`ASCENSION_LEVEL_CAPS` in `ResonatorAscensionPlanner`). |
+| **Ascension rank** | 0..6. Caps level: rank 0 -> 20, 1 -> 40, 2 -> 50, 3 -> 60, 4 -> 70, 5 -> 80, 6 -> 90 (`ASCENSION_LEVEL_CAPS` in `AscensionPlanner`). |
 | **Skills** | basic_attack, resonance_skill, forte_circuit, resonance_liberation, intro_skill (levels 1..10). |
 | **Forte nodes** | Two stat-bonus / inherent-skill nodes per skill (`<skill>_node_1/2`), costs in `forte_node_costs` keyed by `node_identifier`. |
 | **Material type** | Abstract kind (`credit`, `resonator_exp`, `weapon_exp`, `boss_drop`, `flower`, `enemy_drop`, `forgery_drop`, `weekly_boss_drop`). Cost tables speak in `(material_type, rarity)`; map tables resolve to a concrete material per Resonator/weapon. |
 | **Rarity tier** | Materials rarity 1..5. Lower tiers synthesize 3:1 into the next tier within the same `item_group_id` (not for EXP potions or credits). |
-| **EXP potions/cores** | Plans express EXP needs in rarity-2 terms; higher-rarity EXP items count via `exp_value` (`SynthesisService#calculate_exp_satisfaction`). |
+| **EXP potions/cores** | Plans express EXP needs in rarity-2 terms, rounded up to whole items (33,300 EXP is 34), so a plan never comes up short; each part of levelling in parts rounds up, so each can need one item more than doing it in one go. Higher-rarity EXP items count via `exp_value` (`SynthesisService#owned_exp_in_units_of`). |
 | **Waveplate** | Stamina resource. `sources.waveplate_cost` is per run. It regenerates 1 per 6 minutes and the bar caps at 240 (`WaveplateTimeline`, confirmed by the owner 2026-10-24). |
 | **Synthesis** | 3 of one rarity craft into 1 of the next in the same set (enemy drops and forgery materials). It costs no Shell Credit (owner checked in game up to a 5-star forgery material, 2026-12-29). |
 | **Weekly claims** | Weekly boss rewards can be claimed 3 times a week in total, not per boss, 60 Waveplates each; resets Monday 4 AM server time (player guides, 2026-12-29). Bosses in the overworld have no such limit. |
@@ -84,7 +84,7 @@ Seeded records point at files under `public/images/` (`resonators/`, `weapons/`,
 
 ## Adding a new SOL3 phase or updating drop rates
 
-The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. Boss, weekly and forgery sources also need their side drops (Shell Credit for all three, Resonator EXP for bosses, Weapon EXP for bosses and weekly challenges) in the same file. `DropRateService` and `FarmingRoute` fall back to the highest available phase when the user's phase has no row.
+The phase range is one constant, `DropRate::SOL3_PHASES` (`app/models/drop_rate.rb`), used by the `DropRate` and `User` validations, the dashboard dropdown and `Api::V1::ProfileController`. To add phase 9+, change that constant and add seed rows in `08_drop_rates.rb`. Boss, weekly and forgery sources also need their side drops (Shell Credit for all three, Resonator EXP for bosses, Weapon EXP for bosses and weekly challenges) in the same file. All run estimates read rates through `DropRate.averages`, which falls back to the newest phase with data up to the user's phase.
 
 ## New or changed sources
 

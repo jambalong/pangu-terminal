@@ -7,6 +7,10 @@ body {
   color: var(--ctp-text);
 }
 
+html {
+  scrollbar-gutter: stable; /* no sideways jump when a dialog hides the scrollbar */
+}
+
 html, body {
   min-height: -webkit-fill-available;
   overflow-x: hidden;
@@ -23,12 +27,6 @@ code {
 
 .hidden {
   display: none !important;
-}
-
-main.no-scroll {
-  overflow: hidden !important;
-  position: fixed;
-  width: 100%;
 }
 
 .container {

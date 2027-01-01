@@ -103,41 +103,27 @@ class PlanFormSkillMappingTest < ActiveSupport::TestCase
     @form = PlanForm.new(attrs)
   end
 
-  test "current and target skill level hashes are keyed by skill symbol in a fixed order" do
-    current = @form.send(:map_current_skill_levels)
-    target = @form.send(:map_target_skill_levels)
+  test "plan_data stores the levels, skills and nodes in a fixed order" do
+    input = @form.plan_data[:input]
 
-    assert_equal SKILLS, current.keys
-    assert_equal SKILLS, target.keys
-    assert_equal [ 1, 2, 3, 4, 5 ], current.values
-    assert_equal [ 6, 7, 8, 9, 10 ], target.values
+    assert_equal %i[subject_name current_level target_level current_ascension_rank target_ascension_rank
+                    current_skill_levels target_skill_levels forte_node_upgrades], input.keys
+    assert_equal SKILLS.zip([ 1, 2, 3, 4, 5 ]), input[:current_skill_levels].to_a
+    assert_equal SKILLS.zip([ 6, 7, 8, 9, 10 ]), input[:target_skill_levels].to_a
+    assert_equal SKILLS.flat_map { |s| [ :"#{s}_node_1", :"#{s}_node_2" ] }.zip([ 1, 1, 1, 0, 1, 1, 1, 0, 1, 1 ]),
+      input[:forte_node_upgrades].to_a
   end
 
-  test "forte node hash has both nodes per skill as integers in a fixed order" do
-    nodes = @form.send(:map_forte_nodes_upgrades)
-
-    expected_keys = SKILLS.flat_map { |s| [ :"#{s}_node_1", :"#{s}_node_2" ] }
-    assert_equal expected_keys, nodes.keys
-    assert_equal [ 1, 1, 1, 0, 1, 1, 1, 0, 1, 1 ], nodes.values
-  end
-
-  test "resonator input data combines the three hashes" do
-    data = @form.send(:resonator_input_data)
-
-    assert_equal %i[current_skill_levels target_skill_levels forte_node_upgrades], data.keys
-  end
-
-  test "permitted_params is exactly the core fields plus four fields per skill" do
+  test "permitted_params is exactly the core fields, then four fields per skill, in order" do
     expected = %i[
       id subject_type subject_id current_level target_level current_ascension_rank target_ascension_rank
-      basic_attack_current basic_attack_target resonance_skill_current resonance_skill_target
-      forte_circuit_current forte_circuit_target resonance_liberation_current resonance_liberation_target
-      intro_skill_current intro_skill_target
-      basic_attack_node_1 basic_attack_node_2 resonance_skill_node_1 resonance_skill_node_2
-      forte_circuit_node_1 forte_circuit_node_2 resonance_liberation_node_1 resonance_liberation_node_2
-      intro_skill_node_1 intro_skill_node_2
+      basic_attack_current basic_attack_target basic_attack_node_1 basic_attack_node_2
+      resonance_skill_current resonance_skill_target resonance_skill_node_1 resonance_skill_node_2
+      forte_circuit_current forte_circuit_target forte_circuit_node_1 forte_circuit_node_2
+      resonance_liberation_current resonance_liberation_target resonance_liberation_node_1 resonance_liberation_node_2
+      intro_skill_current intro_skill_target intro_skill_node_1 intro_skill_node_2
     ]
 
-    assert_equal expected.sort, PlanForm.permitted_params.sort
+    assert_equal expected, PlanForm.permitted_params
   end
 end

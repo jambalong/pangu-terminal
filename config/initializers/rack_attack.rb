@@ -85,13 +85,24 @@ class Rack::Attack
   ### API Token Throttle ###
   # Scoped to /api/ routes only. Keyed by token so each API consumer
   # gets their own bucket, so one abusive client can't affect others.
+  # The token is read with the parser the API controller uses, so every way of
+  # writing one key shares one bucket. A header that parser cannot read as a
+  # token is keyed as it was sent.
   # The discriminator becomes part of the cache key, and Solid Cache stores keys
   # readably in the database, so key the bucket by the SHA-256 digest (the same
   # form ApiKey stores) and never by the raw token.
   throttle("api/token", limit: 60, period: 1.minute) do |req|
     if req.path.start_with?("/api")
-      token = req.get_header("HTTP_AUTHORIZATION")&.delete_prefix("Bearer ")
-      Digest::SHA256.hexdigest(token) if token
+      request = ActionDispatch::Request.new(req.env)
+      header = request.authorization
+      if header
+        token = begin
+          ActionController::HttpAuthentication::Token.token_and_options(request)&.first
+        rescue ArgumentError # bad bytes, or pairs Rails cannot split
+          nil
+        end
+        Digest::SHA256.hexdigest(token.presence || header)
+      end
     end
   end
 

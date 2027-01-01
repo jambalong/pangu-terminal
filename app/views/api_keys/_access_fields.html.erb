@@ -1,0 +1,7 @@
+<%# locals: (f:) %>
+<fieldset class="api-key-access-choice">
+  <legend>What this key can do</legend>
+  <label><%= f.radio_button :access, "read", checked: true %> Read only</label>
+  <label><%= f.radio_button :access, "write" %> Read and write</label>
+  <p>Read and write can change your inventory and plans. This cannot be changed later.</p>
+</fieldset>

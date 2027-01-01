@@ -20,7 +20,10 @@ class PlanRecomputer < ApplicationService
     result = { changed: [], unchanged: 0, failed: [] }
 
     @scope.includes(:subject).find_each do |plan|
-      recompute(plan, result)
+      # The lock reloads the plan, so an edit saved meanwhile is not overwritten.
+      plan.with_lock { recompute(plan, result) }
+    rescue ActiveRecord::RecordNotFound
+      next # deleted meanwhile
     end
 
     result
@@ -45,7 +48,7 @@ class PlanRecomputer < ApplicationService
 
     plan.update!(plan_data: fresh) if @apply
     result[:changed] << { plan_id: plan.id, subject: plan.subject&.name, diff: diff }
-  rescue ResonatorAscensionPlanner::ValidationError, WeaponAscensionPlanner::ValidationError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
+  rescue AscensionPlanner::ValidationError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
     result[:failed] << { plan_id: plan.id, error: e.message }
   end
 

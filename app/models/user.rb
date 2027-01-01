@@ -1,17 +1,14 @@
 class User < ApplicationRecord
   include InventoryOwner
 
-  # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
-  devise :database_authenticatable, :registerable,
-         :rememberable, :validatable,
-         :omniauthable, omniauth_providers: OauthProviders.names
+  # Sign-in is OAuth only. database_authenticatable is here for the session, which holds a
+  # part of encrypted_password (empty): without it everyone would be signed out once.
+  devise :database_authenticatable, :omniauthable, omniauth_providers: OauthProviders.names
 
   has_many :identities, dependent: :destroy
   has_many :api_keys, dependent: :destroy
   has_many :plans, dependent: :destroy
   has_many :inventory_items, dependent: :destroy
-  has_many :materials, through: :inventory_items
 
   # The username shown in the navbar: lowercase, short enough to never need an
   # ellipsis. Only checked when it changes so older, longer names stay valid.
@@ -25,7 +22,6 @@ class User < ApplicationRecord
             if: :will_save_change_to_display_name?
   validates :sol3_phase, inclusion: { in: DropRate::SOL3_PHASES }, allow_nil: true
 
-  before_validation :normalize_blank_email
   before_validation :normalize_display_name
   after_create :initialize_inventory
 
@@ -37,15 +33,6 @@ class User < ApplicationRecord
   # Name shown in the navbar. Never exposes an email beyond its local part.
   def shown_name
     display_name.presence || email.to_s.split("@").first.presence || "Account"
-  end
-
-  def password?
-    encrypted_password.present?
-  end
-
-  # Accounts created through OAuth have no password and may have no email.
-  def oauth_only?
-    !password? && identities.any?
   end
 
   # A way to sign in that does not depend on the identity being removed. There is
@@ -68,6 +55,14 @@ class User < ApplicationRecord
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "advisor_budget:#{first.provider}:#{first.uid}")
   end
 
+  # The session holds this value and every request compares it, so changing it ends
+  # every session. Version 0 keeps Devise's own value, which older sessions hold.
+  def authenticatable_salt
+    session_version.zero? ? super : "#{super}:#{session_version}"
+  end
+
+  def end_all_sessions = increment!(:session_version)
+
   def inventory_key = { user_id: id }
 
   def inventory_item_for(material)
@@ -87,28 +82,12 @@ class User < ApplicationRecord
     InventoryItem.insert_all(rows, unique_by: [ :user_id, :material_id ]) if rows.any?
   end
 
-  protected
-
-  # Password users still need an email to sign in; OAuth-only users do not.
-  def email_required?
-    !oauth_only?
-  end
-
-  def password_required?
-    return false if oauth_only? && password.blank? && password_confirmation.blank?
-    super
-  end
-
   private
 
   def normalize_display_name
     return unless will_save_change_to_display_name?
 
     self.display_name = display_name.to_s.strip.downcase.presence
-  end
-
-  def normalize_blank_email
-    self.email = nil if email.blank?
   end
 
   def initialize_inventory

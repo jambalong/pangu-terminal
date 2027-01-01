@@ -34,6 +34,11 @@ class Material < ApplicationRecord
     distinct.pluck(:category).sort_by { |category| CATEGORY_ORDER.index(category) || CATEGORY_ORDER.length }
   }
 
+  # The order players know from the game: by type, then as seeded.
+  def sort_key
+    [ MATERIAL_TYPE_ORDER.index(material_type) || MATERIAL_TYPE_ORDER.size, id ]
+  end
+
   def snake_case_name
     name.downcase.gsub(/['"#&]/, "").strip.gsub(/[-\s]+/, "_")
   end

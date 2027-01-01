@@ -31,7 +31,7 @@ class Plan < ApplicationRecord
 
   def self.fetch_materials_summary(plans)
     plans.each_with_object({}) do |plan, totals|
-      plan.plan_data.dig("output").each do |material_id, qty|
+      (plan.plan_data["output"] || {}).each do |material_id, qty|
         totals[material_id.to_i] = (totals[material_id.to_i] || 0) + qty
       end
     end

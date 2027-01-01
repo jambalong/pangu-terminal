@@ -5,7 +5,7 @@
 [![CI](https://github.com/jambalong/pangu-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/jambalong/pangu-terminal/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/github/jambalong/pangu-terminal/graph/badge.svg?token=TJPEEN49A6)](https://codecov.io/github/jambalong/pangu-terminal)
 
-**Status:** planning, inventory tracking, logging runs, leveling up, synthesis detection, Waveplate optimizer, LLM farming advisor, and a REST API. Everything except the advisor and the API works without an account.
+**Status:** planning, inventory tracking, logging runs, leveling up, synthesis detection, Waveplate optimizer, ways to finish sooner, LLM farming advisor, and a REST API. Everything except the advisor and the API works without an account.
 
 Live at [panguterminal.ambalong.dev](https://panguterminal.ambalong.dev)
 
@@ -256,13 +256,13 @@ FarmingAdvisorService.call(
 
 ## API
 
-Pangu Terminal exposes a versioned, token-authenticated REST API (`/api/v1`) for plans, inventory, reconciliation, materials and Waveplate summaries. Bearer tokens are created per user (up to 3 keys) and rate limited to 60 requests/minute per key.
+Pangu Terminal exposes a versioned, token-authenticated REST API (`/api/v1`) to read and change plans and inventory, and to get the optimizer's result. Each key is read only, or read and write. Bearer tokens are created per user (up to 3 keys) and rate limited to 60 requests/minute per key.
 
 ```bash
 curl https://panguterminal.ambalong.dev/api/v1/plans -H "Authorization: Bearer <your_api_token>"
 ```
 
-Endpoints: `GET/POST /plans`, `GET /plans/:id/reconciliation`, `GET /plans/:id/waveplate-summary`, `GET /inventory`, `GET /materials`, `PATCH /profile`. Full reference with request/response examples: **[docs/API.md](docs/API.md)**.
+Endpoints: `GET/POST /plans`, `GET/PATCH/DELETE /plans/:id`, `GET /plans/:id/reconciliation`, `GET /plans/:id/waveplate-summary`, `GET /optimizer`, `GET/PATCH /inventory`, `GET /materials`, `GET /subjects`, `GET/PATCH /profile`. Full reference with request/response examples: **[docs/API.md](docs/API.md)**.
 
 ## Architecture & Design Decisions
 
@@ -323,7 +323,7 @@ app/
 │   ├── resonator_ascension_planner.rb   # Resonator cost calculation
 │   ├── weapon_ascension_planner.rb      # Weapon cost calculation
 │   ├── synthesis_service.rb             # Inventory reconciliation
-│   ├── drop_rate_service.rb             # Waveplate run estimation
+│   ├── waveplate_summary_service.rb     # Per-material Waveplate estimate for the API
 │   ├── optimizer_service.rb             # Plan vs inventory deficits and farming runs
 │   ├── plan_recomputer.rb               # Rebuilds stored plan totals after a bug fix
 │   ├── guest_data_pruner.rb             # Cleans up abandoned guest data
@@ -377,4 +377,4 @@ The production version of this application is deployed via **Docker** to **Rende
 ---
 
 **Last Updated:** December 2026
-**Version:** 2.5.1
+**Version:** 2.6.0

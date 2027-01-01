@@ -10,12 +10,15 @@ Pangu Terminal is a conventional Rails 8.1 monolith (Hotwire front end, PostgreS
 
 **Optimizer.** `OptimizerService` (called from `OptimizersController#index` and `#advise`; takes `plans:`, one or several, summing their `plan_data` outputs before reconciling, so the whole account or a chosen set is optimized together). `WaveplateTimeline` turns the total Waveplate cost into regeneration time (game values `REGEN_MINUTES = 6`, `CAP = 240`, confirmed by the owner on 2026-10-24); weekly boss runs beyond 3 a week (one pool, `WEEKLY_CLAIMS`) set the time instead when that is slower; the optional `waveplate_bank` param (clamped to 0..240, remembered in the session) is subtracted first. The selection lives in the session: `optimizer_all` (every plan, dynamic) or `optimizer_plan_ids`; a single `plan_id` param is still accepted, and ids that are not the user's are ignored. Reconcile -> keep materials with a deficit -> `FarmingRoute` for the user's `sol3_phase` (boss, weekly and forgery runs first, a forgery set as the fewest runs that cover it with 3:1 crafting and spares; then the Shell Credit and EXP those runs give is subtracted; then simulation runs for the rest) -> run totals, per-material runs and `locked_count` (materials that do not drop at this phase yet); `FarmingPriorityService` then ranks source types. The advisor panel is a separate Turbo Frame request (`/app/optimizer/advise`) handled by `FarmingAdviceRequest`, which never waits on the model: advice is cached in `Rails.cache` for one day keyed by a SHA-256 digest of the prompt (`FarmingAdvisorService#cache_key`), so identical optimizer state is served instantly. On a miss it marks the key pending, enqueues `FarmingAdviceJob` (arguments `[user_id, plan_ids]`) once (counted against a daily per-user and overall budget, `ADVISOR_DAILY_LIMIT_PER_USER` / `ADVISOR_DAILY_LIMIT_GLOBAL`; when spent it answers `:limited` with a notice and enqueues nothing) and answers with a loading card; the `advisor-poll` Stimulus controller re-fetches the frame every 2s (at most 30 times). The job calls `FarmingAdvisorService#generate` -> `LlmClient` -> RubyLLM (Gemini), caches a real answer, and on `LlmClient::FALLBACK_MESSAGE` leaves a 30s failed marker so the next poll shows the fallback instead of looping (the fallback itself is never cached).
 
-**API.** `/api/v1/*` inherits `Api::V1::BaseController` (`ActionController::API`), authenticates via bearer token, and reuses the same services. See [API.md](API.md).
+**Ways to finish sooner.** `/app/optimizer/finish-sooner` -> `FinishSooner` -> `PlanWhatIf`. It tries small target changes to the selected plans (a skill stopping at 8 or 6, the lowest level of the same rank, the last ascension rank left out, another plan moved to the top; for a Resonator the rank is offered only once no skill level or Forte node is left, because in the game the rank limits how far those can be raised and our data does not hold the limits) on unsaved copies, through the same `PlanForm`, planners, `OptimizerService` and `WaveplateTimeline` as the page, so each number equals what the page would show after the real change. No AI, and guests get it too. Only changes that save time are listed (at most 4). Only the first 12 plans are changed, totals cover every selected plan, and above 12 no plan is moved. It is its own Turbo Frame because it runs the optimizer many times (up to 120 for 12 plans, sharing one `FarmingData`); the results do not wait for it. Its HTML, which holds nothing personal, is cached for 10 minutes under a digest of the selected plans, the owned quantities, SOL3 phase, banked Waveplates and `FinishSooner::CACHE_VERSION`. The response sends no session cookie, so a slow one cannot undo a newer selection or a sign-out.
+
+**API.** `/api/v1/*` inherits `Api::V1::BaseController` (`ActionController::API`), authenticates via bearer token, and reuses the same services. A key is read only unless `can_write` is set; `BaseController` answers 403 to its non-GET/HEAD requests, right after the 401 check, so new endpoints are protected without extra code. See [API.md](API.md).
 
 ## Authentication and ownership
 
-- Web users: Devise (`database_authenticatable, registerable, rememberable, validatable, omniauthable`). Accounts exist only through OAuth (Google, Discord, GitHub): `Users::OmniauthCallbacksController` finds an `Identity` by `(provider, uid)` or creates a `User` plus `Identity`, then signs in (the callback controller claims guest data just before it signs the person in). Providers are read from ENV by `OauthProviders` (`config/initializers/00_oauth_providers.rb`); a provider with unset variables registers no strategy and shows no button, and with none set `/sign-in` says sign-in is unavailable. Scopes request no email (GitHub requests no scope at all), so OAuth users have `email = NULL`. Provider names are never stored: a new account gets a neutral lowercase username (`User.generate_display_name`, `rover-1234`) that the user can edit in Settings (3 to 16 characters so the navbar never needs an ellipsis; CSS still caps `.user-badge` for older long names). Linking happens only while signed in (never by matching email, which would allow account takeover via an unverified provider email); `IdentitiesController#destroy` unlinks only while another provider stays linked. The request phase is POST-only (`omniauth-rails_csrf_protection`). Reasons for OAuth-only: a tester would not give an email, and a password scheme needs reset email, recovery and its own abuse handling, while the providers already handle all of that.
-- There is no password sign-in, sign-up or reset: `config/routes.rb` routes only `GET /sign-in` (the provider buttons), `DELETE /logout` and `/settings` (edit, update, and `DELETE` to delete the account). `Users::RegistrationsController` updates with `update_without_password`, and `ApplicationController#configure_permitted_parameters` permits only `display_name` and `sol3_phase`, so email and password params are ignored. The `email` and `encrypted_password` columns stay for a few older accounts and are unused.
+- Web users: Devise (`database_authenticatable, omniauthable`; the first stays because the session stores a part of `encrypted_password`, which is empty, and without the module everyone would be signed out once). Accounts exist only through OAuth (Google, Discord, GitHub): `Users::OmniauthCallbacksController` finds an `Identity` by `(provider, uid)` or creates a `User` plus `Identity`, then signs in (the callback controller claims guest data just before it signs the person in). Providers are read from ENV by `OauthProviders` (`config/initializers/00_oauth_providers.rb`); a provider with unset variables registers no strategy and shows no button, and with none set `/sign-in` says sign-in is unavailable. Scopes request no email (GitHub requests no scope at all), so OAuth users have `email = NULL`. Provider names are never stored: a new account gets a neutral lowercase username (`User.generate_display_name`, `rover-1234`) that the user can edit in Settings (3 to 16 characters so the navbar never needs an ellipsis; CSS still caps `.user-badge` for older long names). Linking happens only while signed in (never by matching email, which would allow account takeover via an unverified provider email); `IdentitiesController#destroy` unlinks only while another provider stays linked. The request phase is POST-only (`omniauth-rails_csrf_protection`). Reasons for OAuth-only: a tester would not give an email, and a password scheme needs reset email, recovery and its own abuse handling, while the providers already handle all of that.
+- **Sign out everywhere** (Settings) raises `users.session_version`. It is part of `User#authenticatable_salt`, which every session holds and every request compares, so all sessions of the account end at once, copied cookies included, without a session table. The normal sign-out only clears the cookie in that browser. API keys are not affected.
+- There is no password sign-in, sign-up or reset: `config/routes.rb` routes only `GET /sign-in` (the provider buttons), `DELETE /logout` and `/settings` (edit, update, and `DELETE` to delete the account). `ApplicationController#configure_permitted_parameters` permits only `display_name` and `sol3_phase`, so email and password params are ignored. The `email` and `encrypted_password` columns stay for a few older accounts and are unused.
 - Guests: `CurrentPlayer#current_guest` stores a UUID in `cookies.permanent[:guest_token]`. `current_player` is the signed-in `User` or a `Guest` (`app/models/guest.rb`, not a table); both include `InventoryOwner`, so services take either. A guest's SOL3 phase is a cookie. On a provider sign-in (and only then), `Users::OmniauthCallbacksController#claim_guest_data` runs `GuestDataClaim` (see [Guest User System](#guest-user-system)) and clears both cookies.
 - `PlanLoading#load_current_plans` is the single place that scopes plans to the current user or guest; always go through it (or `current_player.plans`) instead of `Plan.find`.
 - Only settings, API keys, linked providers and the Farming Advisor (`OptimizersController#advise`, a paid model call) require `authenticate_user!`; everything else works for guests.
@@ -23,6 +26,24 @@ Pangu Terminal is a conventional Rails 8.1 monolith (Hotwire front end, PostgreS
 ## Background infrastructure
 
 Solid Cache, Solid Queue and Solid Cable are installed (`config/cache.yml`, `queue.yml`, `cable.yml`, `recurring.yml`). In production all four databases (`primary`, `cache`, `queue`, `cable`) point at the same `DATABASE_URL`. The one application job is `FarmingAdviceJob`. Production uses the in-process `:async` ActiveJob adapter unless `SOLID_QUEUE_IN_PUMA` is set (then `:solid_queue`), because Solid Queue only processes jobs when a worker runs; this keeps the advisor working with no extra Render configuration. Solid Cable is installed (Rails 8 default, and the transport Turbo Stream broadcasts would use) but nothing uses it yet. Rack::Attack uses `Rails.cache`.
+
+## How this scales
+
+The live site is one small server, which is enough today. Nothing a visitor needs is kept on that server, so a second one could run beside it:
+
+- **Sessions** are encrypted cookies, and plans and inventories are in PostgreSQL. Any server can answer any request.
+- **Cache, rate limits and the daily advisor count** are in Solid Cache, which is in the same database, so all servers share them.
+- **Jobs** run in the server's memory today, which is fine for one server and short jobs. With `SOLID_QUEUE_IN_PUMA` set they wait in the same database instead, and one worker claims each job, whichever server it runs on.
+- **No uploads are stored**, and images ship with the app.
+
+Before adding a second server:
+
+- Give every server the same `RAILS_MASTER_KEY`, or sessions from one fail on the other.
+- Migrations and seeds run when a server starts. Move them to one step before the servers start.
+- Count the database connections: each server opens its own pools. Neon's pooled address helps, but migrations need the direct one.
+- Set `SOLID_QUEUE_IN_PUMA`. Without it, a job waiting in a server's memory is lost when that server restarts.
+
+The database is the part that would fill up first, because the cache, jobs and data share it. Moving the cache to its own database is the first step then.
 
 ## Frontend
 
@@ -54,12 +75,16 @@ The sections below were originally in the README.
 
 ## Service Objects for Business Logic
 Complex calculations live in services, not controllers or models:
+- **AscensionPlanner:** The steps both planners share: validation, EXP, ascension costs and material lookup
 - **ResonatorAscensionPlanner:** Character upgrade cost calculation
 - **WeaponAscensionPlanner:** Weapon upgrade cost calculation
 - **SynthesisService:** Inventory reconciliation, synthesis detection, and full chain coverage calculation
+- **FarmingData:** Materials, drop rates and inventory for one player, read once and shared by repeated optimizer runs
+- **PlanWhatIf:** What the optimizer would show if one selected plan changed, run on a copy that is never saved
+- **FinishSooner:** Lists the small target changes that save the most time
 - **FarmingRoute:** The optimizer's run counts: crafting within a forgery set, side drops of boss, weekly and forgery runs, then simulations for the rest
-- **DropRateService:** Waveplate cost and run estimation for one material on its own (the API's waveplate summary)
-- **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material
+- **WaveplateSummaryService:** The API's waveplate summary: what one plan still needs, estimated one material at a time, without crafting or side drops
+- **OptimizerService:** Reconciles a plan against inventory and estimates farming runs and Waveplates per deficit material (the site's optimizer and `GET /api/v1/optimizer`)
 - **RunLog:** The average drops of a number of runs, and adding the corrected numbers to the inventory
 - **FarmingPriorityService:** Ranks farming source types by material breadth and waveplate efficiency
 - **FarmingAdvisorService:** Injects optimizer context into a structured prompt and returns a plain-English farming recommendation
@@ -119,29 +144,7 @@ Cleanup: `GuestDataPruner` deletes a guest's plans and inventory together once n
 One plan per subject is enforced by a validation scoped to `user_id` for signed-in users and to `guest_token` for guests. Scoping guests by `user_id` alone would not work: every guest has a nil `user_id`, so one guest's plan would block all other guests from planning the same subject. The unique database index only covers `user_id` rows (Postgres treats NULLs as distinct), so guest uniqueness relies on the validation.
 
 ## Turbo Streams for Real-Time Updates
-Inventory edits trigger Turbo Stream responses that update the edited item plus all related items in the synthesis family, reflecting the recalculated craftable counts instantly:
-
-**Controller:**
-```ruby
-# Fetch entire synthesis family for re-render
-@related_items = current_user.inventory_items.joins(:material)
-  .where(materials: { item_group_id: @inventory_item.material.item_group_id })
-```
-
-**View (update.turbo_stream.erb):**
-```erb
-<%= turbo_stream.replace dom_id(@inventory_item) do %>
-  <%= render partial: "inventory_items/inventory_item", locals: { inventory_item: @inventory_item } %>
-<% end %>
-
-<% @related_items.each do |item| %>
-  <%= turbo_stream.replace dom_id(item) do %>
-    <%= render item %>
-  <% end %>
-<% end %>
-```
-
-This updates the edited item immediately, then recomputes synthesis for the entire family (e.g., all Cadence materials) so craftable counts reflect the new inventory state, all without a page reload.
+Saving one quantity answers with a Turbo Stream that replaces only the cards it can change, without a page reload: the whole set when the material belongs to one (3:1 crafting links its tiers), every EXP item of the same type, or else just its own card. `InventoryItemsController#counted_together?` decides which, and the needs and crafting results on the cards are worked out again first.
 
 ## SHA-256 API Token Hashing
 API tokens are hashed with SHA-256 before storage. The plaintext token is generated once, shown to the user, and never stored:
@@ -196,7 +199,7 @@ If a plan exists but belongs to another user, the scoped query raises `RecordNot
 
 ## Logging a run
 
-"Log a run" (`InventoryRunsController`, `RunLog`) is under the optimizer results. A place is a source id, or `<id>-credit`, `<id>-resonator_exp` or `<id>-weapon_exp` for a simulation, because a run there gives only the reward chosen. The preview shows `DropRate.averages` at the player's SOL3 phase times the runs (1 to 50), rounded once per material, half up; every number can be corrected. An EXP simulation also lists Shell Credit at 0, since no rate for it is known. Confirming locks the listed rows and adds to what they hold then. The preview's token covers the place and the owned quantities shown, so a repeat, or a confirm after those changed, adds nothing. A bad entry sends the same token back, so correcting a typo on an old form cannot add the runs twice. Runs themselves are not stored, and the Waveplate bank is not changed.
+"Log a run" (`InventoryRunsController`, `RunLog`) is under the optimizer results. A place is a source id, or `<id>-credit`, `<id>-resonator_exp` or `<id>-weapon_exp` for a simulation, because a run there gives only the reward chosen. The preview shows the place's averages (`DropRate.averages`) at the player's SOL3 phase times the runs (1 to 50), rounded once per material, half up; every number can be corrected. An EXP simulation also lists Shell Credit at 0, since no rate for it is known. Confirming locks the listed rows and adds to what they hold then. The preview's token covers the place and the owned quantities shown, so a repeat, or a confirm after those changed, adds nothing. A bad entry sends the same token back, so correcting a typo on an old form cannot add the runs twice. Runs themselves are not stored, and the Waveplate bank is not changed.
 
 **Inventory row order.** Every writer locks and writes inventory rows in ascending `material_id` (`InventoryOwner`), so two saves at the same moment wait for each other instead of deadlocking. `lock_inventory` creates a missing row at 0, because a row that does not exist cannot be locked; a refused run or level-up rolls those rows back. `GuestDataClaim` (guest, then account) and `PlanLevelUp` lock every material before deciding anything. `Guest#touch` updates the existing rows under an ordered lock, and `GuestDataPruner` locks by guest and material before deleting.
 
@@ -244,13 +247,21 @@ end
 # API: keyed by the SHA-256 digest of the token, not IP and never the raw token
 throttle("api/token", limit: 60, period: 1.minute) do |req|
   if req.path.start_with?("/api")
-    token = req.get_header("HTTP_AUTHORIZATION")&.delete_prefix("Bearer ")
-    Digest::SHA256.hexdigest(token) if token
+    request = ActionDispatch::Request.new(req.env)
+    header = request.authorization
+    if header
+      token = begin
+        ActionController::HttpAuthentication::Token.token_and_options(request)&.first
+      rescue ArgumentError # bad bytes, or pairs Rails cannot split
+        nil
+      end
+      Digest::SHA256.hexdigest(token.presence || header)
+    end
   end
 end
 ```
 
-The API throttle keys on the SHA-256 digest of the bearer token so each consumer gets an independent bucket. One abusive client cannot affect others on the same network. The discriminator becomes part of the cache key, and Solid Cache stores keys readably (`solid_cache_entries.key` is a `bytea` column), so never use a secret, a raw token or other personal data as a discriminator. (The IP throttles still put an IP address in their keys.) The throttled responder returns JSON for `/api/` routes and plain text elsewhere.
+The API throttle keys on the SHA-256 digest of the bearer token so each consumer gets an independent bucket. The token is read with the Rails parser the API controller uses, so writing one key another way (`Token token="..."`, extra parameters or spaces) does not start a new bucket; a header the parser cannot read is keyed as it was sent. One abusive client cannot affect others on the same network. The discriminator becomes part of the cache key, and Solid Cache stores keys readably (`solid_cache_entries.key` is a `bytea` column), so never use a secret, a raw token or other personal data as a discriminator. (The IP throttles still put an IP address in their keys.) The throttled responder returns JSON for `/api/` routes and plain text elsewhere.
 
 ## LLM Context Injection
 The Farming Advisor does not rely on the model's game knowledge. Live player data is injected into the system prompt: deficits, farming priority ranking, synthesis chain coverage across all tiers, and SOL3 phase. The model is instructed to reason only over those numbers:

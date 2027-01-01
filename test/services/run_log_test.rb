@@ -94,7 +94,7 @@ class RunLogTest < ActiveSupport::TestCase
   test "every drop rate has exactly one material" do
     Source.find_each do |place|
       DropRate::SOL3_PHASES.each do |phase|
-        DropRate.averages([ place.id ], phase).each do |(_, type), rarities|
+        place.drop_rates.averages(phase).each do |(_, type), rarities|
           scope = type.in?(FarmingRoute::SIMULATION_TYPES) ? Material.all : place.materials
           rarities.each_key do |rarity|
             assert_equal 1, scope.where(material_type: type, rarity: rarity).count, "#{place.name} #{type} #{rarity}"
@@ -107,7 +107,7 @@ class RunLogTest < ActiveSupport::TestCase
         end
         next if place.source_type == RunLog::SIMULATION
 
-        rates = DropRate.averages([ place.id ], phase).values.sum(&:size)
+        rates = place.drop_rates.averages(phase).values.sum(&:size)
         assert_equal rates, log(place, user: at_phase(phase.to_s)).lines.size, "#{place.name} at #{phase}"
       end
     end

@@ -29,7 +29,7 @@ module CurrentPlayer
   end
 
   def set_guest_token
-    @guest_token = current_guest.token
+    @guest_token = current_guest.token unless user_signed_in?
   end
 
   # Any page counts as a visit, but only pages that need a guest create one.

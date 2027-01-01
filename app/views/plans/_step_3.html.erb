@@ -1,4 +1,4 @@
-<%# locals: (plan:, subject:, subject_type:, errors: nil) %>
+<%# locals: (plan:, subject:, subject_type:) %>
 
 <div class="config-container">
   <div class="modal-header">
@@ -17,6 +17,6 @@
   </div>
 
   <div id="plan-form-frame" class="custom-scrollbar">
-    <%= render "form", plan: plan, subject: subject, subject_type: subject_type, errors: errors %>
+    <%= render "form", plan: plan, subject: subject, subject_type: subject_type %>
   </div>
 </div>

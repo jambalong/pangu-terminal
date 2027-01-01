@@ -26,15 +26,6 @@ module OptimizersHelper
     truncate(plans.map { |plan| plan.subject.name }.to_sentence(last_word_connector: ", "), length: 70)
   end
 
-  def material_card_attrs(data)
-    attrs = { class: "optimizer-material-card" }
-    if data[:sources].empty?
-      attrs[:class] += " hidden"
-      attrs[:data] = { toggle_target: "item" }
-    end
-    attrs
-  end
-
   # What the runs on a material card include, in plain words.
   def material_run_notes(data)
     source = data[:sources].values.first

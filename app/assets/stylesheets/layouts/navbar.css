@@ -277,4 +277,9 @@
     display: block;
     opacity: 1;
   }
+
+  /* While the menu is open. The page scrolls on html, not on body. */
+  html:has(body.no-scroll) {
+    overflow: hidden;
+  }
 }

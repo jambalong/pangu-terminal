@@ -20,11 +20,12 @@ class FarmingRoute < ApplicationService
   end
 
   # needed and owned: { material_id => quantity }; deficits: { Material => quantity still missing }.
-  def initialize(needed:, owned:, deficits:, sol3_phase:)
+  # data: a FarmingData for the same SOL3 phase, to share between several routes.
+  def initialize(needed:, owned:, deficits:, sol3_phase:, data: nil)
     @needed = needed
     @owned = owned
     @deficits = deficits
-    @sol3_phase = sol3_phase
+    @data = data || FarmingData.new(sol3_phase: sol3_phase)
   end
 
   # stops: every place to farm once. by_material: { material_id => Stop }.
@@ -141,19 +142,14 @@ class FarmingRoute < ApplicationService
 
   # { rarity => average per run } at the newest phase with data up to the player's.
   def rates(source, type)
-    all_rates.fetch([ source.id, type ], {})
-  end
-
-  def all_rates
-    @all_rates ||= DropRate.averages(@deficits.keys.flat_map { |material| material.sources.map(&:id) }.uniq, @sol3_phase)
+    @data.rates(source, type)
   end
 
   def forgery_sets
-    group_ids = @deficits.keys.select { |material| material.material_type == FORGERY_TYPE }.map(&:item_group_id)
-    @forgery_sets ||= Material.where(material_type: FORGERY_TYPE, item_group_id: group_ids.uniq).group_by(&:item_group_id)
+    @forgery_sets ||= @data.of_types([ FORGERY_TYPE ]).group_by(&:item_group_id)
   end
 
   def simulation_materials
-    @simulation_materials ||= Material.where(material_type: SIMULATION_TYPES).order(:id).to_a
+    @data.of_types(SIMULATION_TYPES)
   end
 end

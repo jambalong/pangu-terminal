@@ -13,9 +13,9 @@
 class PlanLevelUp
   Line = Data.define(:material, :needed, :before, :after, :short)
 
-  NODES = PlanForm::SKILLS.flat_map { |skill| [ "#{skill}_node_1", "#{skill}_node_2" ] }.freeze
+  NODES = PlanForm::NODES
   FIELDS = (%w[level ascension_rank] + PlanForm::SKILLS + NODES).freeze
-  LEVEL_CAPS = ResonatorAscensionPlanner::ASCENSION_LEVEL_CAPS
+  LEVEL_CAPS = AscensionPlanner::ASCENSION_LEVEL_CAPS
 
   attr_reader :plan, :errors
 

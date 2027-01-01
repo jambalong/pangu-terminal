@@ -7,9 +7,4 @@ class PlansHelperTest < ActionView::TestCase
     assert configs.any? { |c| c[:key] == "basic_attack" }
     assert configs.any? { |c| c[:key] == "forte_circuit" }
   end
-
-  test "format_node_name humanizes and titleizes key" do
-    assert_equal "Basic Attack", format_node_name("basic_attack")
-    assert_equal "Forte Circuit", format_node_name(:forte_circuit)
-  end
 end

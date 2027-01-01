@@ -6,37 +6,29 @@ class PlansController < ApplicationController
     "Weapon" => Weapon
   }.freeze
 
+  rescue_from ResonatorAscensionPlanner::ValidationError, WeaponAscensionPlanner::ValidationError do |error|
+    render_form_with_errors(error.message.split("|"))
+  end
+
   before_action :set_guest_token
   before_action :set_plan, only: [ :edit, :update, :destroy, :confirm_delete, :move ]
-  before_action :authorize_owner!, only: [ :edit, :update, :destroy, :confirm_delete, :move ]
 
   def index
     load_plans_and_materials
   end
 
+  # Step 1 picks Resonator or weapon, step 2 which one, step 3 the levels.
   def new
     @step = (params[:step] || 1).to_s.to_i
     @subject_type = params[:subject_type]
-    @subject_class = SUBJECT_TYPES[@subject_type]
+    return render_form_with_errors([ "Invalid subject class" ]) if @step.in?([ 2, 3 ]) && subject_class.nil?
 
     case @step
     when 2
-      if @subject_class.nil?
-        @errors = [ "Invalid subject class" ]
-        render_form_with_errors
-        return
-      end
-
       already_planned_ids = load_current_plans.subject_ids_for_type(@subject_type)
-      @subject_list = @subject_class.where.not(id: already_planned_ids).order(:name)
+      @subject_list = subject_class.where.not(id: already_planned_ids).order(:name)
     when 3
-      if @subject_class.nil?
-        @errors = [ "Invalid subject class" ]
-        render_form_with_errors
-        return
-      end
-
-      @subject = @subject_class.find(params[:subject_id])
+      @subject = subject_class.find(params[:subject_id])
       @form = PlanForm.new(subject_type: @subject_type, subject_id: @subject.id)
     end
 
@@ -46,68 +38,22 @@ class PlansController < ApplicationController
   def create
     @form = PlanForm.new(plan_params)
     @subject_type = @form.subject_type
-    @subject_class = SUBJECT_TYPES[@subject_type]
+    return render_form_with_errors([ "Invalid subject class" ]) if subject_class.nil?
 
-    if @subject_class.nil?
-      @errors = [ "Invalid subject class" ]
-      render_form_with_errors
-      return
-    end
+    @subject = subject_class.find_by(id: @form.subject_id)
+    return render_form_with_errors([ "The selected #{@subject_type} could not be found." ]) if @subject.nil?
 
-    @subject = @subject_class.find_by(id: @form.subject_id)
-
-    return handle_missing_subject if @subject.nil?
-
-    begin
-      @plan = @form.save(current_user, @guest_token)
-
-      if @plan
-        load_plans_and_materials
-        flash.now[:notice] = "Plan created successfully."
-        respond_to do |format|
-          format.turbo_stream
-          format.html { redirect_to plans_path }
-        end
-      else
-        @errors = @form.errors.full_messages
-        render_form_with_errors
-      end
-
-    rescue ResonatorAscensionPlanner::ValidationError, WeaponAscensionPlanner::ValidationError => e
-      @errors = e.message.split("|")
-      render_form_with_errors
-    end
+    save_form("Plan created successfully.")
   end
 
   def edit
     @form = PlanForm.from_plan(@plan)
-    @subject = @plan.subject
-    @subject_type = @plan.subject_type
   end
 
   def update
     # A plan keeps its subject, whatever was sent.
     @form = PlanForm.new(plan_params.merge(subject_type: @plan.subject_type, subject_id: @plan.subject_id))
-    @subject = @plan.subject
-    @subject_type = @plan.subject_type
-
-    begin
-      if @form.save(current_user, @guest_token, @plan)
-        load_plans_and_materials
-        flash.now[:notice] = "Plan updated successfully."
-        respond_to do |format|
-          format.turbo_stream
-          format.html { redirect_to plans_path }
-        end
-      else
-        @errors = @form.errors.full_messages
-        render_form_with_errors
-      end
-
-    rescue ResonatorAscensionPlanner::ValidationError, WeaponAscensionPlanner::ValidationError => e
-      @errors = e.message.split("|")
-      render_form_with_errors
-    end
+    save_form("Plan updated successfully.")
   end
 
   def confirm_delete
@@ -135,55 +81,37 @@ class PlansController < ApplicationController
 
   def destroy
     @plan.destroy
-    load_plans_and_materials
-    flash.now[:notice] = "Plan deleted successfully."
-
-    respond_to do |format|
-      format.turbo_stream
-      format.html { redirect_to plans_path, notice: "Plan deleted." }
-    end
+    render_changed_plans("Plan deleted successfully.")
   end
 
   private
 
   def set_plan
     @plan = load_current_plans.find(params[:id])
+    @subject = @plan.subject
+    @subject_type = @plan.subject_type
   end
 
-  def authorize_owner!
-    unless @plan.owned_by?(user: current_user, guest_token: @guest_token)
-      redirect_to plans_path, alert: "You don't have permission to modify this plan."
+  def subject_class
+    SUBJECT_TYPES[@subject_type]
+  end
+
+  def save_form(message)
+    if @form.save(current_user, @guest_token, @plan)
+      render_changed_plans(message)
+    else
+      render_form_with_errors(@form.errors.full_messages)
     end
   end
 
-  def load_plans_and_materials
-    @plans = load_current_plans
-    @materials_summary = Plan.fetch_materials_summary(@plans)
-    @materials_lookup = Material.index_by_ids(@materials_summary.keys)
-  end
-
-  def handle_missing_subject
-    @errors = [ "The selected #{@subject_type || 'subject'} could not be found." ]
-    render_form_with_errors
-  end
-
-  def render_form_with_errors
-    plan_to_render = @form || PlanForm.from_plan(@plan || Plan.new)
-
+  def render_form_with_errors(errors)
     respond_to do |format|
-      format.turbo_stream {
+      format.turbo_stream do
         render turbo_stream: turbo_stream.update("plan-form-frame",
           partial: "plans/form",
-          locals: {
-            plan: plan_to_render,
-            subject: @subject,
-            subject_type: @subject_type,
-            errors: @errors
-          })
-      }
-      format.html do
-        redirect_to plans_path, alert: Array(@errors).to_sentence.presence || "The plan could not be saved."
+          locals: { plan: @form || PlanForm.from_plan(Plan.new), subject: @subject, subject_type: @subject_type, errors: errors })
       end
+      format.html { redirect_to plans_path, alert: errors.to_sentence.presence || "The plan could not be saved." }
     end
   end
 

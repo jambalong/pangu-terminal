@@ -1,123 +1,82 @@
+# Compares what a player owns with what their plans need, and finds what 3:1
+# synthesis of spare lower-tier materials could cover.
+#
+# owned and required are { material_id => quantity }.
 class SynthesisService
-  def initialize(owned, required)
+  # materials: { id => Material } when the caller already has them loaded.
+  def initialize(owned, required, materials: nil)
     @owned = owned
     @required = required
-    @materials = Material.where(id: @owned.keys | @required.keys).index_by(&:id)
+    ids = @owned.keys | @required.keys
+    @materials = materials ? materials.slice(*ids) : Material.where(id: ids).index_by(&:id)
   end
 
   def reconcile
-    @reconcile ||= begin
-      result = {}
+    @reconcile ||= @required.to_h do |material_id, needed|
+      material = @materials[material_id]
+      owned = @owned[material_id] || 0
+      satisfied = exp_item?(material) ? owned_exp_in_units_of(material) : owned
+      deficit = [ needed - satisfied, 0 ].max
 
-      @required.each do |material_id, needed|
-        owned = @owned[material_id] || 0
-        material = fetch_material(material_id)
-
-        satisfied = exp_potion?(material) ? calculate_exp_satisfaction(material) : owned
-        deficit = [ needed - satisfied, 0 ].max
-        used_higher_rarity = satisfied > owned
-        craftable_count = find_craftable_count(material, deficit)
-
-        result[material_id] = {
-          needed: needed,
-          owned: owned,
-          satisfied: satisfied,
-          used_higher_rarity: used_higher_rarity,
-          deficit: deficit,
-          fulfilled: deficit == 0,
-          craftable_count: craftable_count
-        }
-      end
-
-      result
+      [ material_id, {
+        needed: needed,
+        owned: owned,
+        satisfied: satisfied,
+        used_higher_rarity: satisfied > owned,
+        deficit: deficit,
+        fulfilled: deficit == 0,
+        craftable_count: (craftable_count(material) if deficit > 0)
+      } ]
     end
   end
 
+  # { material_id => units } of each deficit that crafting up through every lower
+  # tier can cover. Materials that crafting cannot help are left out.
   def chain_coverage
-    memoized_reconcile = reconcile
-
-    @required.each_with_object({}) do |(material_id, _), result|
-      material = fetch_material(material_id)
-      next unless synthesizable?(material)
-
-      deficit = memoized_reconcile[material_id][:deficit]
-      chain = find_chain_craftable_count(material, deficit)
-      result[material_id] = chain if chain
+    reconcile.each_with_object({}) do |(material_id, data), coverage|
+      craftable = craftable_through_tiers(@materials[material_id])
+      covered = [ craftable, data[:deficit] ].min
+      coverage[material_id] = covered if covered > 0
     end
   end
 
   private
 
-  def fetch_material(material_id)
-    @materials[material_id]
-  end
-
-  def exp_potion?(material)
+  def exp_item?(material)
     material.material_type.in?(%w[resonator_exp weapon_exp])
   end
 
-  def calculate_exp_satisfaction(material)
-    # Plans always express EXP requirements in rarity-2 terms
+  # All owned EXP of this type, counted in this item. Plans always express EXP
+  # requirements in rarity-2 terms.
+  def owned_exp_in_units_of(material)
     return 0 unless material.rarity == 2
 
-    exp_group = @materials.values.select { |m| same_exp_type?(material, m) }
-    satisfied_exp = exp_group.sum { |m| (@owned[m.id] || 0) * (m.exp_value || 0) }
-    (satisfied_exp / material.exp_value).floor
+    same_type = @materials.values.select { |other| other.material_type == material.material_type }
+    same_type.sum { |item| (@owned[item.id] || 0) * item.exp_value } / material.exp_value
   end
 
-  def same_exp_type?(material, other)
-    material.material_type == other.material_type
+  # Units craftable from what is spare one tier below; nil when there are none.
+  def craftable_count(material)
+    lower = lower_tier(material)
+    (surplus(lower) / 3).nonzero? if lower
   end
 
-  def find_craftable_count(material, deficit)
-    return nil unless synthesizable?(material)
-    return nil if deficit == 0
-
-    lower_tier_material = find_lower_tier(material)
-    return nil unless lower_tier_material
-
-    owned = @owned[lower_tier_material.id] || 0
-    needed = @required[lower_tier_material.id] || 0
-    surplus = [ owned - needed, 0 ].max
-
-    craftable_count = surplus / 3
-    return nil if craftable_count == 0
-
-    craftable_count
+  # Crafts everything spare from the lowest tier up to this material.
+  def craftable_through_tiers(material)
+    lower = lower_tier(material)
+    lower ? (craftable_through_tiers(lower) + surplus(lower)) / 3 : 0
   end
 
-  def synthesizable?(material)
-    material.item_group_id.present?
+  def surplus(material)
+    [ (@owned[material.id] || 0) - (@required[material.id] || 0), 0 ].max
   end
 
-  def find_lower_tier(material)
-    @materials.values.find do |m|
-      m.item_group_id == material.item_group_id && m.rarity == material.rarity - 1
-    end
-  end
+  # nil at the lowest tier, for materials that cannot be crafted, and when the
+  # tier below is not in @materials (neither owned nor required).
+  def lower_tier(material)
+    return if material.item_group_id.blank?
 
-  def find_chain_craftable_count(material, deficit)
-    return nil unless synthesizable?(material)
-    return nil if deficit == 0
-
-    # Build chain downward, excluding the target material itself
-    chain = []
-    current = material
-    while (lower = find_lower_tier(current))
-      chain << lower
-      current = lower
-    end
-    return nil if chain.empty?
-
-    # Walk bottom-up: pool represents units available at each tier
-    pool = 0
-    chain.reverse_each do |mat|
-      owned = @owned[mat.id] || 0
-      needed = @required[mat.id] || 0
-      surplus = [ owned - needed, 0 ].max
-      pool = (pool + surplus) / 3
-    end
-
-    pool == 0 ? nil : [ pool, deficit ].min
+    @by_tier ||= @materials.values.index_by { |other| [ other.item_group_id, other.rarity ] }
+    @by_tier[[ material.item_group_id, material.rarity - 1 ]]
   end
 end

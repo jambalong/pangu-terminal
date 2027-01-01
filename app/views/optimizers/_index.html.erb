@@ -142,6 +142,8 @@
             </section>
           <% end %>
 
+          <%= turbo_frame_tag "finish-sooner", src: optimizer_finish_sooner_path %>
+
           <!-- Farming priority list -->
           <% if farming_priority.any? %>
             <div class="optimizer-priority">

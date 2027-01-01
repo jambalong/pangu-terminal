@@ -67,7 +67,7 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
     oauth_user.reload
     assert_nil oauth_user.email
-    assert_not oauth_user.password?
+    assert_empty oauth_user.encrypted_password
   end
 
   test "OAuth user can set SOL3 phase" do

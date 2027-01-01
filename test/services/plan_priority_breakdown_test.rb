@@ -89,8 +89,9 @@ class PlanPriorityBreakdownTest < ActiveSupport::TestCase
   test "stays within a bounded number of queries for a handful of plans" do
     count = 0
     counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:cached] }
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { breakdown }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { ActiveRecord::Base.uncached { breakdown } }
 
-    assert_operator count, :<=, 60
+    # Uncached, measured at 5 because the steps share one FarmingData; 15 without it.
+    assert_operator count, :<=, 8
   end
 end

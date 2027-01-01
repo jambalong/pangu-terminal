@@ -8,6 +8,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | --- | --- | --- | --- | --- |
 | Home, user manual, privacy | `/`, `/user-manual`, `/privacy` | `pages_controller` | `test/controllers/pages_controller_test.rb`, `test/integration/semantic_layout_test.rb` | `test/system/user_manual_test.rb`, `test/system/accessibility_test.rb` |
 | OAuth sign-in | `/sign-in`, `/users/auth/*` | `users/omniauth_callbacks_controller` | `test/controllers/users/omniauth_callbacks_controller_test.rb`, `test/controllers/users/sessions_and_signup_test.rb` | `test/system/oauth_sign_in_test.rb` |
+| Sign out everywhere | `/settings/sessions` | `user_sessions_controller` | `test/controllers/user_sessions_controller_test.rb` | `test/system/sign_out_everywhere_test.rb` |
 | Settings, delete account | `/settings` | `users/registrations_controller` | `test/controllers/users/registrations_controller_test.rb` | - |
 | Linked sign-in providers | `/app/identities/:id` | `identities_controller` | `test/controllers/identities_controller_test.rb`, `test/models/user_limits_concurrency_test.rb` | - |
 | Dashboard | `/app` | `dashboards_controller` | `test/controllers/dashboards_controller_test.rb` | `test/system/onboarding_test.rb` |
@@ -24,13 +25,16 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | Inventory quick entry | `/app/inventory/quick` | `inventory_quick_entries_controller` | `test/controllers/inventory_quick_entries_controller_test.rb` | `test/system/accessibility_test.rb` (quick entry test) |
 | Inventory export | `/app/inventory/export` | `inventory_exports_controller` | `test/controllers/inventory_exports_controller_test.rb` | - |
 | Inventory import | `/app/inventory/import` | `inventory_imports_controller` | `test/controllers/inventory_imports_controller_test.rb` | `test/system/inventory_import_test.rb` |
+| Ways to finish sooner | `/app/optimizer/finish-sooner` | `optimizers_controller` | `test/services/finish_sooner_test.rb`, `test/services/plan_what_if_test.rb`, `test/controllers/optimizers_controller_test.rb` | `test/system/finish_sooner_test.rb` |
 | Optimizer and Farming Advisor | `/app/optimizer/*` | `optimizers_controller` | `test/controllers/optimizers_controller_test.rb`, `test/services/optimizer_service_test.rb`, `test/services/farming_route_test.rb`, `test/jobs/` | `test/system/user_journey_test.rb` |
-| API keys | `/app/api_keys` | `api_keys_controller` | `test/controllers/api_keys_controller_test.rb`, `test/models/user_limits_concurrency_test.rb` | - |
-| API: plans, reconciliation, waveplate summary | `/api/v1/plans*` | `api/v1/plans_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/waveplate_summary_test.rb` | same (request tests) |
-| API: inventory | `/api/v1/inventory` | `api/v1/inventory_controller` | `test/controllers/api/v1/inventory_controller_test.rb` | same (request tests) |
+| API keys (read only, or read and write) | `/app/api_keys` | `api_keys_controller` | `test/controllers/api_keys_controller_test.rb`, `test/controllers/api/v1/write_access_test.rb`, `test/models/user_limits_concurrency_test.rb` | `test/system/api_keys_test.rb` |
+| API: list, one plan, create, update, delete, reconciliation, waveplate summary | `/api/v1/plans*` | `api/v1/plans_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/plan_update_test.rb`, `test/controllers/api/v1/waveplate_summary_test.rb` | same (request tests) |
+| API: inventory | `/api/v1/inventory` | `api/v1/inventory_controller` | `test/controllers/api/v1/inventory_controller_test.rb`, `test/controllers/api/v1/inventory_update_test.rb` | same (request tests) |
 | API: materials | `/api/v1/materials` | `api/v1/materials_controller` | `test/controllers/api/v1/materials_controller_test.rb` | same (request tests) |
+| API: optimizer | `/api/v1/optimizer` | `api/v1/optimizer_controller` | `test/controllers/api/v1/optimizer_controller_test.rb`, `test/services/optimizer_service_test.rb` | same (request tests) |
+| API: names for plans | `/api/v1/subjects` | `api/v1/subjects_controller` | `test/controllers/api/v1/subjects_controller_test.rb` | same (request tests) |
 | API: profile | `/api/v1/profile` | `api/v1/profile_controller` | `test/controllers/api/v1/profile_controller_test.rb` | same (request tests) |
-| API auth, 404 fallback, rate limits | `/api/v1/*` | `api/v1/base_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/integration/rate_limiting_test.rb`, `test/deployment_config_test.rb`, `test/middleware/client_address_test.rb`, `test/integration/malformed_request_test.rb` | same (request tests) |
+| API auth, 404 fallback, bad input, rate limits | `/api/v1/*` | `api/v1/base_controller` | `test/controllers/api/v1/plans_controller_test.rb`, `test/controllers/api/v1/input_handling_test.rb`, `test/integration/rate_limiting_test.rb`, `test/deployment_config_test.rb`, `test/middleware/client_address_test.rb`, `test/integration/malformed_request_test.rb` | same (request tests) |
 | Security headers, CSP | all pages | `application_controller` | `test/integration/security_headers_test.rb`, `test/controllers/application_controller_test.rb`, `test/integration/log_filter_test.rb`, `test/integration/malformed_request_test.rb` | `test/system/content_security_policy_test.rb` |
 
 ## Gaps

@@ -1,0 +1,31 @@
+<%# locals: (before:, options:, checked:, plan_count:) %>
+<%= turbo_frame_tag "finish-sooner" do %>
+  <% unless before[:ready] %>
+    <section class="optimizer-order" aria-labelledby="finish-sooner-title">
+      <h2 class="optimizer-results-title" id="finish-sooner-title">&gt; WAYS_TO_FINISH_SOONER</h2>
+      <% if options.any? %>
+        <p class="optimizer-order-note">
+          Small changes to your targets and what each one saves on its own. Nothing changes until you edit a plan in the
+          <%= link_to "Planner", plans_path, class: "optimizer-gate-link", data: { turbo_frame: "main_content", turbo_action: "advance" } %>.
+          <% if before[:weekly_limited] %>
+            Weekly boss claims set your time, so time saved and Waveplates saved can differ.
+          <% end %>
+        </p>
+        <ul class="finish-sooner-list">
+          <% options.each do |option| %>
+            <li class="finish-sooner-item">
+              <span class="finish-sooner-name"><%= finish_sooner_title(option) %></span>
+              <span class="finish-sooner-saved"><%= finish_sooner_time(option) %></span>
+              <span class="finish-sooner-note"><%= finish_sooner_note(option) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="optimizer-order-note">No small change to these plans would save time.</p>
+      <% end %>
+      <% if checked < plan_count %>
+        <p class="optimizer-order-note">Only your first <%= checked %> plans were checked.</p>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

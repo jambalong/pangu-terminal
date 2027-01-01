@@ -36,38 +36,16 @@ class UserTest < ActiveSupport::TestCase
     assert_nil user.reload.email
   end
 
+  # The session holds this value. If it changed, everyone would be signed out.
+  test "an OAuth user's session value stays an empty string" do
+    user = oauth_user
+    user.save!
+    assert_equal "", user.reload.authenticatable_salt
+  end
+
   test "several OAuth users without email can coexist" do
     assert oauth_user.save
     assert oauth_user.save
-  end
-
-  test "a user with no identity still needs email and password" do
-    user = User.new
-    assert user.invalid?
-    assert user.errors[:email].any?
-    assert user.errors[:password].any?
-  end
-
-  test "blank email is stored as NULL" do
-    user = oauth_user(email: "  ")
-    user.save!
-    assert_nil user.reload.email
-  end
-
-  test "a password user cannot blank their email" do
-    user = User.create!(email: "keep@example.com", password: "password123")
-    user.email = ""
-    assert user.invalid?
-    assert user.errors[:email].any?
-  end
-
-  test "an OAuth user who sets a password must confirm it and then needs an email" do
-    user = oauth_user
-    user.save!
-    user.update!(password: "password123", password_confirmation: "password123", email: "later@example.com")
-    assert user.reload.password?
-    user.email = nil
-    assert user.invalid?
   end
 
   test "shown_name prefers display_name, then the email local part" do
@@ -76,7 +54,7 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "Account", User.new.shown_name
   end
 
-  test "can_unlink? needs another identity or an email and password" do
+  test "can_unlink? needs another identity" do
     user = oauth_user
     user.save!
     identity = user.identities.first

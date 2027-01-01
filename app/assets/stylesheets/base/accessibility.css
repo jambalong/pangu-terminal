@@ -75,11 +75,6 @@ li a,
   min-height: 24px;
 }
 
-.auth-checkbox {
-  width: 24px;
-  height: 24px;
-}
-
 @media (pointer: coarse) {
   .footer-links a,
   .view-all-btn,

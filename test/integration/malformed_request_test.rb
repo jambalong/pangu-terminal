@@ -108,7 +108,7 @@ class MalformedRequestTest < ActionDispatch::IntegrationTest
     patch "/api/v1/profile", params: "{bad", headers: { "Authorization" => "Bearer #{token}", "CONTENT_TYPE" => "application/json" }
 
     assert_response :bad_request
-    assert_equal "Invalid request parameters", response.parsed_body["error"]
+    assert_equal "Request body is not valid JSON", response.parsed_body["error"]
   end
 
   private

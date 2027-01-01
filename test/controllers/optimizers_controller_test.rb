@@ -576,3 +576,299 @@ class OptimizersControllerPriorityTest < ActionDispatch::IntegrationTest
     assert_not_equal without_bank, with_bank
   end
 end
+
+class OptimizersControllerFinishSoonerTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = User.create!(email: "optimizer_sooner@example.com", password: "password123", sol3_phase: 7)
+    @plan = create_plan(@user)
+  end
+
+  def create_plan(user, token = nil)
+    PlanForm.new(subject_type: "Resonator", subject_id: Resonator.find_by!(name: "Aalto").id).save(user, token)
+  end
+
+  def as_guest(phase: "7")
+    cookies[:guest_token] = "guest-sooner"
+    cookies[:guest_sol3_phase] = phase
+    create_plan(nil, "guest-sooner")
+  end
+
+  def texts(selector) = css_select("turbo-frame#finish-sooner #{selector}").map { |node| node.text.squish }
+
+  # The frame shows what the service says for this player and plan.
+  def assert_shows_options_of(player, plan)
+    options = FinishSooner.call(user: player, plans: [ plan ])[:options]
+    helpers = ApplicationController.helpers
+
+    assert_equal 2, options.size
+    assert_equal options.map { |option| helpers.finish_sooner_title(option) }, texts(".finish-sooner-name")
+    assert_equal options.map { |option| helpers.finish_sooner_time(option) }, texts(".finish-sooner-saved")
+    assert_equal options.map { |option| helpers.finish_sooner_note(option) }, texts(".finish-sooner-note")
+    assert_equal "Aalto: stay at level 80 instead of 90", texts(".finish-sooner-name").first
+    assert_equal "2 days sooner", texts(".finish-sooner-saved").first
+  end
+
+  test "the results page holds the frame once the optimizer is run" do
+    sign_in @user
+    frame = "turbo-frame#finish-sooner[src='#{optimizer_finish_sooner_path}']"
+
+    get optimizer_path, params: { plan_id: @plan.id }
+    assert_select frame, count: 0
+    get optimizer_path, params: { run: 1 }
+    assert_select frame
+  end
+
+  test "a guest's results page holds the frame too" do
+    plan = as_guest
+    get optimizer_path, params: { plan_id: plan.id, run: 1 }
+
+    assert_select "turbo-frame#finish-sooner[src='/app/optimizer/finish-sooner']"
+  end
+
+  test "shows the options for the selected plans" do
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id }
+    get optimizer_finish_sooner_path
+
+    assert_response :ok
+    assert_shows_options_of(@user, @plan)
+  end
+
+  test "shows a guest their options" do
+    plan = as_guest
+    get optimizer_path, params: { plan_id: plan.id }
+    get optimizer_finish_sooner_path
+
+    assert_response :ok
+    assert_shows_options_of(Guest.new(token: "guest-sooner", sol3_phase: "7"), plan)
+  end
+
+  test "the banked Waveplates in the session count" do
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id }
+    get optimizer_finish_sooner_path
+    assert_match "Everything is done in 20 days 4 h.", texts(".finish-sooner-note").first
+
+    get optimizer_path, params: { waveplate_bank: 240 }
+    get optimizer_finish_sooner_path
+    assert_match "Everything is done in 19 days 4 h.", texts(".finish-sooner-note").first
+  end
+
+  test "no content without a selection or a SOL3 phase" do
+    sign_in @user
+    get optimizer_finish_sooner_path
+    assert_response :no_content
+
+    get optimizer_path, params: { plan_id: @plan.id }
+    @user.update!(sol3_phase: nil)
+    get optimizer_finish_sooner_path
+    assert_response :no_content
+  end
+
+  test "someone else's plan is not shown" do
+    other = User.create!(email: "optimizer_sooner_other@example.com", password: "password123", sol3_phase: 7)
+    sign_in other
+    get optimizer_path, params: { plan_id: @plan.id }
+    get optimizer_finish_sooner_path
+
+    assert_response :no_content
+    assert_no_match "Aalto", response.body
+  end
+
+  test "the frame is empty when there is nothing to farm" do
+    @plan.update!(plan_data: { "input" => {}, "output" => {} })
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id }
+    get optimizer_finish_sooner_path
+
+    assert_response :ok
+    assert_select "turbo-frame#finish-sooner"
+    assert_empty texts("*")
+  end
+
+  test "says when no small change would save time" do
+    feather = Material.find_by!(name: "Dreamless Feather")
+    @plan.update!(plan_data: { "input" => {}, "output" => { feather.id.to_s => 26 } })
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id }
+    get optimizer_finish_sooner_path
+
+    assert_select ".optimizer-order-note", text: "No small change to these plans would save time."
+  end
+
+  test "leaves the stored plans unchanged" do
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id }
+    before = Plan.order(:id).pluck(:id, :plan_data, :position, :updated_at)
+    get optimizer_finish_sooner_path
+
+    assert_equal before, Plan.order(:id).pluck(:id, :plan_data, :position, :updated_at)
+  end
+
+  test "never sends the session cookie, so a slow response cannot undo a newer selection" do
+    weapon = PlanForm.new(subject_type: "Weapon", subject_id: Weapon.find_by!(name: "Kumokiri").id).save(@user, nil)
+    sign_in @user
+    get optimizer_path, params: { plan_id: @plan.id, run: 1 }
+    when_the_page_loaded = cookies.to_hash
+
+    post optimizer_select_plan_path, params: { plan_ids: [ weapon.id ] }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    after_selecting = cookies.to_hash
+    when_the_page_loaded.each { |name, value| cookies[name] = value }
+    get optimizer_finish_sooner_path # left with the page's cookie, answers late
+
+    assert_response :ok
+    assert_not_includes response.cookies.keys, session_cookie
+    after_selecting.each { |name, value| cookies[name] = value }
+    response.cookies.each { |name, value| cookies[name] = value }
+    get optimizer_path, params: { run: 1 }
+    assert_select ".optimizer-plan-name", text: "Kumokiri"
+  end
+
+  test "sends no session cookie without content either" do
+    sign_in @user
+    get optimizer_finish_sooner_path
+
+    assert_response :no_content
+    assert_not_includes response.cookies.keys, session_cookie
+  end
+
+  test "a guest's visit is noted by the pages, not by this response" do
+    plan = as_guest
+    get optimizer_path, params: { plan_id: plan.id, run: 1 }
+    assert_equal Date.current.iso8601, session[:guest_seen_on]
+
+    travel 1.day do
+      get optimizer_finish_sooner_path
+      assert_response :ok
+      assert_not_includes response.cookies.keys, session_cookie
+      assert_in_delta Time.current, plan.reload.updated_at, 5.seconds
+
+      get optimizer_path
+      assert_equal Date.current.iso8601, session[:guest_seen_on]
+    end
+  end
+
+  private
+
+  def session_cookie = Rails.application.config.session_options[:key]
+end
+
+class OptimizersControllerFinishSoonerCacheTest < ActionDispatch::IntegrationTest
+  include MemoryCacheTestHelper
+
+  setup do
+    @user = User.create!(email: "optimizer_cache@example.com", password: "password123", sol3_phase: 7)
+    @aalto = create_plan("Resonator", "Aalto")
+    @kumokiri = create_plan("Weapon", "Kumokiri")
+    sign_in @user
+    get optimizer_path, params: { all: 1 }
+  end
+
+  test "the second request is served without working it out again" do
+    first = nil
+    assert_equal 1, calls { first = panel }
+    assert_equal 0, calls { assert_equal first, panel }
+    assert_match "turbo-frame", first
+    assert_equal "text/html", response.media_type
+  end
+
+  test "anything that changes the answer works it out again" do
+    core = Material.find_by!(name: "LF Whisperin Core")
+    {
+      "a plan" => -> { @aalto.update!(plan_data: @aalto.plan_data.deep_merge("output" => { core.id.to_s => 999 })) },
+      "the order" => -> { PlanReorderer.call(plans: @user.plans.by_priority, plan: @kumokiri, direction: "up") },
+      "the inventory" => -> { @user.inventory_item_for(core).update!(quantity: 5) },
+      "the quantity owned" => -> { @user.inventory_item_for(core).update!(quantity: 6) },
+      "the SOL3 phase" => -> { @user.update!(sol3_phase: 6) },
+      "the banked Waveplates" => -> { get optimizer_path, params: { waveplate_bank: 200 } },
+      "the selection" => -> { get optimizer_path, params: { plan_id: @aalto.id } }
+    }.each do |what, change|
+      panel
+      change.call
+      assert_equal 1, calls { panel }, what
+    end
+  end
+
+  test "it is kept for 10 minutes" do
+    panel
+
+    travel(9.minutes) { assert_equal 0, calls { panel } }
+    travel(11.minutes) { assert_equal 1, calls { panel } }
+  end
+
+  test "the same plans give different people different entries, with nothing personal in them" do
+    mine = panel
+    other = User.create!(email: "optimizer_cache_other@example.com", password: "password123", sol3_phase: 7)
+    create_plan("Resonator", "Aalto", other)
+    create_plan("Weapon", "Kumokiri", other)
+    sign_in other
+    get optimizer_path, params: { all: 1 }
+
+    assert_equal 1, calls { panel }
+    [ @user.email, @user.shown_name, "authenticity_token", "nonce" ].each { |personal| assert_not_includes mine, personal }
+  end
+
+  test "an error is not cached" do
+    original = FinishSooner.method(:call)
+    FinishSooner.define_singleton_method(:call) { |**| raise "boom" }
+    assert_raises(RuntimeError) { panel }
+    FinishSooner.singleton_class.remove_method(:call)
+
+    assert_equal 1, calls { panel }
+    assert_response :ok
+  ensure
+    FinishSooner.singleton_class.remove_method(:call) if FinishSooner.singleton_methods(false).include?(:call)
+    assert_equal original.owner, FinishSooner.method(:call).owner
+  end
+
+  private
+
+  def create_plan(type, name, user = @user)
+    PlanForm.new(subject_type: type, subject_id: type.constantize.find_by!(name: name).id).save(user, nil)
+  end
+
+  def panel
+    get optimizer_finish_sooner_path
+    response.body
+  end
+
+  # How many times FinishSooner runs during the block.
+  def calls
+    count = 0
+    original = FinishSooner.method(:call)
+    FinishSooner.define_singleton_method(:call) do |**arguments|
+      count += 1
+      original.call(**arguments)
+    end
+    yield
+    count
+  ensure
+    FinishSooner.singleton_class.remove_method(:call)
+  end
+end
+
+class OptimizersControllerSelectionResultsTest < ActionDispatch::IntegrationTest
+  STREAM = { "Accept" => "text/vnd.turbo-stream.html" }.freeze
+
+  setup do
+    @user = User.create!(email: "optimizer_selection_results@example.com", password: "password123")
+    @weapon = Weapon.find_by!(name: "Kumokiri")
+    sign_in @user
+  end
+
+  test "choosing plans shows no results until the optimizer is run" do
+    @user.update!(sol3_phase: 7)
+    PlanForm.new(levels).save(@user, nil)
+    post optimizer_select_plan_path, params: { all: 1 }, headers: STREAM
+
+    assert_select "turbo-stream[target=main_content] .optimizer-plan-name", text: "All plans (1)"
+    assert_select "turbo-stream[target=main_content] .optimizer-metrics", count: 0
+    assert_select "#optimizer-empty-inventory"
+  end
+
+  private
+
+  def levels(**changes)
+    { subject_type: "Weapon", subject_id: @weapon.id, current_level: 1, target_level: 20, current_ascension_rank: 0, target_ascension_rank: 1 }.merge(changes)
+  end
+end

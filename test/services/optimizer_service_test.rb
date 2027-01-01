@@ -48,6 +48,29 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_equal({ total_runs: 0, total_wp: 0 }, result[:totals])
   end
 
+  test "the places add up to the totals" do
+    @user.update!(sol3_phase: 7)
+    @plan.update!(plan_data: PlanForm.new(subject_type: "Resonator", subject_id: Resonator.find_by!(name: "Chisa").id).plan_data)
+
+    result = OptimizerService.call(user: @user, plan: @plan)
+
+    stops = result[:places].map { |place| place[:stop] }
+    assert_equal result[:totals][:total_runs], stops.sum(&:runs)
+    assert_equal result[:totals][:total_wp], stops.sum(&:waveplates)
+  end
+
+  test "a forgery set is one place with all its materials" do
+    @user.update!(sol3_phase: 7)
+    group_id = Material.find_by!(name: "Storm-Etched Stone").item_group_id
+    set = Material.where(material_type: "forgery_drop", item_group_id: group_id).to_a
+    @plan.update!(plan_data: { "input" => {}, "output" => set.to_h { |material| [ material.id.to_s, 3 ] } })
+
+    result = OptimizerService.call(user: @user, plan: @plan)
+
+    assert_operator set.size, :>, 1
+    assert_equal set.map(&:id).sort, result[:places].sole[:material_ids].sort
+  end
+
   test "stays within a bounded number of queries" do
     count = 0
     counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:cached] }
@@ -124,6 +147,23 @@ class OptimizerServiceTest < ActiveSupport::TestCase
     assert_operator single_runs.min, :>, 0
     assert_equal single_runs.sum, combined[:total_runs]
     assert_equal single_runs.sum * 40, combined[:total_wp]
+  end
+
+  # Farming Priority breaks ties by this order, so it must not follow the plans' order.
+  test "results are in material id order, however the plans list them" do
+    @user.update!(sol3_phase: 7)
+    first, second = [ "Rage Tacet Core", "Dreamless Feather" ].map { |name| Material.find_by!(name: name) }.sort_by(&:id)
+    plans = [ second, first ].zip(Weapon.where.not(id: @plan.subject_id).limit(2)).map do |material, weapon|
+      Plan.create!(user: @user, subject: weapon, plan_data: { "input" => {}, "output" => { material.id.to_s => 3 } })
+    end
+
+    results = OptimizerService.call(user: @user, plans: plans)[:results]
+    priority = FarmingPriorityService.call(results)
+
+    assert_equal [ first.id, second.id ], results.keys
+    assert_equal 1, priority.map { |entry| entry.values_at(:material_count, :waveplate_cost) }.uniq.size, "a tie"
+    assert_equal [ first, second ].map { |material| results[material.id][:sources].values.first[:source_type] },
+                 priority.map { |entry| entry[:source_type] }
   end
 
   test "only weekly bosses count towards the weekly claim limit" do

@@ -6,14 +6,8 @@ require "test_helper"
 # silently rendering nil.
 class PartialsTest < ActiveSupport::TestCase
   VIEWS = Rails.root.join("app/views")
-  # Mailer templates and PWA files are not rendered from controllers.
-  SKIPPED = %w[ devise/mailer pwa ].freeze
 
-  def partials
-    Dir[VIEWS.join("**/_*.erb")].reject do |path|
-      SKIPPED.any? { |dir| path.start_with?(VIEWS.join(dir).to_s) }
-    end
-  end
+  def partials = Dir[VIEWS.join("**/_*.erb")]
 
   test "there are partials to check" do
     assert_operator partials.size, :>=, 15

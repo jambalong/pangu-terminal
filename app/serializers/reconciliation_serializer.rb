@@ -15,10 +15,9 @@ class ReconciliationSerializer
         satisfied: data[:satisfied],
         deficit: data[:deficit],
         fulfilled: data[:fulfilled],
-        higher_rarity_contributed: data[:used_higher_rarity]
+        higher_rarity_contributed: data[:used_higher_rarity],
+        can_synthesize: data[:craftable_count] || 0
       }
-
-      result[material.snake_case_name][:can_synthesize] = data[:craftable_count] || 0
     end
   end
 end

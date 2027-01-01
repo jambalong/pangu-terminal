@@ -3,7 +3,6 @@
 class PlanSharesController < ApplicationController
   include PlanLoading
 
-  before_action :set_guest_token
   before_action :set_plan
 
   def show

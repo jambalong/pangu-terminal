@@ -9,7 +9,7 @@
   <%= render "plans/list", plans: @plans, materials_lookup: @materials_lookup %>
 <% end %>
 
-<%# Close the edit modal %>
+<%# Close the dialog %>
 <%= turbo_stream.replace "modal" do %>
   <turbo-frame id="modal"></turbo-frame>
 <% end %>

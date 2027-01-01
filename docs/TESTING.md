@@ -19,7 +19,7 @@ Prerequisite: Postgres running (see [DEVELOPMENT.md](DEVELOPMENT.md)). Coverage 
 | Dir | Covers |
 | --- | --- |
 | `test/models/` | Validations/associations for each model (cost tables, maps, plan, user, source, drop rate...), plus `seed_data_integrity_test.rb` (every Resonator/weapon fully mapped, every boss/weekly material has a source and drop rates) |
-| `test/services/` | Planners, `SynthesisService`, `DropRateService`, `FarmingPriorityService`, `OptimizerService` (includes a query-count guard), `FarmingRoute` (runs worked out by hand), `FarmingAdvisorService` (includes caching), `LlmClient`, `FandomImageUrl` |
+| `test/services/` | Planners, `SynthesisService`, `WaveplateSummaryService`, `FarmingPriorityService`, `OptimizerService` (includes a query-count guard), `FarmingRoute` (runs worked out by hand), `FarmingAdvisorService` (includes caching), `LlmClient`, `FandomImageUrl` |
 | `test/controllers/` | Web controllers, `api/` (v1 endpoints, auth), `users/registrations` |
 | `test/forms/`, `test/helpers/` | `PlanForm`, view helpers |
 | `test/models/user_limits_concurrency_test.rb` | The provider and API key limits hold under parallel requests (real connections, no transactional tests) |
@@ -38,6 +38,7 @@ Prerequisite: Postgres running (see [DEVELOPMENT.md](DEVELOPMENT.md)). Coverage 
 | `test/feature_map_test.rb` | `docs/FEATURE_MAP.md` lists every controller with a Routes entry, names only controllers, routes and test files that exist |
 | `test/system/user_journey_test.rb` | Sign in with the OAuth button -> set SOL3 phase -> create plan -> edit inventory -> optimizer |
 | `test/system/oauth_sign_in_test.rb` | The provider buttons (Google, Discord, GitHub) create an account through OmniAuth test mode; no password field; the unavailable message with no provider |
+| `test/system/page_scroll_test.rb` | The page behind an open dialog or the phone menu does not scroll (real wheel events) |
 | `test/system/user_manual_test.rb` | The manual sidebar highlights the section being read, including the last one at the bottom of the page |
 
 ## Test helper behavior (`test/test_helper.rb`)
