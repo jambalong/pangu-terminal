@@ -1,4 +1,4 @@
-<%# locals: (subject_type:, subject_list:, subject: nil, errors: nil) %>
+<%# locals: (subject_type:, subject_list:) %>
 
 <div class="search-container" data-controller="search-filter">
   <div class="modal-header">
@@ -39,13 +39,7 @@
             class: "subject-item" do %>
 
           <div class="subject-info">
-            <div class="plan-card-portrait">
-              <% if subject.image_url.present? %>
-                <%= image_tag(subject.image_url, alt: subject.name) %>
-              <% else %>
-                <span class="portrait-initials"><%= subject.name[0..1].upcase %></span>
-              <% end %>
-            </div>
+            <%= render "shared/subject_portrait", subject: subject %>
             <span
               class="subject-name <%= subject.rarity == 5 ? 'rarity-5' : 'rarity-4' %>"
             >

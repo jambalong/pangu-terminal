@@ -21,8 +21,8 @@ class PlanLevelUpsController < ApplicationController
     name = @plan.subject.name
 
     case @leveling.apply!(params[:token])
-    when :leveled_up then finish("Updated #{name} and your inventory.")
-    when :finished then finish("#{name} is finished, so its plan was removed. Your inventory is updated.")
+    when :leveled_up then render_changed_plans("Updated #{name} and your inventory.")
+    when :finished then render_changed_plans("#{name} is finished, so its plan was removed. Your inventory is updated.")
     else
       @plan.reload
       set_level_up
@@ -57,17 +57,5 @@ class PlanLevelUpsController < ApplicationController
 
   def render_gone
     render_dialog(:not_found, template: :gone)
-  end
-
-  def finish(message)
-    @plans = load_current_plans
-    @materials_summary = Plan.fetch_materials_summary(@plans)
-    @materials_lookup = Material.index_by_ids(@materials_summary.keys)
-    flash.now[:notice] = message
-
-    respond_to do |format|
-      format.turbo_stream { render "plans/update" }
-      format.html { redirect_to plans_path, notice: message }
-    end
   end
 end
