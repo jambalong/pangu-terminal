@@ -19,19 +19,7 @@ module PlansHelper
     "#{skill.titleize}: #{ResonatorAscensionPlanner::FORTE_NODES_MAP.fetch(node.to_sym)}"
   end
 
-  def format_node_name(key)
-    key.to_s.humanize.titleize
-  end
-
   def sorted_plan_materials(output_hash, materials_lookup)
-    output_hash.sort_by { |mat_id, _|
-      material = materials_lookup[mat_id.to_i]
-      material_sort_key(material)
-    }
-  end
-
-  def material_sort_key(material)
-    type_index = Material::MATERIAL_TYPE_ORDER.index(material.material_type) || 999
-    [ type_index, material.id, material.rarity ]
+    output_hash.sort_by { |material_id, _| materials_lookup[material_id.to_i].sort_key }
   end
 end

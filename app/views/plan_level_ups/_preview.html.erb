@@ -26,7 +26,7 @@
     </tr>
   </thead>
   <tbody>
-    <% level_up.lines.sort_by { |line| material_sort_key(line.material) }.each do |line| %>
+    <% level_up.lines.sort_by { |line| line.material.sort_key }.each do |line| %>
       <tr>
         <th scope="row">
           <%= line.material.name %>
