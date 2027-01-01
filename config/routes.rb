@@ -17,6 +17,7 @@ Rails.application.routes.draw do
     get "settings", to: "users/registrations#edit", as: :edit_user_registration
     patch "settings", to: "users/registrations#update", as: :update_user_registration
   end
+  delete "settings/sessions", to: "user_sessions#destroy", as: :user_sessions
 
   scope "/app" do
     root to: "dashboards#show", as: :authenticated_root

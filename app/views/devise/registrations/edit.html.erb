@@ -40,6 +40,16 @@
     <% end %>
   </div>
 
+  <div class="sign-in-methods">
+    <h2 class="settings-heading">Sessions</h2>
+    <div class="sign-in-method-row">
+      <span>Lost a device, or signed in on a shared one?</span>
+      <%= button_to "Sign out everywhere", user_sessions_path, method: :delete, class: "btn-revoke",
+            data: { turbo_confirm: "Sign out on every device, including this one?", turbo_frame: "_top" } %>
+    </div>
+    <p class="hint-text">Your API keys keep working. Revoke them below if you need to.</p>
+  </div>
+
   <div class="danger-zone">
     <h2 class="danger-title">Danger Zone</h2>
     <p>Once you delete your account, all your saved plans will be permanently removed.</p>

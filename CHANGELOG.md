@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Added
+- Settings: "Sign out everywhere" ends your session on every device.
 - Optimizer: "Ways to finish sooner" shows how many runs and days small changes to your plans would save.
 - API: read your profile, one plan, the optimizer result and the accepted names; change and delete plans; set inventory quantities.
 - API keys are "Read only" or "Read and write". You choose when you create one.

@@ -55,6 +55,14 @@ class User < ApplicationRecord
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "advisor_budget:#{first.provider}:#{first.uid}")
   end
 
+  # The session holds this value and every request compares it, so changing it ends
+  # every session. Version 0 keeps Devise's own value, which older sessions hold.
+  def authenticatable_salt
+    session_version.zero? ? super : "#{super}:#{session_version}"
+  end
+
+  def end_all_sessions = increment!(:session_version)
+
   def inventory_key = { user_id: id }
 
   def inventory_item_for(material)

@@ -8,6 +8,7 @@ Which test proves which user-facing feature. Used by the `verify` skill to pick 
 | --- | --- | --- | --- | --- |
 | Home, user manual, privacy | `/`, `/user-manual`, `/privacy` | `pages_controller` | `test/controllers/pages_controller_test.rb`, `test/integration/semantic_layout_test.rb` | `test/system/user_manual_test.rb`, `test/system/accessibility_test.rb` |
 | OAuth sign-in | `/sign-in`, `/users/auth/*` | `users/omniauth_callbacks_controller` | `test/controllers/users/omniauth_callbacks_controller_test.rb`, `test/controllers/users/sessions_and_signup_test.rb` | `test/system/oauth_sign_in_test.rb` |
+| Sign out everywhere | `/settings/sessions` | `user_sessions_controller` | `test/controllers/user_sessions_controller_test.rb` | `test/system/sign_out_everywhere_test.rb` |
 | Settings, delete account | `/settings` | `users/registrations_controller` | `test/controllers/users/registrations_controller_test.rb` | - |
 | Linked sign-in providers | `/app/identities/:id` | `identities_controller` | `test/controllers/identities_controller_test.rb`, `test/models/user_limits_concurrency_test.rb` | - |
 | Dashboard | `/app` | `dashboards_controller` | `test/controllers/dashboards_controller_test.rb` | `test/system/onboarding_test.rb` |
